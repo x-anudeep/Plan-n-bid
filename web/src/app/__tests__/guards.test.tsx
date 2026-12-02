@@ -5,6 +5,15 @@ import { SessionProvider } from '../session/SessionProvider';
 import type { Session } from '../session/types';
 import { homePathFor, postLoginPath, safeNext } from '../session/redirects';
 import { permissionsForRoles } from '../permissions';
+import { configureApiClient } from '../api/client';
+import { setMockLatency } from '../mock/mockServer';
+import '../../features/projects/mock';
+
+// Pages behind the guards load data; answer from mock mode instead of the network.
+beforeEach(() => {
+  configureApiClient({ mock: true, onUnauthorized: vi.fn() });
+  setMockLatency(0);
+});
 
 function staff(roles: string[], extra: Partial<Session> = {}): Session {
   return {
