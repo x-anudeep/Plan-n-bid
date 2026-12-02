@@ -10,6 +10,7 @@ import { customerMeRoutes, staffMeRoutes } from './modules/auth/me.routes.js';
 import { staffAuthRoutes } from './modules/auth/staff-auth.routes.js';
 import { teamRoutes } from './modules/team/team.routes.js';
 import { projectsModule } from './modules/projects/index.js';
+import { onboardingModule } from './modules/onboarding/index.js';
 import { customerAuthRoutes } from './modules/customer-auth/customer-auth.routes.js';
 import { createRateLimiter, type RateLimiter } from './middleware/rateLimit.js';
 
@@ -23,7 +24,7 @@ declare module 'fastify' {
 }
 
 /** Person B's staff modules, mounted under /api/staff/v1. */
-export const staffModules: FastifyPluginAsync[] = [projectsModule];
+export const staffModules: FastifyPluginAsync[] = [projectsModule, onboardingModule];
 
 /** Request log line without query strings (tokens) or auth headers. */
 function logReq(req: FastifyRequest) {
