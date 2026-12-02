@@ -141,3 +141,14 @@
     display: none;
   }
 }
+
+.dev-user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.dev-user .select {
+  max-width: 220px;
+  padding: 4px 8px;
+}
