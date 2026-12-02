@@ -143,10 +143,10 @@ describe('route guards', () => {
     expect(where(r)).toBe('/onboarding');
   });
 
-  it('/ sends signed-out users to /signin', async () => {
+  it('/ sends signed-out visitors to Get started (/signup)', async () => {
     const r = renderAt('/', null);
-    await screen.findByRole('heading', { name: 'Sign in' });
-    expect(where(r)).toBe('/signin');
+    await screen.findByRole('heading', { name: 'Get started with your work email.' });
+    expect(where(r)).toBe('/signup');
   });
 
   it('signed-in user on /signin goes to next, or home', async () => {

@@ -262,3 +262,78 @@ While waiting for a merge, work on the next part that doesn't depend on it (test
 3. Are roles a fixed list, or can each company add its own?
 4. The architecture docs use one login per role; the handoff uses one account per person. We built one account per person with several roles. OK?
 5. Microsoft 365 or Google Workspace for U.S. Stair SSO?
+
+---
+
+## 11. Run it locally
+
+Needs Node 20.12+ and Docker.
+
+```bash
+docker-compose up -d                     # Postgres 16 (or: docker compose up -d)
+
+cd api
+cp .env.example .env                     # dev defaults: DEV_AUTH=1, COOKIE_SECURE=0
+npm ci
+npm run db:seed                          # migrations + seed + demo data (safe to run again)
+npm run dev                              # API on http://localhost:3000
+
+cd ../web
+npm ci
+npm run dev                              # app on http://localhost:5173 (proxies /api to :3000)
+# or: npm run dev:mock                   # no backend; data lives in the browser only
+```
+
+No Docker? Put `DATABASE_URL=pglite:.data/pglite` in `api/.env` for an in-process Postgres.
+
+**Data is stored in Postgres** (Docker volume `pgdata`). It survives sign-out, restarts and re-seeding.
+Only `docker-compose down -v` deletes it.
+
+**Emails are not sent yet.** In development every email (sign-in links, invite links, 6-digit customer
+codes) is printed in the API terminal. Copy the link or code from there.
+
+## 12. First-time setup questions (onboarding)
+
+A new visitor opening the app lands on **Get started** (`/signup`):
+
+1. Enter a work email → open the sign-in link from the API terminal.
+2. A new workspace is created with you as its admin, and you are taken to the **setup questions**:
+   company and email domain, what the company does and who manufactures, which portals to use
+   (staff app always; customer portal on/off; supplier portal reserved), sign-in method, trades,
+   jobs and head count, names and emails, people with several jobs, approvals, detailing,
+   customer types, policies, restricted projects, custom fields.
+3. **Review** shows exactly what will be created; **Apply** writes it: roles and permissions, trades,
+   planned seats and invites, settings, custom fields. It is deterministic: same answers → same setup.
+
+The questions are shown **once per company**: every new person who creates a workspace gets them;
+after Apply (`onboarding_status = applied`) they never appear on their own again. An admin can still
+reopen `/onboarding` to change answers; re-applying shows a diff first.
+
+## 13. Test logins (seed data)
+
+There are **no passwords** (README §5.3). Staff sign in with an emailed link, customers with a 6-digit
+code; both appear in the API terminal. In development you can also switch users instantly with the
+**Dev user** menu in the top bar.
+
+| Email | Name | Role | Workspace |
+|---|---|---|---|
+| admin@usstair.test | Alex Admin | admin | U.S. Stair Corporation |
+| pm@usstair.test | Priya PM | pm + estimator | U.S. Stair Corporation |
+| chris.k@usstair.test | Chris K. | pm | U.S. Stair Corporation |
+| evan@usstair.test | Evan Estimator | estimator | U.S. Stair Corporation |
+| erin@usstair.test | Erin Estimator | estimator | U.S. Stair Corporation |
+| paul@usstair.test | Paul Purchasing | purchasing | U.S. Stair Corporation |
+| luis.t@usstair.test | Luis T. | detailer | U.S. Stair Corporation |
+| owner@newco.test | Nora New | admin (setup not done → questions) | NewCo Metals |
+| admin@second.test | Olga Other | admin | Test Fab Co |
+| est@second.test | Sam Second | estimator | Test Fab Co |
+| gone@usstair.test | Dana Departed | deactivated (can't sign in) | U.S. Stair Corporation |
+
+Customers (sign in at `/customer/signup` → "Sign in"):
+
+| Email | Name | Company |
+|---|---|---|
+| casey@buildco.test | Casey Customer | BuildCo General Contractors |
+| dana@apexstructural.test | Dana R. | Apex Structural |
+
+Mock mode (`npm run dev:mock`): pick any user in the Dev user menu; customer codes are `123456`.

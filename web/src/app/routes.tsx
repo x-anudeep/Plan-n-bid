@@ -17,11 +17,11 @@ import MyProjectsPage from '../features/projects/MyProjectsPage';
 import NewProjectPage from '../features/projects/NewProjectPage';
 import OnboardingPage from '../features/onboarding/OnboardingPage';
 
-/** `/` → the signed-in user's home (README §5.4), or sign-in. */
+/** `/` → the signed-in user's home (README §5.4); a new visitor gets "Get started" (sign-up → setup questions). */
 function RootRedirect() {
   const { status, session } = useSession();
   if (status === 'loading') return <FullPageStatus>Loading…</FullPageStatus>;
-  return <Navigate to={session ? homePathFor(session) : '/signin'} replace />;
+  return <Navigate to={session ? homePathFor(session) : '/signup'} replace />;
 }
 
 function NotFound() {
