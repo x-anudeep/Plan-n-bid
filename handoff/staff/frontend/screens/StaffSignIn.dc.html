@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in · U.S. Stair</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--stair:#A996F2;--attn:#F0B04A}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6;--stair:#6A4FC3;--attn:#8F5400}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper)}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:.88em}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.sheet{display:flex;justify-content:space-between;gap:12px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;color:var(--ink)}
+.pill i{font-style:normal;font-weight:700}
+.st-ai{background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--oink)}
+.st-rev{border:1px dashed var(--oink);color:var(--oink)}
+.st-ok{background:color-mix(in srgb,var(--green) 26%,transparent)}.st-ok i{color:var(--green)}
+.st-sel{background:color-mix(in srgb,var(--sel) 20%,transparent)}
+.st-stair{background:color-mix(in srgb,var(--stair) 22%,transparent)}.st-stair i{color:var(--stair)}
+.st-attn{background:color-mix(in srgb,var(--attn) 24%,transparent)}.st-attn i{color:var(--attn)}
+.st-sample{border:1px dashed var(--ink2);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 9%,transparent) 4px 5px);color:var(--ink2)}
+.st-n{border:1px solid var(--rule);color:var(--ink2)}
+.btn{font:600 14px 'Instrument Sans',sans-serif;padding:10px 16px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.num{border-top:1px solid var(--ink);padding-top:8px}
+.num b{display:block;font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.02em;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+.num span{display:block;font-size:13px;color:var(--ink2);margin-top:4px}
+.tt{border-collapse:collapse;width:100%;font-size:14px}
+.tt th{text-align:left;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.tt td{padding:12px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tt .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt tbody tr:hover td{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 40px;min-height:64px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.pnb .nav{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;padding:20px 0 18px;border-bottom:2px solid transparent}
+.pnb .nav.on{color:var(--ink);border-bottom-color:var(--ink)}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 40px;background:var(--card);border-top:1px solid var(--rule)}
+.seg{font:500 13px 'Instrument Sans',sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);min-height:40px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.seg[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.seg .c{font-family:'Geist Mono',monospace;font-size:12px;opacity:.75}
+input,select{font:400 14px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:9px 12px;min-height:40px;box-sizing:border-box}
+.asg{font-size:13px;font-weight:500;padding:6px 8px;min-height:38px;min-width:140px}
+.asg.empty{border:1px dashed var(--oink);color:var(--oink)}
+.pnb a.btn-p{color:#FFFFFF}
+.pnb .rowlink{color:var(--ink);font-weight:600;text-decoration:none}
+.pnb .rowlink:hover{text-decoration:underline}
+.pnb a.btn{text-decoration:none;display:inline-flex;align-items:center;box-sizing:border-box}
+.pnb a.btn-p{color:#FFFFFF}
+.pnb a.btn:not(.btn-p){color:var(--ink)}
+.typ{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.si-wrap{flex:1 1 auto;display:flex;align-items:flex-start;justify-content:center;padding:64px 24px 40px}
+.si-card{width:100%;max-width:440px;display:flex;flex-direction:column;gap:18px}
+.si-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:50px;box-sizing:border-box;font:600 15px 'Instrument Sans',sans-serif;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none}
+.pnb a.si-btn{color:var(--ink)}
+.si-btn.p{background:var(--brand);border-color:var(--brand);color:#fff}
+.pnb a.si-btn.p{color:#fff}
+.or{display:flex;align-items:center;gap:12px;color:var(--ink2);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--rule)}
+.si-in{width:100%;min-height:48px;font-size:15px}
+.si-in.bad{border:1px dashed var(--oink)}
+.err{border-left:3px solid var(--oink);background:var(--card);padding:12px 14px;font-size:14px}
+.ok{border-left:3px solid var(--green);background:color-mix(in srgb,var(--green) 16%,transparent);padding:12px 14px;font-size:14px}
+.demo{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:28px;padding-top:16px;border-top:1px dashed var(--rule)}
+.demo button{font:500 12px 'Instrument Sans',sans-serif;padding:6px 10px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink2);cursor:pointer;min-height:32px}
+.demo button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.inv{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid var(--rule);background:var(--card);border-radius:3px}
+.av{width:40px;height:40px;border-radius:999px;background:color-mix(in srgb,var(--sel) 30%,transparent);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header class="hdr">
+<div style="display: flex; align-items: center; gap: 10px; margin-right: auto"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 L20.5 6.2 L11 11.4 L1.5 6.2 Z" fill="#FF7805"></path><path d="M1 7.6 L10.3 12.8 V23 L1 17.8 Z" fill="#FF7805"></path><path d="M21 7.6 L11.7 12.8 V23 L21 17.8 Z" fill="#FF7805"></path></svg><span style="font-weight: 700; font-size: 16px">qBotica</span><span style="width: 1px; height: 20px; background: var(--rule)"></span><span style="font-family: Archivo, sans-serif; font-stretch: 87.5%; font-weight: 700; font-size: 16px">PLAN N BID</span></div>
+<span class="pill st-n">U.S. Stair</span><span class="pill st-sample">Sample data</span>
+</header>
+<main class="si-wrap">
+<div class="si-card">
+
+<sc-if value="{{isStart}}" hint-placeholder-val="{{ true }}">
+<div><div class="mono small ink2">U.S. Stair team</div><h1 class="disp" style="font-size: 40px; margin-top: 8px">Sign in</h1><p class="ink2" style="margin: 10px 0 0">Use your U.S. Stair work account.</p></div>
+<a class="si-btn p" href="Home-ba9t.dc.html"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="0" y="0" width="8.5" height="8.5" fill="#F25022"></rect><rect x="9.5" y="0" width="8.5" height="8.5" fill="#7FBA00"></rect><rect x="0" y="9.5" width="8.5" height="8.5" fill="#00A4EF"></rect><rect x="9.5" y="9.5" width="8.5" height="8.5" fill="#FFB900"></rect></svg>Continue with Microsoft</a>
+<a class="si-btn" href="Home-ba9t.dc.html"><span style="font: 700 17px Archivo, sans-serif">G</span>Continue with Google</a>
+<div class="or">or, if you don’t have a company account</div>
+<label style="font-size: 14px; font-weight: 500">Email<input class="si-in {{emailBad}}" type="email" value="{{email}}" onChange="{{setEmail}}" placeholder="name@usstair.com" style="display: block; margin-top: 6px"></label>
+<button class="si-btn" onClick="{{sendLink}}">Email me a sign-in link</button>
+<p class="small ink2" style="margin: 0">Only people invited by a U.S. Stair admin can sign in. Customers sign in on the <a href="SignUpSimple-exag-gz2l.dc.html">customer portal</a>.</p>
+</sc-if>
+
+<sc-if value="{{isSent}}" hint-placeholder-val="{{ false }}">
+<div><h1 class="disp" style="font-size: 36px">Check your email</h1><p class="ink2" style="margin: 10px 0 0">We sent a sign-in link to <b style="color: var(--ink)">{{email}}</b>. It works once and expires in 15 minutes.</p></div>
+<div class="ok">Open the email on this device and click <b>Sign in to PLAN N BID</b>.</div>
+<a class="si-btn p" href="Home-ba9t.dc.html">Open the link (demo)</a>
+<button class="btn-t" onClick="{{toStart}}">Use a different email</button>
+</sc-if>
+
+<sc-if value="{{isBlocked}}" hint-placeholder-val="{{ false }}">
+<div><h1 class="disp" style="font-size: 36px">You’re not on the team yet</h1><p class="ink2" style="margin: 10px 0 0"><b style="color: var(--ink)">{{email}}</b> hasn’t been invited to U.S. Stair’s PLAN N BID.</p></div>
+<div class="err">Ask your U.S. Stair admin to invite you. If you’re a customer, use the customer portal instead.</div>
+<a class="si-btn" href="SignUpSimple-exag-gz2l.dc.html">Go to the customer portal</a>
+<button class="btn-t" onClick="{{toStart}}">Try another account</button>
+</sc-if>
+
+<sc-if value="{{isInvite}}" hint-placeholder-val="{{ false }}">
+<div><div class="mono small ink2">Invitation</div><h1 class="disp" style="font-size: 36px; margin-top: 8px">Join U.S. Stair on PLAN N BID</h1></div>
+<div class="inv"><span class="av">CK</span><span><b>Chris K.</b> invited <b>ana.s@usstair.com</b> as <b>Project manager / estimator</b>.<span class="small ink2" style="display: block">Invite sent Nov 23 · expires in 7 days</span></span></div>
+<a class="si-btn p" href="Home-ba9t.dc.html"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="0" y="0" width="8.5" height="8.5" fill="#F25022"></rect><rect x="9.5" y="0" width="8.5" height="8.5" fill="#7FBA00"></rect><rect x="0" y="9.5" width="8.5" height="8.5" fill="#00A4EF"></rect><rect x="9.5" y="9.5" width="8.5" height="8.5" fill="#FFB900"></rect></svg>Accept and continue with Microsoft</a>
+<p class="small ink2" style="margin: 0">Use the Microsoft account for ana.s@usstair.com. Another account won’t match this invite.</p>
+</sc-if>
+
+<sc-if value="{{isTimeout}}" hint-placeholder-val="{{ false }}">
+<div><h1 class="disp" style="font-size: 36px">Signed out</h1><p class="ink2" style="margin: 10px 0 0">This shop tablet signs out after 30 minutes without use, so nobody else works under your name.</p></div>
+<a class="si-btn p" href="Home-ba9t.dc.html">Sign in again</a>
+<button class="btn-t" onClick="{{toStart}}">Sign in as someone else</button>
+</sc-if>
+
+<div class="demo" role="group" aria-label="Preview a state"><span class="small ink2" style="align-self: center">Preview:</span><sc-for list="{{states}}" as="t" hint-placeholder-count="5"><button aria-pressed="{{t.p}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for></div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const st = s.st || 'start';
+const email = s.email == null ? 'tom.w.shop@gmail.com' : s.email;
+const okDomain = /@usstair\.com$/i.test(email) || email === 'tom.w.shop@gmail.com';
+return {
+themeCls: (this.props.theme ?? 'dark') === 'light' ? 'light' : '',
+isStart: st === 'start', isSent: st === 'sent', isBlocked: st === 'blocked', isInvite: st === 'invite', isTimeout: st === 'timeout',
+email, emailBad: s.bad ? 'bad' : '',
+setEmail: (e) => this.setState({ email: e.target.value, bad: false }),
+sendLink: () => { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { this.setState({ bad: true }); return; } this.setState({ st: okDomain ? 'sent' : 'blocked' }); },
+toStart: () => this.setState({ st: 'start' }),
+states: [['start', 'Sign in'], ['sent', 'Link sent'], ['blocked', 'Not invited'], ['invite', 'Accept invite'], ['timeout', 'Signed out']].map(([k, n]) => ({ name: n, p: st === k ? 'true' : 'false', pick: () => this.setState({ st: k, email: k === 'blocked' ? 'jordan@apexstructural.com' : (k === 'start' ? s.email : email) }) }))
+};
+}
+}
+</script>
+</body>
+</html>

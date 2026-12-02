@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Customer — Sign up</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--stair:#A996F2;--attn:#F0B04A}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6;--stair:#6A4FC3;--attn:#8F5400}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper)}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:.88em}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.sheet{display:flex;justify-content:space-between;gap:12px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;color:var(--ink)}
+.pill i{font-style:normal;font-weight:700}
+.st-stair{background:color-mix(in srgb,var(--stair) 22%,transparent)}.st-stair i{color:var(--stair)}
+.st-sample{border:1px dashed var(--ink2);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 9%,transparent) 4px 5px);color:var(--ink2)}
+.st-n{border:1px solid var(--rule);color:var(--ink2)}
+.btn{font:600 14px 'Instrument Sans',sans-serif;padding:10px 16px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 40px;min-height:64px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.pnb .nav{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;padding:20px 0 18px;border-bottom:2px solid transparent}
+.pnb .nav.on{color:var(--ink);border-bottom-color:var(--ink)}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 40px;background:var(--card);border-top:1px solid var(--rule)}
+.step{flex:1 1 180px;padding:12px 14px;border:1px solid var(--rule);background:var(--card);border-radius:2px}
+.step .k{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--oink)}
+.step b{display:block;font-weight:600;margin-top:2px}
+.step.now{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.step.now .k{color:var(--paper)}
+.step.done .k{color:var(--green)}
+label{font-size:14px;font-weight:500}
+input,select{font:400 15px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:9px 12px;min-height:44px;width:100%;box-sizing:border-box;margin-top:6px}
+.opt{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:400;padding:10px 12px;border:1px solid var(--rule);background:var(--card);border-radius:2px;min-height:44px;box-sizing:border-box}
+.opt input{width:auto;min-height:0;margin:0}
+input.bad{border:1px dashed var(--oink)}
+.code{font-family:'Geist Mono',monospace;font-size:24px;letter-spacing:.4em;text-align:center}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:400;cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0;margin:2px 0 0;flex:none}
+.why{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.why .n{font-family:'Geist Mono',monospace;font-size:11px;color:var(--ink2);min-width:22px;padding-top:2px}
+.pnb .btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.btn-off{opacity:.45;cursor:not-allowed}
+.pnb a.btn-p{color:#FFFFFF}
+.toast{background:color-mix(in srgb,var(--green) 24%,transparent);border-left:3px solid var(--green);padding:12px 14px;font-size:14px}
+.opt.on{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 16%,transparent)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header class="hdr">
+<div style="display: flex; align-items: center; gap: 10px; margin-right: 8px"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 L20.5 6.2 L11 11.4 L1.5 6.2 Z" fill="#FF7805"></path><path d="M1 7.6 L10.3 12.8 V23 L1 17.8 Z" fill="#FF7805"></path><path d="M21 7.6 L11.7 12.8 V23 L21 17.8 Z" fill="#FF7805"></path></svg><span style="font-weight: 700; font-size: 16px">qBotica</span><span style="width: 1px; height: 20px; background: var(--rule)"></span><span style="font-family: Archivo, sans-serif; font-stretch: 87.5%; font-weight: 700; font-size: 16px">PLAN N BID</span></div>
+<span class="small ink2" style="margin-right: auto">Quotations from <b style="color: var(--ink)">U.S. Stair</b></span>
+<span class="pill st-sample">Sample data</span>
+</header>
+<main style="flex: 1 1 auto; width: 100%; max-width: 1080px; margin: 0 auto; padding: 48px 40px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start">
+<section style="flex: 1 1 440px; min-width: 0; max-width: 480px; display: flex; flex-direction: column; gap: 22px">
+<span class="mono ink2">{{stepLbl}}</span>
+
+<sc-if value="{{isEmail}}" hint-placeholder-val="{{ true }}">
+<h1 class="disp" style="font-size: 52px">Get stair and rail quotations from U.S. Stair.</h1>
+<p class="ink2" style="margin: 0; font-size: 16px">Sign up with your work email. It's free and takes a minute.</p>
+<div><label for="em">Work email</label><input id="em" type="email" class="{{emCls}}" value="{{email}}" onChange="{{setEmail}}" placeholder="you@company.com" autocomplete="email">
+<sc-if value="{{emBad}}" hint-placeholder-val="{{ false }}"><span class="small" style="color: var(--oink); display: block; margin-top: 6px">{{emHint}}</span></sc-if></div>
+<fieldset style="border: 0; margin: 0; padding: 0"><legend style="font-size: 14px; font-weight: 500; padding: 0">Which best describes you?</legend>
+<div class="opts"><sc-for list="{{personas}}" as="o" hint-placeholder-count="6"><label class="opt {{o.cls}}"><input type="radio" name="persona" checked="{{o.on}}" onChange="{{o.pick}}"> {{o.label}}</label></sc-for></div></fieldset>
+<sc-if value="{{canSign}}" hint-placeholder-val="{{ false }}"><button class="btn btn-p" onClick="{{toCode}}">Sign up</button></sc-if>
+<sc-if value="{{cantSign}}" hint-placeholder-val="{{ true }}"><button class="btn btn-p btn-off" aria-disabled="true">Sign up</button></sc-if>
+<p class="ink2 small" style="margin: 0">By signing up you agree to the <a href="#terms">terms</a> and <a href="#privacy">privacy policy</a>. Already have an account? <a href="CustQuotes.dc.html">Sign in</a></p>
+</sc-if>
+
+<sc-if value="{{isCode}}" hint-placeholder-val="{{ false }}">
+<h1 class="disp" style="font-size: 52px">Check your email.</h1>
+<p style="margin: 0; font-size: 16px">We sent a 6-digit code to <b>{{email}}</b>.</p>
+<div><label for="cd">Code</label><input id="cd" class="code" inputmode="numeric" maxlength="6" value="{{code}}" onChange="{{setCode}}" placeholder="000000" autocomplete="one-time-code"></div>
+<sc-if value="{{codeOk}}" hint-placeholder-val="{{ false }}"><button class="btn btn-p" onClick="{{toDetails}}">Verify email</button></sc-if>
+<sc-if value="{{codeNo}}" hint-placeholder-val="{{ true }}"><button class="btn btn-p btn-off" aria-disabled="true">Verify email</button></sc-if>
+<div style="display: flex; gap: 16px; flex-wrap: wrap"><button class="btn-t" onClick="{{resend}}">Send a new code</button><button class="btn-t" onClick="{{toEmail}}">Use a different email</button></div>
+<sc-if value="{{resent}}" hint-placeholder-val="{{ false }}"><div class="toast">New code sent. It's good for 10 minutes.</div></sc-if>
+<p class="ink2 small" style="margin: 0">Prototype: any 6 digits work.</p>
+</sc-if>
+
+<sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+<h1 class="disp" style="font-size: 52px">You're signed up.</h1>
+<p style="margin: 0; font-size: 16px">Your account for <b>{{company}}</b> is ready. Send plans whenever you have a project to price.</p>
+<div class="toast">Signed in as {{email}}</div>
+<a class="btn btn-p" href="PortalRequest-6ua8.dc.html" style="align-self: flex-start">Send your first plans</a>
+<button class="btn-t" onClick="{{toggleInvite}}" style="align-self: flex-start">Invite a teammate</button>
+<sc-if value="{{inviting}}" hint-placeholder-val="{{ false }}"><div><label for="iv">Teammate's work email</label><input id="iv" type="email" placeholder="name@company.com"><span class="small ink2" style="display: block; margin-top: 6px">They'll see the same quotations as you.</span></div></sc-if>
+</sc-if>
+</section>
+
+<aside style="flex: 1 1 300px; min-width: 0">
+<div class="sheet"><span>With an account you can</span><span>Free</span></div>
+<div class="why"><span class="n">01</span><span>Send full drawing sets. We find the stairs and rails.</span></div>
+<div class="why"><span class="n">02</span><span>Check what we found before we price it.</span></div>
+<div class="why"><span class="n">03</span><span>Answer your estimator's questions in one place.</span></div>
+<div class="why"><span class="n">04</span><span>Accept, ask for a revision, or decline online.</span></div>
+<p class="ink2 small" style="margin: 16px 0 0">U.S. Stair never shares your drawings. Government or restricted projects are handled by staff only.</p>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const themeCls = (this.props.theme ?? 'dark') === 'light' ? 'light' : '';
+const step = s.step || 'email';
+const email = s.email ?? '';
+const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+const free = /@(gmail|yahoo|outlook|hotmail|icloud|aol)\./i.test(email);
+const emOk = valid && !free;
+const dom = (email.split('@')[1] || '').split('.')[0] || '';
+const company = dom ? dom.replace(/[-_]/g, ' ').replace(/structural$/i, ' structural').replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\s+/g, ' ').trim() : 'your company';
+const persona = s.persona || '';
+const P = ['General contractor', 'Steel erector or fabricator', 'Owner or developer', 'Architect or engineer', 'Subcontractor, other trade', 'Something else'];
+const code = s.code ?? '';
+const set = (k) => (e) => this.setState({ [k]: e.target.value });
+return { themeCls,
+stepLbl: step === 'done' ? 'Account created' : 'Sign up · ' + (step === 'email' ? 1 : 2) + ' of 2',
+isEmail: step === 'email', isCode: step === 'code', isDone: step === 'done',
+email, setEmail: set('email'), emCls: email && !emOk ? 'bad' : '', emBad: !!email && !emOk,
+emHint: !valid ? 'Enter an email like you@company.com.' : 'Use your company email, so your team can share quotations.',
+personas: P.map((p) => ({ label: p, on: persona === p, cls: persona === p ? 'on' : '', pick: () => this.setState({ persona: p }) })),
+canSign: emOk && !!persona, cantSign: !(emOk && !!persona),
+toCode: () => this.setState({ step: 'code', resent: false }),
+code, setCode: (e) => this.setState({ code: e.target.value.replace(/\D/g, '').slice(0, 6) }), codeOk: code.length === 6, codeNo: code.length !== 6,
+toDetails: () => this.setState({ step: 'done' }), resend: () => this.setState({ resent: true, code: '' }), resent: !!s.resent,
+toEmail: () => this.setState({ step: 'email', code: '' }),
+company,
+inviting: !!s.inviting, toggleInvite: () => this.setState({ inviting: !s.inviting })
+};
+}
+}
+</script>
+</body>
+</html>

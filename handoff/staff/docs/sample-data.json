@@ -1,0 +1,558 @@
+{
+  "_note": "Sample data matching the prototype screens (Ridgeline Medical Office). Shapes follow openapi.yaml.",
+  "tenant": {
+    "name": "U.S. Stair",
+    "email_domain": "usstair.com",
+    "sso_provider": "microsoft",
+    "email_link_enabled": true,
+    "session_office_days": 14,
+    "session_tablet_idle_min": 30,
+    "po_approval_limit": 25000,
+    "quotation_valid_days": 30
+  },
+  "users": [
+    {
+      "id": "u-mara",
+      "name": "Mara K.",
+      "email": "mara@usstair.com",
+      "role": "admin",
+      "sign_in_method": "sso",
+      "status": "active"
+    },
+    {
+      "id": "u-sam",
+      "name": "Sam O.",
+      "email": "sam@usstair.com",
+      "role": "pm",
+      "sign_in_method": "sso",
+      "status": "active"
+    },
+    {
+      "id": "u-priya",
+      "name": "Priya N.",
+      "email": "priya@usstair.com",
+      "role": "pm",
+      "sign_in_method": "sso",
+      "status": "active"
+    },
+    {
+      "id": "u-casey",
+      "name": "Casey R.",
+      "email": "casey@usstair.com",
+      "role": "purchasing",
+      "sign_in_method": "sso",
+      "status": "active"
+    },
+    {
+      "id": "u-luis",
+      "name": "Luis T.",
+      "email": "luis.detailing@gmail.com",
+      "role": "detailer",
+      "sign_in_method": "email_link",
+      "status": "invited"
+    }
+  ],
+  "roles": {
+    "admin": [
+      "projects.manage",
+      "takeoff_estimate",
+      "quotations.send",
+      "bids_pos",
+      "detailing_receiving",
+      "prices.view",
+      "team.manage"
+    ],
+    "pm": [
+      "projects.manage",
+      "takeoff_estimate",
+      "quotations.send",
+      "bids_pos",
+      "prices.view"
+    ],
+    "purchasing": [
+      "bids_pos",
+      "detailing_receiving",
+      "prices.view"
+    ],
+    "detailer": [
+      "detailing_receiving"
+    ]
+  },
+  "customers": [
+    {
+      "id": "c-apex",
+      "name": "Apex Structural",
+      "email_domain": "apexstructural.com",
+      "contact_name": "Dana R.",
+      "contact_email": "dana@apexstructural.com"
+    }
+  ],
+  "projects": [
+    {
+      "id": "p-2611",
+      "number": "B-2611",
+      "name": "Ridgeline Medical Office",
+      "customer_id": "c-apex",
+      "job_site": "Phoenix, AZ",
+      "due_at": "2026-12-04",
+      "price_scope": [
+        "stairs",
+        "guards_handrails"
+      ],
+      "restricted": "no",
+      "source": "portal",
+      "stage": "awarded",
+      "estimator_id": "u-sam",
+      "value": 186400,
+      "ai_status": "ready",
+      "pages_read": 243,
+      "job_id": "j-2611"
+    },
+    {
+      "id": "p-2621",
+      "number": "B-2621",
+      "name": "Sonoran Ridge Apartments",
+      "customer_id": "c-apex",
+      "due_at": "2026-12-11",
+      "restricted": "no",
+      "source": "email",
+      "stage": "new",
+      "estimator_id": null,
+      "ai_status": "reading"
+    }
+  ],
+  "sheets": [
+    {
+      "sheet_number": "A-101",
+      "title": "Floor plan, level 1",
+      "page_no": 14,
+      "relevant": true
+    },
+    {
+      "sheet_number": "A-501",
+      "title": "Stair 1 sections",
+      "page_no": 88,
+      "relevant": true
+    },
+    {
+      "sheet_number": "A-502",
+      "title": "Stair 2 sections",
+      "page_no": 89,
+      "relevant": true
+    },
+    {
+      "sheet_number": "A-520",
+      "title": "Stair details",
+      "page_no": 96,
+      "relevant": true
+    },
+    {
+      "sheet_number": "S-401",
+      "title": "Embeds and framing",
+      "page_no": 171,
+      "relevant": true
+    }
+  ],
+  "takeoff_items": [
+    {
+      "number": "01",
+      "title": "Flight, Stair 1",
+      "item_type": "flight",
+      "values": {
+        "risers": 18,
+        "riser_in": 7.0,
+        "tread_in": 11
+      },
+      "sheet": "A-501",
+      "ai_state": "needs_review",
+      "status": "open",
+      "flag": {
+        "kind": "code_limit",
+        "message": "18 risers over 12'-0\" gives 8\" risers, over the 7\" limit",
+        "suggested_fix": {
+          "label": "Edit to 19",
+          "action": "edit"
+        }
+      }
+    },
+    {
+      "number": "02",
+      "title": "Stringers, Stair 2",
+      "item_type": "stringer",
+      "values": {
+        "shape": "C12x20.7",
+        "length_lf": 96
+      },
+      "sheet": "A-502",
+      "ai_state": "needs_review",
+      "status": "open"
+    },
+    {
+      "number": "07",
+      "title": "Treads, Stair 1",
+      "item_type": "tread",
+      "values": {
+        "type": "pan, concrete fill",
+        "count": 38
+      },
+      "sheet": "A-520",
+      "ai_state": "read_cleanly",
+      "status": "verified"
+    }
+  ],
+  "takeoff_summary": {
+    "draft": false,
+    "total_lb": 28420,
+    "total_tons": 14.2,
+    "lines": [
+      {
+        "number": "1",
+        "name": "Stair 1",
+        "configuration": "Switchback, 3 flights, pan treads",
+        "used_on": [
+          "A-501",
+          "A-520"
+        ],
+        "tags": [
+          "stairs"
+        ],
+        "quantity": "1 ea",
+        "weight_lb": 9800,
+        "status": "verified",
+        "included": true
+      },
+      {
+        "number": "2",
+        "name": "Stair 2",
+        "configuration": "Switchback, 3 flights, pan treads",
+        "used_on": [
+          "A-502",
+          "A-520"
+        ],
+        "tags": [
+          "stairs"
+        ],
+        "quantity": "1 ea",
+        "weight_lb": 10120,
+        "status": "verified",
+        "included": true
+      },
+      {
+        "number": "3",
+        "name": "Guards and handrails",
+        "configuration": "Pipe 1-1/2\" rail, 1/2\" pickets",
+        "tags": [
+          "rails"
+        ],
+        "quantity": "312 lf",
+        "weight_lb": 5400,
+        "status": "assumption",
+        "included": true
+      },
+      {
+        "number": "4",
+        "name": "Embeds",
+        "configuration": "Plate with studs",
+        "used_on": [
+          "S-401"
+        ],
+        "tags": [
+          "misc"
+        ],
+        "quantity": "24 ea",
+        "weight_lb": 3100,
+        "status": "allowance",
+        "included": true
+      }
+    ]
+  },
+  "scope_items": [
+    {
+      "name": "Stairs 1 and 2 with pan treads",
+      "who": "ours",
+      "source": "A-501, A-502"
+    },
+    {
+      "name": "Concrete fill at treads and landings",
+      "who": "by_others",
+      "source": "Spec 05 51 00, p.3"
+    },
+    {
+      "name": "Elevator pit ladder",
+      "who": "excluded",
+      "source": "Not in price scope"
+    }
+  ],
+  "questions": [
+    {
+      "number": "Q1",
+      "text": "Confirm riser count at Stair 1 (18 shown, 19 needed for 7\" max).",
+      "status": "sent"
+    },
+    {
+      "number": "Q2",
+      "text": "Is galvanizing required at exterior landing?",
+      "status": "draft"
+    }
+  ],
+  "spec_notes": [
+    {
+      "field": "grade",
+      "value": "ASTM A36 plate, A500 Gr. B tube",
+      "section": "05 51 00",
+      "page": 2
+    },
+    {
+      "field": "finish",
+      "value": "Shop primer; galvanize exterior",
+      "section": "05 51 00",
+      "page": 4,
+      "conflict": "A-520 note says paint all"
+    }
+  ],
+  "estimate": {
+    "version": 1,
+    "direct_cost": 148220,
+    "overhead_pct": 10,
+    "margin_pct": 12,
+    "price": 186400,
+    "lines_sample": [
+      {
+        "name": "Stair 1",
+        "components": [
+          {
+            "component": "Stringer C12x20.7",
+            "cost_type": "material",
+            "recipe": "length_lf * 20.7 lb/ft * (1+5%)",
+            "quantity": 1043,
+            "unit": "lb",
+            "unit_cost": 0.62,
+            "rate_source": "Desert Steel quote, Nov 18",
+            "extended_cost": 646.66
+          },
+          {
+            "component": "Fabricate",
+            "cost_type": "labor_shop",
+            "recipe": "risers * 1.6 h",
+            "quantity": 57.6,
+            "unit": "h",
+            "unit_cost": 68,
+            "rate_source": "Shop rate 2026",
+            "extended_cost": 3916.8
+          }
+        ]
+      }
+    ]
+  },
+  "quotation": {
+    "number": "Q-2611",
+    "version": 1,
+    "status": "accepted",
+    "total": 186400,
+    "valid_until": "2026-12-25",
+    "guest_link": "https://portal.plannbid.example.com/q/<token>"
+  },
+  "suppliers": [
+    {
+      "id": "s-desert",
+      "name": "Desert Steel Supply",
+      "sells_groups": [
+        "chan",
+        "plate",
+        "pipe",
+        "bar"
+      ]
+    },
+    {
+      "id": "s-valley",
+      "name": "Valley Metals",
+      "sells_groups": [
+        "chan",
+        "plate",
+        "pipe",
+        "bar",
+        "tread"
+      ]
+    },
+    {
+      "id": "s-sun",
+      "name": "Sun Metals",
+      "sells_groups": [
+        "chan",
+        "plate"
+      ]
+    },
+    {
+      "id": "s-swg",
+      "name": "Southwest Galvanizing",
+      "sells_groups": [
+        "galv"
+      ]
+    },
+    {
+      "id": "s-mesa",
+      "name": "Mesa Grating",
+      "sells_groups": [
+        "tread"
+      ]
+    }
+  ],
+  "bid": {
+    "number": "B-3007",
+    "title": "Ridgeline + Sonoran Ridge steel",
+    "project_ids": [
+      "p-2611",
+      "p-2621"
+    ],
+    "price_type": "firm",
+    "status": "comparing",
+    "lines": [
+      {
+        "name": "C12x20.7 channel",
+        "quantity": 192,
+        "unit": "lf",
+        "group": "chan",
+        "job_split": {
+          "p-2611": 96,
+          "p-2621": 96
+        }
+      },
+      {
+        "name": "Pan treads 11\"",
+        "quantity": 76,
+        "unit": "ea",
+        "group": "tread"
+      },
+      {
+        "name": "Hot-dip galvanize",
+        "quantity": 4.2,
+        "unit": "ton",
+        "group": "galv"
+      },
+      {
+        "name": "1/2\" bar pickets",
+        "quantity": 900,
+        "unit": "lf",
+        "group": "bar",
+        "in_stock": true
+      }
+    ],
+    "rfqs": [
+      {
+        "number": "RFQ-3007-A",
+        "supplier_id": "s-desert",
+        "reply_status": "form"
+      },
+      {
+        "number": "RFQ-3007-B",
+        "supplier_id": "s-valley",
+        "reply_status": "pdf_ai_read"
+      },
+      {
+        "number": "RFQ-3007-C",
+        "supplier_id": "s-sun",
+        "reply_status": "waiting"
+      }
+    ]
+  },
+  "job": {
+    "number": "J-2611",
+    "project_id": "p-2611",
+    "customer": "Apex Structural",
+    "contract_value": 186400,
+    "need_date": "2027-02-15",
+    "step": "invoicing",
+    "pm_id": "u-sam",
+    "purchasing_id": "u-casey",
+    "detailer": {
+      "user_id": "u-luis"
+    },
+    "schedule_of_values": [
+      {
+        "line": "1",
+        "description": "Stair 1",
+        "value": 71200
+      },
+      {
+        "line": "2",
+        "description": "Stair 2",
+        "value": 73500
+      },
+      {
+        "line": "3",
+        "description": "Guards and handrails",
+        "value": 32700
+      },
+      {
+        "line": "4",
+        "description": "Embeds (allowance)",
+        "value": 9000
+      }
+    ]
+  },
+  "rfis": [
+    {
+      "number": "RFI-01",
+      "question": "Confirm landing elevation at level 2, Stair 2",
+      "to": "Apex Structural",
+      "status": "answered"
+    }
+  ],
+  "material_release": {
+    "stairs": [
+      "Stair 1",
+      "Stair 2"
+    ],
+    "diff_vs_takeoff": [
+      {
+        "label": "Stringers C12x20.7",
+        "delta": "+6 lf"
+      }
+    ]
+  },
+  "purchase_order": {
+    "number": "PO-4471",
+    "supplier_id": "s-valley",
+    "status": "partially_received",
+    "total": 57950,
+    "freight": 650,
+    "terms": "Mill certs required, net 30, partials OK",
+    "needs_approval_by": "Casey R.",
+    "changes": [
+      {
+        "description": "Ship 1/2\" plate in 2nd delivery",
+        "amount": 0,
+        "status": "accepted"
+      }
+    ]
+  },
+  "receipt": {
+    "status": "exceptions",
+    "lines": [
+      {
+        "ordered": 192,
+        "received": 192,
+        "heat_number": "H-48213",
+        "grade": "A36",
+        "mill": "Nucor",
+        "cert_status": "matched"
+      },
+      {
+        "ordered": 12,
+        "received": 12,
+        "cert_status": "unreadable"
+      }
+    ]
+  },
+  "invoice_match": {
+    "number": "INV-88213",
+    "invoice_total": 57950,
+    "received_to_date": 57064,
+    "billed_not_received": 886,
+    "suggestion": {
+      "approve": 57064,
+      "hold": 886,
+      "reason": "Billed for plate not yet received (2nd delivery)"
+    }
+  }
+}

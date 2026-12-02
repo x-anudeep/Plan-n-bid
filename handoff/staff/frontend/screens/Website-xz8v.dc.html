@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Website — PLAN N BID homepage</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ws{--paper:#1A1A18;--card:#232320;--panel:#30302C;--ink:#E8E6DA;--ink2:#B5B3A8;--ink3:#908F87;--rule:#3E3E3A;--rule2:#5A5A55;--brand:#2E6B57;--brand2:#3A7F68;--onbrand:#F1EFE4;--cta:#173B31;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--plan:#20201D;--q-orange:#FF7705;--q-word:#FFFFFF;--ctl:#908F87;--grid:rgba(232,230,218,.03)}
+.ws.light{--paper:#F5F3E9;--card:#FFFFFF;--panel:#E7E5D9;--ink:#20241F;--ink2:#4F554E;--ink3:#62685F;--rule:#CFD2C5;--rule2:#A4AA9E;--orange:#A94700;--oink:#8F3D00;--green:#2E6B57;--sel:#245BB5;--plan:#F0EEE3;--q-word:#000000;--ctl:#62685F;--grid:rgba(32,36,31,.05)}
+.ws{font-family:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;font-size:18px;line-height:28px;color:var(--ink);background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:80px 80px}
+.ws a{color:inherit}
+.ws :focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.wrap{max-width:1296px;margin:0 auto;padding:0 40px;box-sizing:border-box}
+.qlogo{display:block;height:29px;width:auto;flex:none}
+.hdr{position:sticky;top:0;z-index:3;background:var(--paper);border-bottom:1px solid var(--rule)}
+.hdr .wrap{display:flex;align-items:center;gap:28px;height:78px}
+.brandlk{display:flex;align-items:center;gap:14px;text-decoration:none}
+.qdiv{width:1px;height:22px;background:var(--rule2)}
+.qprod{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:600;font-size:14.5px;letter-spacing:.07em;color:var(--ink2)}
+.nav{display:flex;align-items:center;gap:4px;margin-left:auto;flex-wrap:wrap}
+.ws .nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;text-decoration:none;font-weight:600;font-size:15px;color:var(--ink);border-radius:4px}
+.ws .nav a:hover{background:var(--panel)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:4px;border:1px solid var(--brand);background:var(--brand);font-weight:600;font-size:16px;text-decoration:none;box-sizing:border-box;cursor:pointer}
+.ws .btn{color:var(--onbrand)}
+.ws .btn:hover{background:var(--brand2)}
+.ws .btn2{background:transparent;border-color:var(--ctl);color:var(--ink)}
+.ws .btn2:hover{background:var(--panel)}
+.ws .nav .btn{margin-left:8px;min-height:44px;padding:0 18px;color:var(--onbrand)}
+.lbl{font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:0}
+.disp{font-family:Archivo,'Arial Narrow',sans-serif;font-stretch:87.5%;font-weight:700;letter-spacing:-.035em;margin:0}
+.hero{padding:56px 0 72px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
+.big{font-size:clamp(64px,8vw,112px);line-height:.9;margin-top:20px}
+.lead{font-size:28px;line-height:34px;font-weight:600;margin:32px 0 0;letter-spacing:-.01em}
+.body{color:var(--ink2);margin:20px 0 0;max-width:420px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.any{margin-top:24px;line-height:20px}
+.sheethd{display:flex;justify-content:space-between;gap:12px;padding-bottom:10px}
+.house{display:block;width:100%;height:auto;border:1px solid var(--rule)}
+.call{display:flex;align-items:center;gap:12px;margin-top:14px;font-weight:600;font-size:17px;line-height:22px}
+.call i{display:block;width:28px;height:2px;background:var(--orange)}
+.sec{padding:96px 0;border-top:1px solid var(--rule)}
+.h2{font-size:clamp(44px,5vw,72px);line-height:.95}
+.sub{color:var(--ink2);max-width:640px;margin:24px 0 0}
+.stg{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:48px;padding:48px 0;border-bottom:1px solid var(--rule)}
+.stg:first-of-type{margin-top:48px;border-top:1px solid var(--rule)}
+.stgn{font-family:'Geist Mono',monospace;font-size:13px;color:var(--orange)}
+.stgname{font-size:48px;line-height:1;margin-top:10px}
+.stgq{font-size:20px;font-weight:600;margin:14px 0 0}
+.stgc{color:var(--ink2);margin:8px 0 0;font-size:15px}
+.stgw{color:var(--green);margin:6px 0 0;font-size:15px}
+.sr{display:grid;grid-template-columns:60px 1.3fr 1fr 80px 120px;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--rule);font-size:14px;line-height:20px;background:var(--card)}
+.sr:first-child{border-top:1px solid var(--rule)}
+.sr .k{font-family:'Geist Mono',monospace;font-size:12px;color:var(--ink2)}
+.mono{font-family:'Geist Mono',monospace;font-size:13px}
+.st{justify-self:start;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px}
+.st.vf{background:color-mix(in srgb,var(--green) 22%,transparent)}
+.st.ck{border:1px dashed var(--oink);color:var(--oink)}
+.steps{display:flex;gap:10px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.steps li{flex:1 1 140px;border:1px solid var(--rule);background:var(--card);padding:18px;border-radius:4px}
+.steps b{display:block;font-family:Archivo,sans-serif;font-stretch:87.5%;font-size:26px;line-height:1.1}
+.steps span{display:block;color:var(--ink2);font-size:14px;line-height:20px;margin-top:6px}
+.ff{list-style:none;margin:0;padding:0;border-left:2px solid var(--rule);display:flex;flex-direction:column}
+.ff li{display:flex;align-items:center;gap:12px;padding:8px 0 8px 18px;font-size:15px;position:relative;line-height:20px}
+.ff .dot{position:absolute;left:-7px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:2px solid var(--rule2);box-sizing:border-box}
+.ff .dot.on{background:var(--green);border-color:var(--green)}
+.mets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:24px;margin-top:56px}
+.met{border-top:1px solid var(--ink);padding-top:12px}
+.met b{display:block;font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:700;font-size:72px;line-height:1;letter-spacing:-.03em}
+.met span{display:block;color:var(--ink2);font-size:15px;margin-top:6px}
+.c{text-align:center}
+.cta{background:var(--cta);color:#EAE8DC;padding:112px 0}
+.cta .sub{color:#C9D3CD}
+.ws .cta .btn{background:#EAE8DC;border-color:#EAE8DC;color:#173B31}
+.ws .cta .btn2{background:transparent;border-color:#EAE8DC;color:#EAE8DC}
+.foot{padding:40px 0;border-top:1px solid var(--rule);font-size:14px;color:var(--ink2)}
+.foot .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:center}
+@media (max-width:900px){.hero .wrap,.stg{grid-template-columns:1fr}.mets{grid-template-columns:repeat(3,minmax(0,1fr))}.sr{grid-template-columns:52px 1fr 90px}.sr span:nth-child(3),.sr span:nth-child(4){display:none}.hdr .wrap{height:auto;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}}
+</style>
+</helmet>
+<div class="ws {{themeCls}}">
+<header class="hdr"><div class="wrap">
+<a class="brandlk" href="Website.dc.html" aria-label="qBotica PLAN N BID home"><svg class="qlogo" viewBox="0 0 373.42 100" role="img" aria-label="qBotica"><svg x="0" y="0" width="92" height="100" viewBox="0 0 92 100"><g style="fill:var(--q-orange)"><path d="M 40.25 99.75 C 39.84 99.89 39.27 100.00 38.91 99.79 C 36.94 98.64 34.95 97.49 32.97 96.34 C 27.08 92.94 21.17 89.55 15.28 86.16 C 11.28 83.85 7.29 81.52 3.27 79.24 C 1.43 78.20 0.38 76.75 0.07 74.86 C 0.05 74.37 0.01 73.88 0.01 73.38 L 0.01 34.07 C 0.01 33.32 0.05 32.58 0.07 31.84 C 0.23 30.03 0.62 28.28 1.56 26.64 C 2.62 24.79 4.12 23.27 6.00 22.06 C 8.03 20.76 10.14 19.54 12.24 18.32 C 20.01 13.80 27.79 9.29 35.58 4.78 C 37.84 3.47 40.10 2.15 42.37 0.82 C 43.04 0.44 43.72 0.11 44.53 0.00 C 45.16 0.00 45.78 0.01 46.40 0.01 C 49.31 0.75 52.22 1.47 55.13 2.22 C 60.40 3.58 65.66 4.96 70.93 6.33 C 75.52 7.52 80.10 8.72 84.69 9.94 C 86.43 10.39 87.03 12.02 85.90 13.28 C 85.50 13.72 84.98 14.10 84.44 14.40 C 72.88 20.95 61.30 27.46 49.73 33.98 C 49.45 34.14 49.15 34.30 48.87 34.46 C 47.43 35.36 45.85 35.54 44.17 35.13 C 40.96 34.32 37.76 33.50 34.55 32.68 C 29.22 31.32 23.90 29.95 18.57 28.59 C 16.86 28.15 15.14 27.72 13.44 27.28 C 11.79 26.86 10.33 27.15 9.17 28.26 C 8.25 29.13 7.97 30.24 8.03 31.39 C 8.12 32.97 8.89 34.19 10.44 35.06 C 18.11 39.35 25.77 43.67 33.43 47.99 C 35.34 49.06 37.25 50.15 39.16 51.22 C 41.01 52.27 41.93 53.81 42.14 55.71 C 42.18 56.03 42.16 56.36 42.16 56.69 C 42.17 70.05 42.17 83.42 42.17 96.79 C 42.17 97.37 42.16 97.94 41.85 98.48 C 41.50 99.08 40.93 99.47 40.25 99.75 M 53.00 99.75 C 52.58 99.97 52.03 99.98 51.67 99.79 C 51.46 99.66 51.25 99.54 51.05 99.41 C 50.30 98.92 49.89 98.25 49.83 97.43 C 49.81 97.27 49.81 97.09 49.81 96.91 C 49.81 83.42 49.82 69.92 49.81 56.43 C 49.81 55.11 50.16 53.90 50.99 52.80 C 51.44 52.19 52.03 51.68 52.73 51.28 C 61.89 46.12 71.06 40.96 80.22 35.79 C 80.79 35.48 81.37 35.17 81.93 34.81 C 83.36 33.90 83.43 32.38 82.01 31.47 C 80.54 30.54 78.99 29.68 77.47 28.82 C 75.88 27.91 72.67 26.12 72.67 26.12 L 79.65 21.95 C 79.65 21.95 81.98 23.22 83.14 23.87 C 84.83 24.79 86.52 25.70 88.19 26.65 C 88.85 27.03 89.49 27.45 90.06 27.94 C 91.44 29.11 91.79 30.65 91.93 32.25 C 91.99 32.70 91.98 33.15 91.98 33.60 C 91.98 47.00 91.97 60.40 91.99 73.78 C 91.99 74.91 91.74 75.98 91.17 76.98 C 90.61 77.94 89.75 78.65 88.73 79.22 C 85.34 81.17 81.95 83.13 78.56 85.09 C 71.61 89.09 64.66 93.10 57.72 97.10 C 56.51 97.79 55.30 98.50 54.09 99.18 C 53.74 99.38 53.37 99.56 53.00 99.75"></path></g></svg><svg x="104.24" y="8.07" width="269.18" height="73.41" viewBox="0 0 269.18 73.41"><g style="fill:var(--q-word)"><path d="M 20.77 27.70 C 15.00 27.70 11.54 31.55 11.54 37.17 C 11.54 42.78 15.00 46.63 20.77 46.63 C 26.54 46.63 30.00 42.78 30.00 37.17 C 30.00 31.55 26.54 27.70 20.77 27.70 M 40.63 73.41 L 29.08 73.41 L 29.08 51.86 L 28.93 51.86 C 26.32 55.48 21.85 56.79 17.08 56.79 C 6.46 56.79 0.00 47.25 0.00 36.85 C 0.00 25.54 7.31 17.54 18.39 17.54 C 23.62 17.54 28.08 20.69 29.85 23.39 L 30.00 23.39 L 30.00 18.47 L 40.63 18.47 Z M 40.63 73.41"></path><path d="M 63.33 45.70 L 74.10 45.70 C 77.87 45.70 82.10 44.09 82.10 39.32 C 82.10 34.17 76.33 33.32 72.41 33.32 L 63.33 33.32 Z M 63.33 23.16 L 72.02 23.16 C 75.72 23.16 79.56 21.62 79.56 17.24 C 79.56 12.69 75.26 11.54 71.49 11.54 L 63.33 11.54 Z M 51.32 1.38 L 71.64 1.38 C 81.18 1.38 91.57 3.38 91.57 15.23 C 91.57 21.31 87.80 25.47 82.18 27.24 L 82.18 27.39 C 89.34 28.32 94.10 33.62 94.10 40.70 C 94.10 52.10 83.34 55.86 73.64 55.86 L 51.32 55.86 Z M 51.32 1.38"></path><path d="M 119.12 46.63 C 124.89 46.63 128.35 42.78 128.35 37.17 C 128.35 31.55 124.89 27.70 119.12 27.70 C 113.35 27.70 109.88 31.55 109.88 37.17 C 109.88 42.78 113.35 46.63 119.12 46.63 M 119.12 17.54 C 130.66 17.54 139.89 25.24 139.89 37.17 C 139.89 49.10 130.66 56.79 119.12 56.79 C 107.58 56.79 98.34 49.10 98.34 37.17 C 98.34 25.24 107.58 17.54 119.12 17.54"></path><path d="M 172.14 27.70 L 161.98 27.70 L 161.98 40.17 C 161.98 44.17 162.44 47.09 167.45 47.09 C 168.68 47.09 171.14 46.94 172.14 46.02 L 172.14 55.63 C 169.60 56.56 166.75 56.79 164.06 56.79 C 156.37 56.79 150.44 53.63 150.44 45.48 L 150.44 27.70 L 143.05 27.70 L 143.05 18.47 L 150.44 18.47 L 150.44 7.38 L 161.98 7.38 L 161.98 18.47 L 172.14 18.47 Z M 172.14 27.70"></path><path d="M 178.14 18.47 L 189.68 18.47 L 189.68 55.86 L 178.14 55.86 Z M 183.92 0.00 C 187.61 0.00 190.61 3.00 190.61 6.69 C 190.61 10.39 187.61 13.39 183.92 13.39 C 180.22 13.39 177.22 10.39 177.22 6.69 C 177.22 3.00 180.22 0.00 183.92 0.00"></path><path d="M 223.31 30.55 C 222.16 28.93 220.01 27.70 217.62 27.70 C 211.85 27.70 208.38 31.55 208.38 37.17 C 208.38 42.78 211.85 46.63 217.62 46.63 C 220.16 46.63 222.01 45.32 223.31 43.78 L 230.93 51.78 C 227.32 55.48 222.01 56.79 217.62 56.79 C 206.08 56.79 196.85 49.10 196.85 37.17 C 196.85 25.24 206.08 17.54 217.62 17.54 C 222.01 17.54 227.32 18.85 230.93 22.54 Z M 223.31 30.55"></path><path d="M 255.71 39.47 C 252.17 39.47 244.32 39.78 244.32 44.86 C 244.32 47.63 247.25 48.93 249.79 48.93 C 254.33 48.93 258.56 46.55 258.56 41.94 L 258.56 39.47 Z M 258.56 51.17 L 258.40 51.17 C 255.87 55.17 251.25 56.79 246.55 56.79 C 239.55 56.79 233.24 52.78 233.24 45.25 C 233.24 32.32 248.94 32.09 258.56 32.09 C 258.56 28.01 255.17 25.39 251.17 25.39 C 247.40 25.39 244.25 27.09 241.79 29.85 L 235.62 23.54 C 239.86 19.54 246.02 17.54 252.10 17.54 C 265.56 17.54 269.18 24.39 269.18 36.86 L 269.18 55.86 L 258.56 55.86 Z M 258.56 51.17"></path></g></svg></svg><span class="qdiv" aria-hidden="true"></span><span class="qprod">PLAN N BID</span></a>
+<nav class="nav" aria-label="Main"><a href="#stages">How it works</a><a href="#about">About us</a><a href="#contact">Contact us</a><a href="SignIn.dc.html">Sign in</a><a class="btn" href="SignUpSimple-exag.dc.html">Get started</a></nav>
+</div></header>
+<main>
+<section class="hero"><div class="wrap">
+<div>
+<p class="lbl">Windows · Doors · Stairs · Railings</p>
+<h1 class="disp big">Review.<br>Compare.<br>Decide.</h1>
+<p class="lead">From building plans to one clear price.</p>
+<p class="body">Homes, apartments, offices or schools: share the plans. We find every window, door, stair and railing, gather prices from trusted suppliers, and give you one quote you can understand.</p>
+<div class="ctas"><a class="btn" href="SignUpSimple-exag.dc.html">Get started</a><a class="btn btn2" href="#stages">See how it works</a></div>
+<p class="lbl any">Works for any building · Houses · Apartments · Offices · Schools · Retail</p>
+</div>
+<figure style="margin: 0">
+<div class="sheethd"><span class="lbl">Example project / Demo Residence</span><span class="lbl">Sheet / A1.0 · 3D view</span></div>
+<img class="house" src="{{houseSrc}}" alt="3D view of the example building, a house, with windows, doors, a stair and a railing labelled">
+<figcaption class="call"><i></i>Your plans are where it starts.</figcaption>
+<p class="lbl" style="margin-top: 10px">On the live site this view turns and can be dragged</p>
+</figure>
+</div></section>
+
+<section class="sec" id="stages"><div class="wrap">
+<h2 class="disp h2">Three stages.<br>One continuous record.</h2>
+<p class="sub">Once the AI-extracted window, door and stair data is reviewed, the same information flows from takeoff to quoting, ordering and fulfillment.</p>
+<article class="stg">
+<div><span class="stgn">01</span><h3 class="disp stgname">Review</h3><p class="stgq">Review the extracted takeoff</p><p class="stgc">Verify. Edit. Mark ready for RFQ.</p><p class="stgw">Dealer reviews AI-extracted data</p></div>
+<div><div class="sr"><span class="k">W01</span><span>Bedroom 2</span><span>Single hung</span><span class="mono">36×60</span><span class="st vf">Verified</span></div><div class="sr"><span class="k">W02</span><span>Bath</span><span>Awning</span><span class="mono">24×36</span><span class="st vf">Edited</span></div><div class="sr"><span class="k">W05</span><span>Primary bedroom</span><span>Single hung</span><span class="mono">36×60</span><span class="st vf">Verified</span></div><div class="sr"><span class="k">W06</span><span>Kitchen</span><span>Casement</span><span class="mono">30×48</span><span class="st vf">Verified</span></div><div class="sr"><span class="k">W09</span><span>Dining</span><span>Sliding</span><span class="mono">60×48</span><span class="st ck">Needs review</span></div><div class="sr"><span class="k">ST01</span><span>Living room</span><span>Stair</span><span class="mono">108 F/F</span><span class="st vf">Verified</span></div><div class="sr"><span class="k">RL01</span><span>Living room</span><span>Railing</span><span class="mono">2 runs</span><span class="st vf">Verified</span></div></div>
+</article>
+<article class="stg">
+<div><span class="stgn">02</span><h3 class="disp stgname">Procure</h3><p class="stgq">Compare manufacturer options</p><p class="stgc">Quote. Compare. Present.</p><p class="stgw">Customer accepts the proposal</p></div>
+<ol class="steps"><li><b>Quote</b><span>The reviewed takeoff becomes one comparable RFQ.</span></li><li><b>Compare</b><span>Bids line up side by side.</span></li><li><b>Present</b><span>They become a customer proposal.</span></li></ol>
+</article>
+<article class="stg">
+<div><span class="stgn">03</span><h3 class="disp stgname">Fulfill</h3><p class="stgq">From order to installation</p><p class="stgc">Order. Track. Complete.</p><p class="stgw">Manufacturer acknowledges the PO</p></div>
+<ul class="ff"><li><span class="dot on"></span>PO created</li><li><span class="dot on"></span>PO acknowledged</li><li><span class="dot on"></span>Manufacturing</li><li><span class="dot on"></span>Ready to ship</li><li><span class="dot on"></span>In transit</li><li><span class="dot "></span>Delivered</li><li><span class="dot "></span>Installed</li></ul>
+</article>
+</div></section>
+
+<section class="sec"><div class="wrap">
+<h2 class="disp h2 c">One project.<br>Fully traceable.</h2>
+<div class="mets"><div class="met"><b>10</b><span>Windows</span></div><div class="met"><b>02</b><span>Doors</span></div><div class="met"><b>01</b><span>Stair</span></div><div class="met"><b>01</b><span>Railing</span></div><div class="met"><b>09</b><span>Product lines</span></div><div class="met"><b>14</b><span>Items verified</span></div></div>
+<p class="lbl c" style="margin-top: 28px">Counted from sheet A1.0 of the Demo Residence</p>
+</div></section>
+
+<section class="cta"><div class="wrap">
+<h2 class="disp h2" style="font-size: clamp(56px, 7vw, 104px)">See the<br>workflow<br>yourself.</h2>
+<p class="sub">Review the window, door and stair information, compare sample manufacturer bids, and follow the selected products through fulfillment.</p>
+<div class="ctas"><a class="btn" href="SignUpSimple-exag.dc.html">Get started →</a><a class="btn btn2" href="#contact">Contact us →</a></div>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap"><span>© 2026 qBotica PLAN N BID · Prototype · RFQ, bids and fulfillment use sample data</span><span><a href="#about">About us</a> · <a href="#contact">Contact us</a></span></div></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":3800}}'>
+class Component extends DCLogic {
+renderVals() {
+const light = (this.props.theme ?? 'dark') === 'light';
+return {
+themeCls: light ? 'light' : '',
+houseSrc: light ? '/_blob/6204e5f9157baf08d3153f042644141c' : '/_blob/6b730ad366d9b470a6ac0a584b2c8060'
+};
+}
+}
+</script>
+</body>
+</html>

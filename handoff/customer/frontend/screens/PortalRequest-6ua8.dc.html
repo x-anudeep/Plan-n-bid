@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Customer — Step 1, Upload Plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--stair:#A996F2;--attn:#F0B04A}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6;--stair:#6A4FC3;--attn:#8F5400}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper);background-image:linear-gradient(color-mix(in srgb,var(--ink) 5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 5%,transparent) 1px,transparent 1px);background-size:120px 120px}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:.88em}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.sheet{display:flex;justify-content:space-between;gap:12px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;color:var(--ink)}
+.pill i{font-style:normal;font-weight:700}
+.st-stair{background:color-mix(in srgb,var(--stair) 22%,transparent)}.st-stair i{color:var(--stair)}
+.st-sample{border:1px dashed var(--ink2);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 9%,transparent) 4px 5px);color:var(--ink2)}
+.st-n{border:1px solid var(--rule);color:var(--ink2)}
+.btn{font:600 14px 'Instrument Sans',sans-serif;padding:10px 16px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 40px;min-height:64px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.pnb .nav{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;padding:20px 0 18px;border-bottom:2px solid transparent}
+.pnb .nav.on{color:var(--ink);border-bottom-color:var(--ink)}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 40px;background:var(--card);border-top:1px solid var(--rule)}
+.step{flex:1 1 180px;padding:12px 14px;border:1px solid var(--rule);background:var(--card);border-radius:2px}
+.step .k{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--oink)}
+.step b{display:block;font-weight:600;margin-top:2px}
+.step.now{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.step.now .k{color:var(--paper)}
+.step.done .k{color:var(--green)}
+label{font-size:14px;font-weight:500}
+input,select{font:400 15px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:9px 12px;min-height:44px;width:100%;box-sizing:border-box;margin-top:6px}
+.opt{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:400;padding:10px 12px;border:1px solid var(--rule);background:var(--card);border-radius:2px;min-height:44px;box-sizing:border-box}
+.opt input{width:auto;min-height:0;margin:0}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header class="hdr">
+<div style="display: flex; align-items: center; gap: 10px; margin-right: 8px"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 L20.5 6.2 L11 11.4 L1.5 6.2 Z" fill="#FF7805"></path><path d="M1 7.6 L10.3 12.8 V23 L1 17.8 Z" fill="#FF7805"></path><path d="M21 7.6 L11.7 12.8 V23 L21 17.8 Z" fill="#FF7805"></path></svg><span style="font-weight: 700; font-size: 16px">qBotica</span><span style="width: 1px; height: 20px; background: var(--rule)"></span><span style="font-family: Archivo, sans-serif; font-stretch: 87.5%; font-weight: 700; font-size: 16px">PLAN N BID</span></div>
+<span class="small ink2">Quotations from <b style="color: var(--ink)">U.S. Stair</b></span>
+<nav aria-label="Portal" style="display: flex; gap: 22px; flex-wrap: wrap; margin-right: auto"><a class="nav on" href="PortalRequest.dc.html">New request</a><a class="nav" href="CustQuotes.dc.html">My quotations</a></nav>
+<span class="pill st-sample">Sample data</span><span class="small ink2">Apex Structural · Dana R.</span>
+</header>
+<main style="flex: 1 1 auto; width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 40px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<ol aria-label="Steps" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><li class="step {{s.cls}}" aria-current="{{s.cur}}"><span class="k">{{s.k}}</span><b>{{s.name}}</b></li></sc-for>
+</ol>
+<div><h1 class="disp" style="font-size: 56px">Send us your plans.</h1><p class="ink2" style="margin: 12px 0 0; font-size: 17px">Full drawing sets are fine. We find the stair and rail sheets for you.</p></div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 36px; align-items: flex-start">
+<form style="flex: 2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<section>
+<div class="sheet"><span>Drawings</span><span>PDF · up to [size limit] each</span></div>
+<div style="margin-top: 14px; border: 1px dashed var(--ink2); background: var(--plan); padding: 32px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>
+<div style="font-weight: 600">Drop PDFs here, or <label for="files" style="color: var(--sel); text-decoration: underline; cursor: pointer">choose files</label></div>
+<input id="files" type="file" multiple="" style="position: absolute; left: -9999px; width: 1px">
+<div class="ink2 small">Plans, specs and addenda. No need to pick out pages.</div>
+</div>
+</section>
+<section>
+<div class="sheet"><span>Project</span><span>3 fields</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 14px">
+<div><label for="pn">Project name</label><input id="pn" value="Ridgeline Medical Office"></div>
+<div><label for="due">Quotation needed by</label><input id="due" value="Nov 14, 2026"></div>
+</div>
+<div style="margin-top: 16px"><label for="addr">Job site</label><input id="addr" placeholder="Street, city"></div>
+</section>
+<fieldset style="border: 0; margin: 0; padding: 0">
+<legend class="sheet" style="display: flex; width: 100%; box-sizing: border-box; padding: 0 0 8px; margin-bottom: 12px"><span>What should we price?</span></legend>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<label class="opt"><input type="checkbox" checked=""> Stairs</label><label class="opt"><input type="checkbox" checked=""> Guard &amp; handrails</label>
+<label class="opt"><input type="checkbox"> Ladders</label><label class="opt"><input type="checkbox"> Other misc. metals</label>
+</div>
+</fieldset>
+<fieldset style="border: 0; margin: 0; padding: 0">
+<legend style="font-size: 14px; font-weight: 500; margin-bottom: 8px">Should we design the stairs (delegated design)?</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><label class="opt"><input type="radio" name="dd" checked=""> Yes</label><label class="opt"><input type="radio" name="dd"> No, fully designed</label><label class="opt"><input type="radio" name="dd"> Not sure</label></div>
+</fieldset>
+<fieldset style="border: 0; margin: 0; padding: 14px 16px; border-left: 3px solid var(--orange); background: var(--card)">
+<legend style="font-size: 14px; font-weight: 500; float: left; padding: 0; margin-bottom: 8px">Is this a government or restricted project?</legend>
+<div style="clear: both; display: flex; flex-wrap: wrap; gap: 8px"><label class="opt"><input type="radio" name="gov"> Yes</label><label class="opt"><input type="radio" name="gov" checked=""> No</label><label class="opt"><input type="radio" name="gov"> Not sure</label></div>
+<p class="ink2 small" style="margin: 8px 0 0">If yes or not sure, only U.S. Stair staff handle your files. Nothing is read automatically.</p>
+</fieldset>
+</form>
+<aside style="flex: 1 1 280px; min-width: 0">
+<div class="sheet"><span>What happens next</span><span>About 1 day</span></div>
+<ol style="margin: 12px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<li>We read your plans and show you the stairs and rails we found.</li>
+<li>You check nothing is missing.</li>
+<li>An estimator prepares your quotation. You can ask questions here.</li>
+<li>You accept, ask for a revision, or decline.</li>
+</ol>
+<p class="ink2 small" style="margin: 16px 0 0">Prefer email? Send drawings to <span class="mono">[bids inbox]</span>. They land here automatically.</p>
+</aside>
+</div>
+</main>
+<div class="bar"><button class="btn-t">Save for later</button><span class="ink2 small" style="margin-right: auto">2 files ready · 243 pages</span><a class="btn btn-p" href="PortalUpload.dc.html" style="text-decoration: none; display: inline-flex; align-items: center; box-sizing: border-box">Upload and continue</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+themeCls: (this.props.theme ?? 'dark') === 'light' ? 'light' : '',
+steps: [
+{ k: 'Step 1', name: 'Upload Plan', cls: 'now', cur: 'step' },
+{ k: 'Step 2', name: 'Review & send', cls: '', cur: 'false' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Team</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--stair:#A996F2;--attn:#F0B04A}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6;--stair:#6A4FC3;--attn:#8F5400}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper)}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:.88em}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.sheet{display:flex;justify-content:space-between;gap:12px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;color:var(--ink)}
+.pill i{font-style:normal;font-weight:700}
+.st-ai{background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--oink)}
+.st-rev{border:1px dashed var(--oink);color:var(--oink)}
+.st-ok{background:color-mix(in srgb,var(--green) 26%,transparent)}.st-ok i{color:var(--green)}
+.st-sel{background:color-mix(in srgb,var(--sel) 20%,transparent)}
+.st-stair{background:color-mix(in srgb,var(--stair) 22%,transparent)}.st-stair i{color:var(--stair)}
+.st-attn{background:color-mix(in srgb,var(--attn) 24%,transparent)}.st-attn i{color:var(--attn)}
+.st-sample{border:1px dashed var(--ink2);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 9%,transparent) 4px 5px);color:var(--ink2)}
+.st-n{border:1px solid var(--rule);color:var(--ink2)}
+.btn{font:600 14px 'Instrument Sans',sans-serif;padding:10px 16px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.num{border-top:1px solid var(--ink);padding-top:8px}
+.num b{display:block;font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.02em;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+.num span{display:block;font-size:13px;color:var(--ink2);margin-top:4px}
+.tt{border-collapse:collapse;width:100%;font-size:14px}
+.tt th{text-align:left;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.tt td{padding:12px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tt .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt tbody tr:hover td{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 40px;min-height:64px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.pnb .nav{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;padding:20px 0 18px;border-bottom:2px solid transparent}
+.pnb .nav.on{color:var(--ink);border-bottom-color:var(--ink)}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 40px;background:var(--card);border-top:1px solid var(--rule)}
+.seg{font:500 13px 'Instrument Sans',sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);min-height:40px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.seg[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.seg .c{font-family:'Geist Mono',monospace;font-size:12px;opacity:.75}
+input,select{font:400 14px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:9px 12px;min-height:40px;box-sizing:border-box}
+.asg{font-size:13px;font-weight:500;padding:6px 8px;min-height:38px;min-width:140px}
+.asg.empty{border:1px dashed var(--oink);color:var(--oink)}
+.pnb a.btn-p{color:#FFFFFF}
+.pnb .rowlink{color:var(--ink);font-weight:600;text-decoration:none}
+.pnb .rowlink:hover{text-decoration:underline}
+.pnb a.btn{text-decoration:none;display:inline-flex;align-items:center;box-sizing:border-box}
+.pnb a.btn-p{color:#FFFFFF}
+.pnb a.btn:not(.btn-p){color:var(--ink)}
+.typ{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.tt{border-collapse:collapse;width:100%;font-size:14px}
+.tt th{text-align:left;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.tt td{padding:12px 10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.tt tr.off td{opacity:.5}
+.tt tr.off td.keep{opacity:1}
+.av{width:32px;height:32px;border-radius:999px;background:color-mix(in srgb,var(--sel) 28%,transparent);display:inline-flex;align-items:center;justify-content:center;font:700 12px 'Instrument Sans',sans-serif;flex:none}
+.who{display:flex;gap:10px;align-items:center}
+.card2{border:1px solid var(--rule);background:var(--card);border-radius:3px;padding:16px 18px}
+.kv2{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.kv2:last-child{border-bottom:0}
+.kv2 span:first-child{color:var(--ink2)}
+.perm{border-collapse:collapse;width:100%;font-size:13px}
+.perm th,.perm td{padding:7px 6px;border-bottom:1px solid var(--rule);text-align:center}
+.perm th:first-child,.perm td:first-child{text-align:left}
+.perm th{font-family:'Geist Mono',monospace;font-size:10px;letter-spacing:.04em;text-transform:uppercase;font-weight:500;color:var(--ink2)}
+.yes{color:var(--green);font-weight:700}
+.pchk{width:17px;height:17px;min-height:0;padding:0;margin:0;cursor:pointer}
+.pchk:disabled{cursor:not-allowed;opacity:.5}
+.perm td.chg{background:color-mix(in srgb,var(--sel) 18%,transparent)}
+.pchg{margin-top:12px;border-left:3px solid var(--sel);background:color-mix(in srgb,var(--sel) 8%,transparent);padding:10px 12px}
+.no{color:var(--rule)}
+.toast{background:color-mix(in srgb,var(--green) 22%,transparent);border-left:3px solid var(--green);padding:12px 14px;font-size:14px}
+.warn{border-left:3px solid var(--oink);background:var(--card);padding:12px 14px;font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.invp{border:1px solid var(--sel);background:var(--card);border-radius:3px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+textarea{font:400 14px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:10px 12px;box-sizing:border-box;width:100%;resize:vertical}
+.rsel{font-size:13px;min-height:36px;padding:5px 8px}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header class="hdr">
+<div style="display: flex; align-items: center; gap: 10px; margin-right: 8px"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 L20.5 6.2 L11 11.4 L1.5 6.2 Z" fill="#FF7805"></path><path d="M1 7.6 L10.3 12.8 V23 L1 17.8 Z" fill="#FF7805"></path><path d="M21 7.6 L11.7 12.8 V23 L21 17.8 Z" fill="#FF7805"></path></svg><span style="font-weight: 700; font-size: 16px">qBotica</span><span style="width: 1px; height: 20px; background: var(--rule)"></span><span style="font-family: Archivo, sans-serif; font-stretch: 87.5%; font-weight: 700; font-size: 16px">PLAN N BID</span></div>
+<span class="pill st-n">U.S. Stair</span>
+<nav aria-label="Workspace" style="display: flex; gap: 22px; flex-wrap: wrap; margin-right: auto"><a class="nav" href="Home-ba9t.dc.html">Home</a><a class="nav" href="Projects-d4en-6x75-v5dy.dc.html">Projects</a><a class="nav" href="BidsList.dc.html">Bids</a><a class="nav" href="JobsList.dc.html">Jobs</a></nav>
+<a class="nav on" href="Team.dc.html" style="margin-right: 6px">Team</a>
+<span class="pill st-sample">Sample data</span><span class="small ink2">Chris K. · Admin</span>
+</header>
+<main style="flex: 1 1 auto; width: 100%; max-width: 1320px; margin: 0 auto; padding: 28px 40px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div><div class="mono small ink2">Admin · who can sign in</div><h1 class="disp" style="font-size: 40px; margin-top: 6px">Team</h1><p class="ink2" style="margin: 8px 0 0">{{headline}}</p></div>
+<button class="btn btn-p" onClick="{{openInvite}}">Invite people</button>
+</div>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}"><div class="toast">{{toast}}</div></sc-if>
+
+<sc-if value="{{inviteOpen}}" hint-placeholder-val="{{ false }}"><section class="invp" aria-label="Invite people">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 18px">Invite people</b><button class="btn-t" style="min-height: 0; padding: 2px" onClick="{{closeInvite}}">Cancel</button></div>
+<label style="font-size: 14px; font-weight: 500">Emails, separated by commas<textarea rows="2" value="{{invEmails}}" onChange="{{setInvEmails}}" placeholder="maria.l@usstair.com, ray.d@usstair.com" style="margin-top: 6px"></textarea></label>
+<sc-if value="{{invHasOther}}" hint-placeholder-val="{{ false }}"><div class="warn" style="padding: 10px 12px">{{invOtherText}}</div></sc-if>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: end">
+<label style="font-size: 14px; font-weight: 500">Role<select value="{{invRole}}" onChange="{{setInvRole}}" style="display: block; width: 100%; margin-top: 6px"><option value="pm">Project manager / estimator</option><option value="pur">Purchasing</option><option value="det">Detailer</option><option value="adm">Admin</option></select></label>
+<p class="small ink2" style="margin: 0 0 10px">usstair.com addresses sign in with Microsoft. Anyone else gets an email link.</p>
+</div>
+<div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap"><sc-if value="{{canInvite}}" hint-placeholder-val="{{ true }}"><button class="btn btn-p" onClick="{{sendInvites}}">Send {{invN}} invite{{invS}}</button></sc-if><sc-if value="{{cantInvite}}" hint-placeholder-val="{{ false }}"><button class="btn btn-p btn-off" aria-disabled="true">Send invites</button></sc-if><span class="small ink2">They get an email with a link that expires in 7 days.</span></div>
+</section></sc-if>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 28px; align-items: start">
+<section style="min-width: 0" aria-label="People">
+<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px" role="group" aria-label="Filter"><sc-for list="{{filters}}" as="f" hint-placeholder-count="4"><button class="seg" aria-pressed="{{f.p}}" onClick="{{f.pick}}">{{f.name}}<span class="c">{{f.c}}</span></button></sc-for></div>
+<sc-if value="{{hasConfirm}}" hint-placeholder-val="{{ false }}"><div class="warn" style="margin-bottom: 12px"><span style="flex: 1 1 300px"><b>Deactivate {{cfName}}?</b> They’re signed out everywhere right away. Their past work keeps their name.</span><button class="btn" onClick="{{cfYes}}">Deactivate</button><button class="btn-t" onClick="{{cfNo}}">Cancel</button></div></sc-if>
+<table class="tt"><thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Last sign-in</th><th scope="col"><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead>
+<tbody><sc-for list="{{people}}" as="u" hint-placeholder-count="8"><tr class="{{u.rowCls}}">
+<td><span class="who"><span class="av">{{u.ini}}</span><span><b>{{u.name}}</b><span class="small ink2" style="display: block">{{u.email}} · {{u.method}}</span></span></span></td>
+<td><select class="rsel" aria-label="Role for {{u.name}}" value="{{u.role}}" disabled="{{u.roleLocked}}" onChange="{{u.setRole}}"><option value="pm">PM / estimator</option><option value="pur">Purchasing</option><option value="det">Detailer</option><option value="adm">Admin</option></select></td>
+<td><span class="pill {{u.stCls}}"><i>{{u.stIcon}}</i>{{u.st}}</span></td>
+<td class="small ink2" style="min-width: 110px">{{u.last}}</td>
+<td class="keep" style="text-align: right"><sc-if value="{{u.canResend}}" hint-placeholder-val="{{ false }}"><button class="btn-t" style="min-height: 0; padding: 4px" onClick="{{u.resend}}">Resend</button></sc-if><sc-if value="{{u.canDeact}}" hint-placeholder-val="{{ true }}"><button class="btn-t" style="min-height: 0; padding: 4px" onClick="{{u.deact}}">{{u.deactLbl}}</button></sc-if><sc-if value="{{u.canReact}}" hint-placeholder-val="{{ false }}"><button class="btn-t" style="min-height: 0; padding: 4px" onClick="{{u.react}}">Reactivate</button></sc-if></td>
+</tr></sc-for></tbody></table>
+<p class="small ink2" style="margin: 10px 0 0">Every invite, role change and deactivation is recorded with who did it and when.</p>
+</section>
+
+<aside style="min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<section class="card2" aria-label="Sign-in settings">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 16px">Sign-in settings</b><span class="mono small ink2">Company-wide</span></div>
+<div style="margin-top: 8px">
+<div class="kv2"><span>Company accounts</span><b>Microsoft 365</b></div>
+<div class="kv2"><span>Allowed domain</span><b>usstair.com</b></div>
+<div class="kv2"><span>Email link for others</span><label style="display: inline-flex; gap: 8px; align-items: center; cursor: pointer"><input type="checkbox" checked="{{linkOn}}" onChange="{{toggleLink}}" style="width: 18px; height: 18px; min-height: 0; padding: 0">{{linkTxt}}</label></div>
+<div class="kv2"><span>Office computers</span><b>Stay signed in 14 days</b></div>
+<div class="kv2"><span>Shop tablets</span><b>Sign out after 30 min idle</b></div>
+<div class="kv2"><span>Two-step verification</span><b>From Microsoft</b></div>
+</div>
+</section>
+<section class="card2" aria-label="What each role can do">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px"><b style="font-size: 16px">What each role can do</b><sc-if value="{{pView}}" hint-placeholder-val="{{ true }}"><button class="btn-t" style="min-height: 0; padding: 2px" onClick="{{pEditStart}}">Edit permissions</button></sc-if><sc-if value="{{pEditing}}" hint-placeholder-val="{{ false }}"><span class="mono small ink2">Editing</span></sc-if></div>
+<sc-if value="{{pCustom}}" hint-placeholder-val="{{ false }}"><p class="small" style="margin: 6px 0 0; color: var(--oink)">Changed from the defaults.</p></sc-if>
+<table class="perm" style="margin-top: 8px"><thead><tr><th scope="col"></th><th scope="col">Admin</th><th scope="col">PM</th><th scope="col">Purch.</th><th scope="col">Detail.</th></tr></thead>
+<tbody><sc-for list="{{perms}}" as="r" hint-placeholder-count="7"><tr><td>{{r.name}}</td><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4"><td class="{{c.cls}}"><sc-if value="{{c.edit}}" hint-placeholder-val="{{ false }}"><input type="checkbox" class="pchk" aria-label="{{c.aria}}" checked="{{c.on}}" disabled="{{c.locked}}" onChange="{{c.toggle}}"></sc-if><sc-if value="{{c.show}}" hint-placeholder-val="{{ true }}">{{c.v}}</sc-if></td></sc-for></tr></sc-for></tbody></table>
+<sc-if value="{{pEditing}}" hint-placeholder-val="{{ false }}">
+<p class="small ink2" style="margin: 10px 0 0">Admin always has every permission. Only Admin can invite people and change roles.</p>
+<sc-if value="{{pHasChanges}}" hint-placeholder-val="{{ false }}"><div class="pchg"><b style="font-size: 14px">{{pChgHead}}</b><sc-for list="{{pChanges}}" as="x" hint-placeholder-count="2"><div class="small" style="margin-top: 6px"><span style="color: {{x.color}}; font-weight: 600">{{x.verb}}</span> {{x.text}}<span class="ink2" style="display: block">{{x.who}}</span></div></sc-for></div></sc-if>
+<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px"><sc-if value="{{pHasChanges}}" hint-placeholder-val="{{ false }}"><button class="btn btn-p" onClick="{{pSave}}">Save {{pN}} change{{pS}}</button></sc-if><sc-if value="{{pNoChanges}}" hint-placeholder-val="{{ true }}"><button class="btn btn-p btn-off" aria-disabled="true">Save changes</button></sc-if><button class="btn-t" onClick="{{pCancel}}">Cancel</button><button class="btn-t" onClick="{{pReset}}">Reset to defaults</button></div>
+</sc-if>
+<sc-if value="{{pView}}" hint-placeholder-val="{{ true }}"><p class="small ink2" style="margin: 10px 0 0">Admins can do everything, plus manage the team. Every change is recorded.</p></sc-if>
+</section>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const R = { pm: 'PM / estimator', pur: 'Purchasing', det: 'Detailer', adm: 'Admin' };
+const U0 = [
+['ck', 'Chris K.', 'chris.k@usstair.com', 'adm', 'ms', 'active', 'Today, 4:02 PM'],
+['ml', 'Maria L.', 'maria.l@usstair.com', 'pm', 'ms', 'active', 'Today, 1:15 PM'],
+['sr', 'Sam R.', 'sam.r@usstair.com', 'pm', 'ms', 'active', 'Yesterday'],
+['jk', 'Jacob K.', 'jacob.k@usstair.com', 'pur', 'ms', 'active', 'Today, 3:40 PM'],
+['lg', 'Lupe G.', 'lupe.g@usstair.com', 'pur', 'ms', 'active', 'Nov 20'],
+['dp', 'Dev P.', 'dev.p@usstair.com', 'det', 'ms', 'active', 'Today, 9:05 AM'],
+['tw', 'Tom W.', 'tom.w.shop@gmail.com', 'det', 'link', 'active', 'Nov 21 · shop tablet'],
+['as', 'Ana S.', 'ana.s@usstair.com', 'pm', 'ms', 'invited', 'Invited Nov 23'],
+['rd', 'Ray D.', 'ray.d@usstair.com', 'det', 'ms', 'invited', 'Invited Nov 18 · expires in 2 days'],
+['kb', 'Kevin B.', 'kevin.b@usstair.com', 'pur', 'ms', 'off', 'Deactivated Oct 30']
+];
+const ov = s.ov || {};
+const extra = s.extra || [];
+const U = U0.concat(extra).map((u) => { const o = ov[u[0]] || {}; return [u[0], u[1], u[2], o.role || u[3], u[4], o.st || u[5], o.last || u[6]]; });
+const nAdm = U.filter((u) => u[3] === 'adm' && u[5] === 'active').length;
+const f = s.f || 'all';
+const cnt = (k) => U.filter((u) => k === 'all' || u[5] === k).length;
+const setOv = (id, patch, toast) => this.setState({ ov: Object.assign({}, ov, { [id]: Object.assign({}, ov[id] || {}, patch) }), toast: toast || '', confirm: '' });
+const ems = (s.invEmails || '').split(/[,\s]+/).map((x) => x.trim()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+const other = ems.filter((x) => !/@usstair\.com$/i.test(x));
+const method = s.invMethod || (other.length ? 'link' : 'ms');
+const cf = U.find((u) => u[0] === s.confirm);
+const P = [['Create and assign projects', [1, 1, 0, 0]], ['Takeoff and estimate', [1, 1, 0, 0]], ['Send quotations', [1, 1, 0, 0]], ['Bids and purchase orders', [1, 1, 1, 0]], ['Detailing and receiving', [1, 1, 1, 1]], ['See prices and margins', [1, 1, 1, 0]], ['Invite people, change roles', [1, 0, 0, 0]]];
+const RK = ['adm', 'pm', 'pur', 'det'];
+const saved = s.perm || P.map((r) => r[1].slice());
+const editing = !!s.pedit;
+const draft = s.pdraft || saved;
+const cur = editing ? draft : saved;
+const diffs = [];
+P.forEach((r, i) => RK.forEach((rk, j) => { if (draft[i][j] !== saved[i][j]) diffs.push([i, j]); }));
+const isDefault = saved.every((row, i) => row.every((v, j) => v === P[i][1][j]));
+const whoHas = (rk) => U.filter((u) => u[3] === rk && u[5] !== 'off').map((u) => u[1]);
+return {
+themeCls: (this.props.theme ?? 'dark') === 'light' ? 'light' : '',
+headline: cnt('active') + ' people can sign in · ' + cnt('invited') + ' invites pending · only invited usstair.com accounts get in.',
+hasToast: !!s.toast, toast: s.toast || '',
+openInvite: () => this.setState({ inv: true, toast: '' }), closeInvite: () => this.setState({ inv: false }), inviteOpen: !!s.inv,
+invEmails: s.invEmails || '', setInvEmails: (e) => this.setState({ invEmails: e.target.value }),
+invRole: s.invRole || 'pm', setInvRole: (e) => this.setState({ invRole: e.target.value }),
+invMethod: method, setInvMethod: (e) => this.setState({ invMethod: e.target.value }),
+invHasOther: other.length > 0, invOtherText: other.join(', ') + (other.length === 1 ? ' isn’t' : ' aren’t') + ' a usstair.com address, so ' + (other.length === 1 ? 'it' : 'they') + ' will sign in with an email link.',
+canInvite: ems.length > 0, cantInvite: ems.length === 0, invN: String(ems.length), invS: ems.length === 1 ? '' : 's',
+sendInvites: () => { const add = ems.map((e, i) => { const nm = e.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()); return ['n' + Date.now() + i, nm, e, s.invRole || 'pm', /@usstair\.com$/i.test(e) ? 'ms' : 'link', 'invited', 'Invited just now']; }); this.setState({ extra: extra.concat(add), inv: false, invEmails: '', toast: 'Sent ' + add.length + ' invite' + (add.length === 1 ? '' : 's') + ' as ' + R[s.invRole || 'pm'] + '. They’ll show as Invited until they sign in.' }); },
+filters: [['all', 'All'], ['active', 'Active'], ['invited', 'Invited'], ['off', 'Deactivated']].map(([k, n]) => ({ name: n, c: String(cnt(k)), p: f === k ? 'true' : 'false', pick: () => this.setState({ f: k }) })),
+hasConfirm: !!cf, cfName: cf ? cf[1] : '', cfYes: () => cf && setOv(cf[0], { st: 'off', last: 'Deactivated just now' }, cf[1] + ' is deactivated and signed out everywhere.'), cfNo: () => this.setState({ confirm: '' }),
+people: U.filter((u) => f === 'all' || u[5] === f).map(([id, name, email, role, m, st, last]) => { const lastAdmin = role === 'adm' && st === 'active' && nAdm <= 1; return {
+  ini: name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase(), name, email, role, roleLocked: st === 'off' || lastAdmin,
+  setRole: (e) => setOv(id, { role: e.target.value }, name + ' is now ' + R[e.target.value] + '.'),
+  method: m === 'ms' ? 'Microsoft' : 'Email link', rowCls: st === 'off' ? 'off' : '',
+  st: st === 'active' ? 'Active' : st === 'invited' ? 'Invited' : 'Deactivated', stCls: st === 'active' ? 'st-ok' : st === 'invited' ? 'st-sel' : 'st-n', stIcon: st === 'active' ? '✓' : st === 'invited' ? '■' : '–',
+  last, canResend: st === 'invited', resend: () => setOv(id, { last: 'Invite resent just now' }, 'Invite resent to ' + email + '.'),
+  canDeact: st !== 'off' && !lastAdmin, deactLbl: st === 'invited' ? 'Cancel invite' : 'Deactivate', deact: () => (st === 'invited' ? setOv(id, { st: 'off', last: 'Invite cancelled' }, 'Invite to ' + email + ' cancelled.') : this.setState({ confirm: id, toast: '' })),
+  canReact: st === 'off', react: () => setOv(id, { st: 'active', last: 'Reactivated just now' }, name + ' can sign in again.') }; }),
+linkOn: s.link !== false, toggleLink: () => this.setState({ link: s.link === false }), linkTxt: s.link !== false ? 'On' : 'Off',
+perms: P.map(([name], i) => ({ name, cells: RK.map((rk, j) => { const on = !!cur[i][j]; const locked = j === 0 || i === P.length - 1; const ch = editing && draft[i][j] !== saved[i][j]; return { v: on ? '✓' : '–', cls: (editing ? '' : (on ? 'yes' : 'no')) + (ch ? ' chg' : ''), edit: editing, show: !editing, on, locked, aria: name + ' for ' + R[rk], toggle: () => { if (locked) return; const d = draft.map((row) => row.slice()); d[i][j] = d[i][j] ? 0 : 1; this.setState({ pdraft: d }); } }; }) })),
+pView: !editing, pEditing: editing, pCustom: !isDefault && !editing,
+pEditStart: () => this.setState({ pedit: true, pdraft: saved.map((r) => r.slice()), toast: '' }),
+pCancel: () => this.setState({ pedit: false, pdraft: null }),
+pReset: () => this.setState({ pdraft: P.map((r) => r[1].slice()) }),
+pHasChanges: diffs.length > 0, pNoChanges: diffs.length === 0, pN: String(diffs.length), pS: diffs.length === 1 ? '' : 's',
+pChgHead: 'Review ' + diffs.length + ' change' + (diffs.length === 1 ? '' : 's') + ' before saving',
+pChanges: diffs.map(([i, j]) => { const on = !!draft[i][j]; const ppl = whoHas(RK[j]); return { verb: on ? 'Allow' : 'Remove', color: on ? 'var(--green)' : 'var(--oink)', text: R[RK[j]] + ': ' + P[i][0].toLowerCase(), who: ppl.length ? 'Affects ' + ppl.join(', ') : 'No one has this role yet' }; }),
+pSave: () => { const n = diffs.length; this.setState({ perm: draft.map((r) => r.slice()), pedit: false, pdraft: null, toast: 'Saved ' + n + ' permission change' + (n === 1 ? '' : 's') + '. They apply the next time each person loads a page.' }); window.scrollTo(0, 0); }
+};
+}
+}
+</script>
+</body>
+</html>

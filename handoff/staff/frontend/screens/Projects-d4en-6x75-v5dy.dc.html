@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>All projects</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--stair:#A996F2;--attn:#F0B04A}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6;--stair:#6A4FC3;--attn:#8F5400}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper)}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:.88em}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.sheet{display:flex;justify-content:space-between;gap:12px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;color:var(--ink)}
+.pill i{font-style:normal;font-weight:700}
+.st-ai{background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--oink)}
+.st-rev{border:1px dashed var(--oink);color:var(--oink)}
+.st-ok{background:color-mix(in srgb,var(--green) 26%,transparent)}.st-ok i{color:var(--green)}
+.st-sel{background:color-mix(in srgb,var(--sel) 20%,transparent)}
+.st-stair{background:color-mix(in srgb,var(--stair) 22%,transparent)}.st-stair i{color:var(--stair)}
+.st-attn{background:color-mix(in srgb,var(--attn) 24%,transparent)}.st-attn i{color:var(--attn)}
+.st-sample{border:1px dashed var(--ink2);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 9%,transparent) 4px 5px);color:var(--ink2)}
+.st-n{border:1px solid var(--rule);color:var(--ink2)}
+.btn{font:600 14px 'Instrument Sans',sans-serif;padding:10px 16px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.num{border-top:1px solid var(--ink);padding-top:8px}
+.num b{display:block;font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.02em;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+.num span{display:block;font-size:13px;color:var(--ink2);margin-top:4px}
+.tt{border-collapse:collapse;width:100%;font-size:14px}
+.tt th{text-align:left;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.tt td{padding:12px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tt .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt tbody tr:hover td{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 40px;min-height:64px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.pnb .nav{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;padding:20px 0 18px;border-bottom:2px solid transparent}
+.pnb .nav.on{color:var(--ink);border-bottom-color:var(--ink)}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 40px;background:var(--card);border-top:1px solid var(--rule)}
+.seg{font:500 13px 'Instrument Sans',sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);min-height:40px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.seg[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.seg .c{font-family:'Geist Mono',monospace;font-size:12px;opacity:.75}
+input,select{font:400 14px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:9px 12px;min-height:40px;box-sizing:border-box}
+.asg{font-size:13px;font-weight:500;padding:6px 8px;min-height:38px;min-width:140px}
+.asg.empty{border:1px dashed var(--oink);color:var(--oink)}
+.pnb a.btn-p{color:#FFFFFF}
+.pnb .rowlink{color:var(--ink);font-weight:600;text-decoration:none}
+.pnb .rowlink:hover{text-decoration:underline}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header class="hdr">
+<div style="display: flex; align-items: center; gap: 10px; margin-right: 8px"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 L20.5 6.2 L11 11.4 L1.5 6.2 Z" fill="#FF7805"></path><path d="M1 7.6 L10.3 12.8 V23 L1 17.8 Z" fill="#FF7805"></path><path d="M21 7.6 L11.7 12.8 V23 L21 17.8 Z" fill="#FF7805"></path></svg><span style="font-weight: 700; font-size: 16px">qBotica</span><span style="width: 1px; height: 20px; background: var(--rule)"></span><span style="font-family: Archivo, sans-serif; font-stretch: 87.5%; font-weight: 700; font-size: 16px">PLAN N BID</span></div>
+<span class="pill st-n">U.S. Stair</span>
+<nav aria-label="Workspace" style="display: flex; gap: 22px; flex-wrap: wrap; margin-right: auto"><a class="nav" href="Home-ba9t.dc.html">Home</a><a class="nav on" href="Projects-d4en-6x75-v5dy.dc.html">Projects</a><a class="nav" href="BidsList.dc.html">Bids</a><a class="nav" href="JobsList.dc.html">Jobs</a></nav>
+<span class="pill st-sample">Sample data</span>
+</header>
+<main style="flex: 1 1 auto; width: 100%; max-width: 1520px; margin: 0 auto; padding: 28px 40px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px">
+<div><h1 class="disp" style="font-size: 52px">{{headline}}</h1><p class="ink2" style="margin: 12px 0 0; font-size: 17px">{{subline}}</p></div>
+<span class="pill st-stair"><i>◆</i>Stairs &amp; Railings</span>
+</div>
+
+<section aria-label="Summary" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px">
+<div class="num"><b>{{unN}}</b><span>New, unassigned</span></div>
+<div class="num"><b>5</b><span>Due this week</span></div>
+<div class="num"><b>4</b><span>Waiting on the customer</span></div>
+<div class="num"><b>$1.42M</b><span>Quoted, awaiting a decision</span></div>
+<div class="num"><b>6</b><span>Accepted, last 30 days</span></div>
+</section>
+
+<section aria-label="Projects" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+<div role="group" aria-label="Whose projects" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{scopes}}" as="m" hint-placeholder-count="2"><button class="seg" aria-pressed="{{m.pressed}}" onClick="{{m.pick}}">{{m.label}}<span class="c">{{m.count}}</span></button></sc-for>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<label for="q" style="position: absolute; left: -9999px">Search projects</label><input id="q" placeholder="Search project, customer or ID" style="width: 260px">
+<label for="who" style="position: absolute; left: -9999px">Estimator</label><select id="who"><option>All estimators</option><option>Chris K.</option><option>Jordan R.</option><option>Casey</option><option>Unassigned</option></select>
+<a class="btn" href="NewProject.dc.html" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 40px"><span aria-hidden="true">+</span>New project</a>
+</div>
+</div>
+<div style="overflow-x: auto">
+<table class="tt">
+<thead><tr><th scope="col">Project</th><th scope="col">Customer</th><th scope="col">Received</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Estimator</th><th scope="col" class="r">Value</th><th scope="col">Open items</th><th scope="col">Next step</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="p" hint-placeholder-count="10">
+<tr>
+<td style="min-width: 200px"><a class="rowlink" href="{{p.href}}">{{p.name}}</a><div class="mono ink2">{{p.id}} · {{p.scope}}</div></td>
+<td style="min-width: 160px">{{p.customer}}<div class="ink2 small">{{p.contact}}</div></td>
+<td style="white-space: nowrap">{{p.received}}<div class="ink2 small">via {{p.via}}</div></td>
+<td style="white-space: nowrap">{{p.due}}</td>
+<td><span class="pill {{p.cls}}"><i>{{p.icon}}</i>{{p.status}}</span></td>
+<td style="white-space: nowrap"><select class="asg {{p.selCls}}" aria-label="Estimator for {{p.name}}" value="{{p.estVal}}" onChange="{{p.setEst}}"><option value="">Assign…</option><option value="Chris K.">Chris K. (you)</option><option value="Jordan R.">Jordan R.</option><option value="Casey">Casey</option></select></td>
+<td class="r">{{p.value}}</td>
+<td class="small" style="min-width: 140px">{{p.open}}</td>
+<td class="small" style="min-width: 190px"><sc-if value="{{p.canOpen}}" hint-placeholder-val="{{ false }}"><button class="btn" style="min-height: 36px; padding: 6px 12px" onClick="{{p.openJob}}">Open job</button><div class="ink2" style="margin-top: 4px">Accepted. Turn it into a job.</div></sc-if><sc-if value="{{p.hasJob}}" hint-placeholder-val="{{ false }}"><a href="JobsList.dc.html">Go to job {{p.job}}</a><div class="ink2" style="margin-top: 4px">{{p.jobNote}}</div></sc-if><sc-if value="{{p.plain}}" hint-placeholder-val="{{ true }}"><span class="ink2">{{p.next}}</span></sc-if></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><p class="ink2" style="margin: 8px 0 0">{{emptyText}}</p></sc-if>
+<p class="ink2 small" style="margin: 0">Value is our quoted price, or Est. while pricing is in progress. Customers never see this list.</p>
+</section>
+</main>
+<div class="bar"><span class="ink2 small" style="margin-right: auto">{{shown}}</span><button class="btn-t">Export list</button><a class="btn" href="NewProject.dc.html" style="text-decoration: none; display: inline-flex; align-items: center; box-sizing: border-box">Add project from email</a><a class="btn btn-p" href="Intake.dc.html" style="text-decoration: none; display: inline-flex; align-items: center; box-sizing: border-box">{{assignLbl}}</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+const S = {
+new: { status: 'New · unassigned', cls: 'st-attn', icon: '!' },
+manual: { status: 'Restricted · manual', cls: 'st-attn', icon: '!' },
+take: { status: 'Takeoff', cls: 'st-n', icon: '○' },
+price: { status: 'Pricing', cls: 'st-n', icon: '○' },
+sent: { status: 'Quotation v1 sent', cls: 'st-sel', icon: '■' },
+rev: { status: 'Revision requested', cls: 'st-rev', icon: '!' },
+won: { status: 'Accepted', cls: 'st-ok', icon: '✓' },
+lost: { status: 'Lost', cls: 'st-n', icon: '○' },
+review: { status: 'Takeoff', cls: 'st-n', icon: '○' },
+assigned: { status: 'New · assigned to you', cls: 'st-ai', icon: '●' },
+estimate: { status: 'Estimate', cls: 'st-n', icon: '○' }
+};
+const all = [
+{ id: 'B-2618', name: 'Sun Valley Clinic', scope: '2 stairs + rails', customer: 'Apex Structural', contact: 'Dana R.', received: 'Nov 11', via: 'portal', due: 'Nov 20', est: '—', value: '—', open: '—', next: 'Assign an estimator', href: 'Intake.dc.html', g: 'new', ...S.new },
+{ id: 'B-2620', name: 'Tempe Parking 2', scope: '4 stairs', customer: 'Westline Steel', contact: 'M. Ortiz', received: 'Nov 11', via: 'email', due: 'Nov 21', est: '—', value: '—', open: 'Restricted? Customer unsure', next: 'Confirm before any AI reading', href: 'Intake.dc.html', g: 'new', ...S.manual },
+{ id: 'B-2619', name: 'Ocotillo Senior Living', scope: '3 stairs + rails', customer: 'Desert Frame Co', contact: 'K. Lee', received: 'Nov 10', via: 'email', due: 'Nov 24', est: '—', value: '—', open: '—', next: 'Assign an estimator', href: 'Intake.dc.html', g: 'new', ...S.new },
+{ id: 'B-2611', name: 'Ridgeline Medical Office', scope: '3 stairs + rails', customer: 'Apex Structural', contact: 'Dana R.', received: 'Nov 10', via: 'portal', due: 'Nov 14', est: 'Chris K.', value: 'Est. $186,000', open: 'AI read 243 pages · 26 items', next: 'Start the takeoff', href: 'V2Review-7vym-t32y.dc.html', g: 'work', ...S.assigned },
+{ id: 'B-2613', name: 'Avondale Clinic', scope: '2 stairs + rails', customer: 'Desert Frame Co', contact: 'K. Lee', received: 'Nov 9', via: 'portal', due: 'Nov 19', est: 'Chris K.', value: '—', open: 'Reviewed · 7 lines', next: 'Finish the takeoff', href: 'V2Review-7vym-t32y.dc.html', g: 'work', ...S.review },
+{ id: 'B-2605', name: 'Peoria Fire Station', scope: '2 stairs', customer: 'Westline Steel', contact: 'M. Ortiz', received: 'Nov 5', via: 'email', due: 'Nov 18', est: 'Chris K.', value: '—', open: '2 items need review', next: 'Finish the takeoff', href: 'V2Review-7vym-t32y.dc.html', g: 'work', ...S.review },
+{ id: 'B-2598', name: 'Glendale Transit Hub', scope: '4 stairs + rails', customer: 'Apex Structural', contact: 'Sam P.', received: 'Nov 1', via: 'portal', due: 'Nov 17', est: 'Chris K.', value: 'Est. $264,000', open: 'AI suggested rates · 3 to confirm', next: 'Confirm rates, set margin', href: 'V3Estimate.dc.html', g: 'work', ...S.estimate },
+{ id: 'B-2609', name: 'Mesa Library', scope: '2 stairs', customer: 'Desert Frame Co', contact: 'K. Lee', received: 'Nov 6', via: 'portal', due: 'Nov 16', est: 'Jordan R.', value: 'Est. $94,000', open: '—', next: 'Finish takeoff', href: 'Estimator.dc.html', g: 'work', ...S.take },
+{ id: 'B-2602', name: 'Gilbert Civic Center', scope: '5 stairs + rails', customer: 'Westline Steel', contact: 'M. Ortiz', received: 'Nov 3', via: 'email', due: 'Nov 12', est: 'Casey', value: 'Est. $412,000', open: 'Addendum 2 not confirmed', next: 'Price and send by Thu', href: 'Sales.dc.html', g: 'work', ...S.price },
+{ id: 'B-2594', name: 'Chandler HS Gym', scope: '2 stairs + bleacher rails', customer: 'Desert Frame Co', contact: 'K. Lee', received: 'Oct 28', via: 'portal', due: 'Sent Nov 7', est: 'Chris K.', value: '$128,400', open: '—', next: 'Send the follow-up AI drafted', href: 'V3Proposal.dc.html', g: 'cust', ...S.sent },
+{ id: 'B-2590', name: 'Surprise Library', scope: '3 stairs + rails', customer: 'Westline Steel', contact: 'M. Ortiz', received: 'Oct 24', via: 'email', due: 'Accepted Nov 17', est: 'Chris K.', value: '$186,400', open: 'Customer PO 7781', next: 'Open the job', href: 'V3Proposal.dc.html', g: 'done', awarded: true, ...S.won, status: 'Accepted · job to open' },
+{ id: 'B-2580', name: 'Tolleson Warehouse', scope: '2 stairs + rails', customer: 'Westline Steel', contact: 'M. Ortiz', received: 'Oct 16', via: 'portal', due: 'Awarded Nov 14', est: 'Chris K.', value: '$152,700', open: 'Job opened · in detailing', next: 'Wait for material release', href: 'V3Proposal.dc.html', g: 'done', awarded: true, job: 'J-2580', jobNote: 'In detailing', ...S.won },
+{ id: 'B-2588', name: 'Biltmore Office Tower', scope: '6 stairs', customer: 'Apex Structural', contact: 'Sam P.', received: 'Oct 22', via: 'portal', due: 'Sent Nov 4', est: 'Jordan R.', value: '$612,000', open: 'Wants grating treads priced', next: 'Revise to v2', href: 'Sales.dc.html', g: 'cust', ...S.rev },
+{ id: 'B-2559', name: 'Harbor Point Lab', scope: '1 stair + rails', customer: 'Coastal Erectors', contact: 'R. Diaz', received: 'Oct 9', via: 'email', due: 'Sent Oct 21', est: 'Jordan R.', value: '$71,800', open: 'No reply in 21 days', next: 'Mark lost or chase', href: 'Sales.dc.html', g: 'cust', ...S.sent },
+{ id: 'B-2571', name: 'Canyon Ridge Apartments', scope: '4 stairs + rails', customer: 'Apex Structural', contact: 'Dana R.', received: 'Oct 14', via: 'portal', due: 'Accepted Nov 2', est: 'Casey', value: '$238,500', open: '—', next: 'Job J-2571 opened, PM assigned', href: 'V3Proposal.dc.html', g: 'done', awarded: true, job: 'J-2571', jobNote: 'PM assigned', ...S.won },
+{ id: 'B-2566', name: 'Scottsdale Annex', scope: '2 stairs', customer: 'Westline Steel', contact: 'M. Ortiz', received: 'Oct 10', via: 'email', due: 'Lost Oct 30', est: 'Jordan R.', value: '$88,200', open: '—', next: 'Reason: price', href: 'Sales.dc.html', g: 'done', ...S.lost }
+];
+const st = this.state || {};
+const f = st.f || 'all';
+const mine = !!st.mine;
+const ME = 'Chris K.';
+const AS = st.as || {};
+const live = all.map((r) => {
+const e = AS[r.id] !== undefined ? AS[r.id] : r.est;
+const x = { ...r, est: e || '—' };
+if (r.g === 'new' && x.est !== '—') {
+const manual = r.status === 'Restricted · manual';
+x.status = (manual ? 'Restricted · ' : 'New · ') + 'assigned to ' + (x.est === ME ? 'you' : x.est);
+x.cls = manual ? 'st-attn' : 'st-ai'; x.icon = manual ? '!' : '●';
+x.next = manual ? 'Confirm restricted, then do the takeoff by hand' : 'Start the takeoff';
+if (!manual && x.est === ME) x.href = 'V2Review-7vym-t32y.dc.html';
+}
+return x;
+});
+const pool = mine ? live.filter((r) => r.est === ME) : live;
+const defs = [['all', 'All'], ['new', 'New'], ['work', 'In takeoff or pricing'], ['cust', 'With customer'], ['done', 'Decided']];
+const count = (k) => (k === 'all' ? pool.length : pool.filter((r) => r.g === k).length);
+const JO = st.jobs || {};
+const rows = pool.map((r) => ({ ...r, job: r.job || (JO[r.id] ? 'J-' + r.id.slice(2) : ''), jobNote: r.jobNote || 'Opened just now · next: assign the team', status: JO[r.id] && !r.job ? 'Job opened' : r.status, canOpen: !!r.awarded && !r.job && !JO[r.id], hasJob: !!r.awarded && (!!r.job || !!JO[r.id]), plain: !r.awarded, openJob: () => this.setState({ jobs: Object.assign({}, JO, { [r.id]: true }) }), estVal: r.est === '—' ? '' : r.est, selCls: r.est === '—' ? 'empty' : '', setEst: (ev) => this.setState({ as: Object.assign({}, AS, { [r.id]: ev.target.value || '—' }) }) }));
+const myAll = live.filter((r) => r.est === ME);
+const myActive = myAll.filter((r) => r.g === 'work').length;
+const unassigned = live.filter((r) => r.est === '—').length;
+return {
+themeCls: (this.props.theme ?? 'dark') === 'light' ? 'light' : '',
+headline: mine ? 'Your ' + myAll.length + ' projects. ' + myActive + ' in progress.' : all.length + ' projects. ' + unassigned + ' need an owner.',
+subline: mine ? 'Everything assigned to you, from review to accepted or lost.' : 'Every project that has come in, from the customer’s first upload to accepted or lost.',
+scopes: [['all', 'All projects', all.length], ['mine', 'My projects', myAll.length]].map(([k, label, n]) => ({ label, count: String(n), pressed: (k === 'mine') === mine ? 'true' : 'false', pick: () => this.setState({ mine: k === 'mine' }) })),
+filters: defs.map(([k, label]) => ({ label, count: String(count(k)), pressed: f === k ? 'true' : 'false', pick: () => this.setState({ f: k }) })),
+rows,
+unN: String(unassigned),
+assignLbl: unassigned ? 'Assign ' + unassigned + ' new project' + (unassigned === 1 ? '' : 's') : 'All projects have an estimator',
+empty: rows.length === 0,
+emptyText: mine ? 'Nothing is assigned to you yet.' : 'No projects yet.',
+shown: 'Showing ' + rows.length + ' of ' + all.length + (mine ? ' · assigned to you' : '') + ' · sorted by due date'
+};
+}
+}
+</script>
+</body>
+</html>

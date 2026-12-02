@@ -1,0 +1,505 @@
+openapi: 3.1.0
+info:
+  title: PLAN N BID — Customer API
+  version: 0.1.0
+  description: |
+    Customer-facing API for the quotation flow (sign up, upload plans, review & send,
+    status, my quotations, decide). All endpoints except /auth/*, and /q/{token}
+    require a customer session (cookie or Bearer token). Every response is scoped to
+    the caller's tenant (fabricator) and customer company.
+servers:
+  - url: https://api.plannbid.example.com/v1
+security:
+  - session: []
+
+paths:
+  /auth/signup:
+    post:
+      summary: Start sign-up; sends a 6-digit code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, persona]
+              properties:
+                email: { type: string, format: email }
+                persona: { $ref: '#/components/schemas/Persona' }
+      responses:
+        '202': { description: Code sent }
+        '422':
+          description: Invalid or free-provider email
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /auth/login:
+    post:
+      summary: Sign in an existing user; sends a code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email], properties: { email: { type: string, format: email } } }
+      responses:
+        '202': { description: Code sent (same response whether or not the email exists) }
+
+  /auth/verify:
+    post:
+      summary: Verify the code; creates the account on first verify and returns a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+                  company: { $ref: '#/components/schemas/Company' }
+                  is_new: { type: boolean }
+        '401': { description: Wrong or expired code }
+
+  /auth/resend-code:
+    post:
+      summary: Send a new code (rate limited)
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [email], properties: { email: { type: string, format: email } } }
+      responses:
+        '202': { description: Sent }
+        '429': { description: Too many requests }
+
+  /me:
+    get:
+      summary: Current user and company
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+                  company: { $ref: '#/components/schemas/Company' }
+
+  /company/invites:
+    post:
+      summary: Invite a teammate from the same company
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email], properties: { email: { type: string, format: email } } }
+      responses:
+        '201': { description: Invite sent }
+        '422': { description: Email not on the company domain }
+
+  /requests:
+    get:
+      summary: My quotations — all requests for the caller's company
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/RequestSummary' } }
+                  next_cursor: { type: [string, 'null'] }
+    post:
+      summary: Create a draft request (first visit to Upload plan)
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestInput' }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { $ref: '#/components/schemas/Request' } } }
+
+  /requests/{id}:
+    parameters: [ { $ref: '#/components/parameters/RequestId' } ]
+    get:
+      summary: Request detail with files, timeline and current quotation
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/Request' } } }
+    patch:
+      summary: Update project fields or save as draft
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestInput' }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/Request' } } }
+
+  /requests/{id}/files:
+    parameters: [ { $ref: '#/components/parameters/RequestId' } ]
+    post:
+      summary: Start an upload; returns a pre-signed (resumable) upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [file_name, size_bytes]
+              properties:
+                file_name: { type: string }
+                size_bytes: { type: integer }
+                kind: { type: string, enum: [drawings, spec, addendum, other] }
+      responses:
+        '201':
+          description: Upload target
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  file: { $ref: '#/components/schemas/File' }
+                  upload_url: { type: string }
+                  upload_headers: { type: object, additionalProperties: { type: string } }
+        '413': { description: File too large }
+
+  /requests/{id}/files/{fileId}/complete:
+    parameters:
+      - { $ref: '#/components/parameters/RequestId' }
+      - { name: fileId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Mark the upload finished; starts page counting
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/File' } } }
+
+  /requests/{id}/submit-files:
+    parameters: [ { $ref: '#/components/parameters/RequestId' } ]
+    post:
+      summary: Upload and continue — starts AI reading (skipped when restricted)
+      responses:
+        '202':
+          description: Reading started (status=reading) or skipped (status=submitted for restricted)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Request' } } }
+        '422': { description: Missing required fields or no files }
+
+  /requests/{id}/components:
+    parameters: [ { $ref: '#/components/parameters/RequestId' } ]
+    get:
+      summary: What AI found (Review & send). Poll while status=reading.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [reading, review, submitted] }
+                  summary: { type: string, example: '3 stairs found. Stair 3 needs a sheet.' }
+                  counts:
+                    type: object
+                    properties:
+                      stairs: { type: integer }
+                      rail_systems: { type: integer }
+                      sheets: { type: integer }
+                      missing_sheets: { type: integer }
+                  components: { type: array, items: { $ref: '#/components/schemas/Component' } }
+                  open_items: { type: array, items: { $ref: '#/components/schemas/OpenItem' } }
+
+  /requests/{id}/open-items/{itemId}/answer:
+    parameters:
+      - { $ref: '#/components/parameters/RequestId' }
+      - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Answer an open item (e.g. Stair 3 sheet → upload / addendum / allowance)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answer]
+              properties:
+                answer: { type: string, example: allowance }
+                note: { type: string }
+                file_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/OpenItem' } } }
+
+  /requests/{id}/notes:
+    parameters: [ { $ref: '#/components/parameters/RequestId' } ]
+    post:
+      summary: "Something's missing? Tell us"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [body], properties: { body: { type: string } } }
+      responses:
+        '201': { description: Added }
+
+  /requests/{id}/send:
+    parameters: [ { $ref: '#/components/parameters/RequestId' } ]
+    post:
+      summary: Send for quotation
+      responses:
+        '200':
+          description: Sent (status=submitted); U.S. Stair notified; confirmation email queued
+          content: { application/json: { schema: { $ref: '#/components/schemas/Request' } } }
+
+  /requests/{id}/questions:
+    parameters: [ { $ref: '#/components/parameters/RequestId' } ]
+    get:
+      summary: Questions from the estimator
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Question' } }
+
+  /requests/{id}/questions/{qid}/answer:
+    parameters:
+      - { $ref: '#/components/parameters/RequestId' }
+      - { name: qid, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Answer an estimator question
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [body], properties: { body: { type: string } } }
+      responses:
+        '200': { description: Answered }
+
+  /quotations/{id}:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      summary: Quotation for the Decide screen
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/Quotation' } } }
+
+  /quotations/{id}/decision:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      summary: Accept, request a revision, or decline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecisionInput' }
+      responses:
+        '201':
+          description: Recorded
+          content: { application/json: { schema: { $ref: '#/components/schemas/Decision' } } }
+        '409': { description: 'Already decided, superseded or expired' }
+
+  /q/{token}:
+    parameters: [ { name: token, in: path, required: true, schema: { type: string } } ]
+    get:
+      summary: Guest link — same quotation, no account
+      security: []
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/Quotation' } } }
+        '410': { description: Link expired }
+
+  /q/{token}/decision:
+    parameters: [ { name: token, in: path, required: true, schema: { type: string } } ]
+    post:
+      summary: Guest decision
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/DecisionInput'
+                - type: object
+                  required: [name, email]
+                  properties:
+                    name: { type: string }
+                    email: { type: string, format: email }
+      responses:
+        '201':
+          description: Recorded
+          content: { application/json: { schema: { $ref: '#/components/schemas/Decision' } } }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: pnb_session }
+  parameters:
+    RequestId: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    Error:
+      type: object
+      properties: { code: { type: string }, message: { type: string }, field: { type: string } }
+    Persona:
+      type: string
+      enum: [general_contractor, erector_fabricator, owner_developer, architect_engineer, subcontractor_other, other]
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        name: { type: string }
+        persona: { $ref: '#/components/schemas/Persona' }
+    Company:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: Apex Structural }
+        email_domain: { type: string, example: apexstructural.com }
+    RequestStatus:
+      type: string
+      enum: [draft, reading, review, submitted, estimator_assigned, pricing, quotation_ready, revision_requested, accepted, declined, expired]
+    RequestInput:
+      type: object
+      properties:
+        project_name: { type: string }
+        needed_by: { type: string, format: date }
+        job_site: { type: string }
+        price_scope: { type: array, items: { type: string, enum: [stairs, guards_handrails, ladders, misc_metals] } }
+        delegated_design: { type: string, enum: [yes, no, not_sure] }
+        restricted: { type: string, enum: [yes, no, not_sure] }
+    File:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        file_name: { type: string }
+        size_bytes: { type: integer }
+        page_count: { type: [integer, 'null'] }
+        kind: { type: string }
+        status: { type: string, enum: [uploading, processing, ready, failed] }
+    TimelineEvent:
+      type: object
+      properties:
+        type: { type: string }
+        label: { type: string, example: 'Scope confirmed, Chris K. assigned' }
+        at: { type: [string, 'null'], format: date-time }
+        expected_at: { type: [string, 'null'], format: date-time }
+        state: { type: string, enum: [done, now, estimated] }
+    RequestSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string, example: B-2611 }
+        project_name: { type: string }
+        scope_label: { type: string, example: '3 stairs + rails' }
+        sent_at: { type: [string, 'null'], format: date-time }
+        files_label: { type: string, example: '2 files · 243 pages' }
+        status: { $ref: '#/components/schemas/RequestStatus' }
+        status_label: { type: string, example: Quotation ready }
+        sub_label: { type: string, example: 'v1 sent Nov 13 · decide by Dec 13' }
+        value: { type: [number, 'null'] }
+        quotation_id: { type: [string, 'null'], format: uuid }
+    Request:
+      allOf:
+        - $ref: '#/components/schemas/RequestSummary'
+        - type: object
+          properties:
+            needed_by: { type: string, format: date }
+            job_site: { type: string }
+            price_scope: { type: array, items: { type: string } }
+            delegated_design: { type: string }
+            restricted: { type: string }
+            estimator: { type: [object, 'null'], properties: { name: { type: string }, email: { type: string } } }
+            files: { type: array, items: { $ref: '#/components/schemas/File' } }
+            timeline: { type: array, items: { $ref: '#/components/schemas/TimelineEvent' } }
+            note: { type: string, example: 'Chris K. is pricing it. No questions for you right now.' }
+    Component:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [stair, rail_system, ladder, other] }
+        name: { type: string, example: 'Stair 1 · egress, 4 flights' }
+        found_in: { type: string, example: Section 2 on A-501 }
+        status: { type: string, enum: [ai_read, needs_review, scope_question] }
+    OpenItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string, example: Stair 3 needs a section sheet }
+        detail: { type: string }
+        options:
+          type: array
+          items: { type: object, properties: { value: { type: string }, label: { type: string } } }
+        answer: { type: [string, 'null'] }
+        status: { type: string, enum: [open, answered, closed] }
+    Question:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        body: { type: string }
+        asked_by: { type: string }
+        asked_at: { type: string, format: date-time }
+        answer: { type: [string, 'null'] }
+    QuotationLine:
+      type: object
+      properties:
+        item: { type: string, example: Stair 1 }
+        description: { type: string }
+        price: { type: number }
+    Quotation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string, example: Q-2611 }
+        version: { type: integer }
+        status: { type: string, enum: [sent, accepted, revision_requested, declined, expired, superseded] }
+        project_name: { type: string }
+        customer: { type: object, properties: { company: { type: string }, contact: { type: string } } }
+        fabricator: { type: object, properties: { name: { type: string }, city: { type: string } } }
+        valid_until: { type: string, format: date }
+        lines: { type: array, items: { $ref: '#/components/schemas/QuotationLine' } }
+        total: { type: number }
+        total_label: { type: string, example: 'Total, fabricate and deliver' }
+        assumptions: { type: array, items: { type: string } }
+        exclusions: { type: array, items: { type: string } }
+        terms: { type: array, items: { type: string } }
+        contact: { type: object, properties: { name: { type: string }, email: { type: string } } }
+    DecisionInput:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [accept, revise, decline] }
+        po_number: { type: string }
+        message: { type: string, description: Required for revise; optional reason for decline }
+        agreed: { type: boolean, description: Must be true to accept }
+    Decision:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        decision: { type: string }
+        po_number: { type: [string, 'null'] }
+        decided_at: { type: string, format: date-time }
+        decided_by: { type: string }

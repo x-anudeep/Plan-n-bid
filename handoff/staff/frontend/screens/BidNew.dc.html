@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New bid</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--stair:#A996F2;--attn:#F0B04A}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6;--stair:#6A4FC3;--attn:#8F5400}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper)}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:.88em}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.sheet{display:flex;justify-content:space-between;gap:12px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;color:var(--ink)}
+.pill i{font-style:normal;font-weight:700}
+.st-ai{background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--oink)}
+.st-rev{border:1px dashed var(--oink);color:var(--oink)}
+.st-ok{background:color-mix(in srgb,var(--green) 26%,transparent)}.st-ok i{color:var(--green)}
+.st-sel{background:color-mix(in srgb,var(--sel) 20%,transparent)}
+.st-stair{background:color-mix(in srgb,var(--stair) 22%,transparent)}.st-stair i{color:var(--stair)}
+.st-attn{background:color-mix(in srgb,var(--attn) 24%,transparent)}.st-attn i{color:var(--attn)}
+.st-sample{border:1px dashed var(--ink2);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 9%,transparent) 4px 5px);color:var(--ink2)}
+.st-n{border:1px solid var(--rule);color:var(--ink2)}
+.btn{font:600 14px 'Instrument Sans',sans-serif;padding:10px 16px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.num{border-top:1px solid var(--ink);padding-top:8px}
+.num b{display:block;font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.02em;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+.num span{display:block;font-size:13px;color:var(--ink2);margin-top:4px}
+.tt{border-collapse:collapse;width:100%;font-size:14px}
+.tt th{text-align:left;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.tt td{padding:12px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tt .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt tbody tr:hover td{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 40px;min-height:64px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.pnb .nav{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;padding:20px 0 18px;border-bottom:2px solid transparent}
+.pnb .nav.on{color:var(--ink);border-bottom-color:var(--ink)}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 40px;background:var(--card);border-top:1px solid var(--rule)}
+.seg{font:500 13px 'Instrument Sans',sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);min-height:40px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.seg[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.seg .c{font-family:'Geist Mono',monospace;font-size:12px;opacity:.75}
+input,select{font:400 14px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:9px 12px;min-height:40px;box-sizing:border-box}
+.asg{font-size:13px;font-weight:500;padding:6px 8px;min-height:38px;min-width:140px}
+.asg.empty{border:1px dashed var(--oink);color:var(--oink)}
+.pnb a.btn-p{color:#FFFFFF}
+.pnb .rowlink{color:var(--ink);font-weight:600;text-decoration:none}
+.pnb .rowlink:hover{text-decoration:underline}
+.pnb a.btn{text-decoration:none;display:inline-flex;align-items:center;box-sizing:border-box}
+.pnb a.btn-p{color:#FFFFFF}
+.pnb a.btn:not(.btn-p){color:var(--ink)}
+.typ{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.steps li{flex:1 1 180px;padding:10px 14px;border:1px solid var(--rule);background:var(--card);border-radius:2px}
+.steps .k{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.steps b{display:block;font-weight:600}
+.steps li.now{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.steps li.now .k{color:var(--paper)}
+.steps li.done .k{color:var(--green)}
+.src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sc{display:flex;flex-direction:column;gap:4px;text-align:left;font:400 14px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:3px;padding:14px 16px;cursor:pointer;min-height:84px;box-sizing:border-box}
+.sc b{font-size:15px}
+.sc[aria-pressed="true"]{border-color:var(--sel);box-shadow:inset 3px 0 0 var(--sel)}
+.pj{display:grid;grid-template-columns:24px minmax(0,1.4fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--rule);border-radius:3px;background:var(--card);cursor:pointer;font-size:14px}
+.pj.on{border-color:var(--sel);box-shadow:inset 3px 0 0 var(--sel)}
+.pj input{width:18px;height:18px;min-height:0;margin:0;padding:0}
+label.f{display:block;font-size:14px;font-weight:500}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:6px}
+textarea{font:400 14px 'Geist Mono',monospace;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:9px 12px;box-sizing:border-box;resize:vertical}
+.li{width:90px;text-align:right;min-height:34px;padding:5px 8px}
+.flag{font-family:'Geist Mono',monospace;font-size:10px;padding:2px 6px;border-radius:999px;border:1px dashed var(--oink);color:var(--oink);margin-left:6px}
+.ai{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--rule);background:var(--card);font-size:14px}
+.toast{background:color-mix(in srgb,var(--green) 24%,transparent);border-left:3px solid var(--green);padding:12px 14px;font-size:14px}
+.btn-off{opacity:.45;cursor:not-allowed}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:8px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.opt{display:inline-flex;gap:10px;align-items:center;font-size:14px;padding:10px 12px;border:1px solid var(--rule);background:var(--card);border-radius:2px;min-height:44px;box-sizing:border-box;cursor:pointer}
+.opt input{width:18px;height:18px;min-height:0;margin:0;padding:0}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.kv span:first-child{color:var(--ink2)}
+.tabs{display:flex;gap:32px;flex-wrap:wrap;border-bottom:1px solid var(--rule);margin-top:10px}
+.pnb .tabs a,.tabs .tb{padding:10px 2px 12px;text-decoration:none;color:var(--ink2);font:600 16px 'Instrument Sans',sans-serif;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;cursor:pointer}
+.tabs .tb[disabled]{cursor:default;opacity:.6}
+.pnb .tabs .tb.now{color:var(--ink);border-bottom-color:var(--ink);opacity:1}
+.pnb .tabs .tb.done{color:var(--ink2);opacity:1}
+.tabs .ck{color:var(--green);font-size:12px;margin-left:6px}
+.mx{border-collapse:collapse;width:100%;font-size:14px;table-layout:fixed}
+.mx th{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:6px;border-bottom:1px solid var(--ink);text-align:left}
+.mx td{padding:4px 6px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.mx .r{text-align:right}
+.cell{display:flex;align-items:center;justify-content:flex-end;gap:8px;width:100%;min-height:38px;padding:6px 10px;border:1px solid transparent;border-radius:2px;background:transparent;color:var(--ink);font:500 14px 'Instrument Sans',sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;box-sizing:border-box}
+.cell.best{box-shadow:inset 0 -2px 0 var(--green)}
+.cell.on{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 16%,transparent)}
+.cell.na{color:var(--ink2);cursor:default;justify-content:center;font-size:12px;font-weight:400}
+.cell.wait{color:var(--oink);border:1px dashed var(--oink);cursor:default;justify-content:center;font-size:12px}
+.dotsel{width:10px;height:10px;border-radius:999px;border:1.5px solid var(--ink2);display:inline-block;flex:none}
+.cell.on .dotsel{background:var(--sel);border-color:var(--sel)}
+.grp{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:18px 0 0;padding:6px 0;font-weight:600;font-size:15px}
+.grp .c{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);font-weight:500}
+.lt{border-collapse:collapse;width:100%;font-size:14px;table-layout:fixed}
+.lt th{text-align:left;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:6px 8px;border-bottom:1px solid var(--ink)}
+.lt td{padding:8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.lt .r{text-align:right}
+.lt tr.stock td{opacity:.55}
+.lt tr.stock td.keep{opacity:1}
+.lt select{min-height:34px;padding:4px 6px;font-size:13px;width:100%}
+.jobs{font-size:12px;color:var(--ink2);display:block;margin-top:2px}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
+.chk input{width:16px;height:16px;min-height:0;margin:0;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.chip{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--rule);color:var(--ink2)}
+.chip.hit{border-color:var(--green);color:var(--ink);background:color-mix(in srgb,var(--green) 18%,transparent)}
+.pj.off{opacity:.5;cursor:not-allowed}
+.note{border-left:3px solid var(--orange);background:var(--card);padding:12px 14px;font-size:14px}
+.nohead thead{position:absolute;left:-9999px}
+.out{border:1px solid var(--rule);background:var(--card);padding:4px 16px}
+.out .kv:last-child{border-bottom:0}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header class="hdr">
+<div style="display: flex; align-items: center; gap: 10px; margin-right: 8px"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 L20.5 6.2 L11 11.4 L1.5 6.2 Z" fill="#FF7805"></path><path d="M1 7.6 L10.3 12.8 V23 L1 17.8 Z" fill="#FF7805"></path><path d="M21 7.6 L11.7 12.8 V23 L21 17.8 Z" fill="#FF7805"></path></svg><span style="font-weight: 700; font-size: 16px">qBotica</span><span style="width: 1px; height: 20px; background: var(--rule)"></span><span style="font-family: Archivo, sans-serif; font-stretch: 87.5%; font-weight: 700; font-size: 16px">PLAN N BID</span></div>
+<span class="pill st-n">U.S. Stair</span>
+<nav aria-label="Workspace" style="display: flex; gap: 22px; flex-wrap: wrap; margin-right: auto"><a class="nav" href="Home-ba9t.dc.html">Home</a><a class="nav" href="Projects-d4en-6x75-v5dy.dc.html">Projects</a><a class="nav on" href="BidsList.dc.html">Bids</a><a class="nav" href="JobsList.dc.html">Jobs</a></nav>
+<span class="pill st-sample">Sample data</span><span class="small ink2">Jacob K. · Purchasing</span>
+</header>
+<main style="flex: 1 1 auto; width: 100%; max-width: 1400px; margin: 0 auto; padding: 28px 40px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center"><span class="mono ink2"><a href="BidsList.dc.html">Bids</a> · {{mono}}</span><span class="pill st-stair"><i>◆</i>Stairs &amp; Railings</span></div>
+<h1 class="disp" style="font-size: 36px; margin-top: 6px">{{title}}</h1>
+<nav class="tabs" aria-label="Bid steps"><sc-for list="{{steps}}" as="t" hint-placeholder-count="4"><button class="tb {{t.cls}}" aria-current="{{t.cur}}" disabled="{{t.locked}}" onClick="{{t.go}}">{{t.name}}<sc-if value="{{t.done}}" hint-placeholder-val="{{ false }}"><span class="ck" aria-label="done">✓</span></sc-if></button></sc-for></nav>
+</div>
+<div><h2 class="disp" style="font-size: 30px">{{headline}}</h2><p class="ink2" style="margin: 10px 0 0; font-size: 16px">{{subline}}</p></div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 36px; align-items: flex-start">
+<section style="flex: 3 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+<sc-if value="{{isSrc}}" hint-placeholder-val="{{ true }}">
+<div class="sheet"><span>Start from</span><span>Pick one</span></div>
+<div class="src" role="group" aria-label="Start from"><sc-for list="{{sources}}" as="o" hint-placeholder-count="4"><button class="sc" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}"><b>{{o.label}}</b><span class="ink2 small">{{o.sub}}</span></button></sc-for></div>
+
+<sc-if value="{{srcUpload}}" hint-placeholder-val="{{ false }}"><div style="border: 1px dashed var(--ink2); background: var(--plan); padding: 22px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="font-weight: 600">Drop drawings or a material list (PDF, Excel, CSV), or <label for="bn-file" style="color: var(--sel); text-decoration: underline; cursor: pointer">choose files</label></div><input id="bn-file" type="file" multiple="" style="position: absolute; left: -9999px; width: 1px" onChange="{{addFile}}"><span class="ink2 small">{{fileText}}</span><button class="btn-t" onClick="{{sampleFile}}">Use a sample file</button></div></sc-if>
+<sc-if value="{{srcPaste}}" hint-placeholder-val="{{ false }}"><label class="f">Paste or type lines, one per line: quantity, unit, material<textarea rows="5" value="{{paste}}" onChange="{{setPaste}}" placeholder="40 lf 1-1/2 in pipe sch 40&#10;6 ea 1/4 in checker plate 4x8"></textarea></label></sc-if>
+<sc-if value="{{srcCopy}}" hint-placeholder-val="{{ false }}"><label class="f">Copy from<select value="{{copyFrom}}" onChange="{{setCopy}}"><option value="RFQ-2580">RFQ-2580 · Tolleson Warehouse · 6 lines · Nov 3</option><option value="RFQ-2571">RFQ-2571 · Canyon Ridge Apartments · 6 lines · Oct 20</option></select></label></sc-if>
+
+<div class="sheet" style="margin-top: 6px"><span>{{projHead}}</span><span>{{projSub}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px" role="group" aria-label="Projects">
+<sc-for list="{{projects}}" as="p" hint-placeholder-count="4"><label class="pj {{p.on}}"><input type="checkbox" checked="{{p.checked}}" onChange="{{p.pick}}"><span><b>{{p.name}}</b><span class="ink2 small mono" style="display: block">{{p.id}} · {{p.customer}}</span></span><span class="small ink2">{{p.where}}</span><span class="pill {{p.cls}}"><i>{{p.icon}}</i>{{p.stage}}</span></label></sc-for>
+</div>
+<sc-if value="{{showMergeHint}}" hint-placeholder-val="{{ false }}"><div class="ai"><span class="pill st-ai"><i>●</i>AI</span><span>{{mergeHint}}</span></div></sc-if>
+</sc-if>
+
+<sc-if value="{{isLines}}" hint-placeholder-val="{{ false }}">
+<div class="ai"><span class="pill st-ai"><i>●</i>AI</span><span>{{aiLine}}</span></div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div class="grp"><span>{{g.name}}</span><span class="c">{{g.count}}</span></div>
+<table class="lt {{g.hcls}}"><colgroup><col style="width: 38%"><col style="width: 14%"><col style="width: 7%"><col style="width: 19%"><col style="width: 11%"><col style="width: 11%"></colgroup>
+<thead><tr><th scope="col">Material</th><th scope="col" class="r">Quantity</th><th scope="col">Unit</th><th scope="col">Group</th><th scope="col">In stock</th><th scope="col"><span style="position: absolute; left: -9999px">Remove</span></th></tr></thead>
+<tbody><sc-for list="{{g.lines}}" as="l" hint-placeholder-count="2"><tr class="{{l.rowCls}}"><td>{{l.name}}<sc-if value="{{l.flagged}}" hint-placeholder-val="{{ false }}"><span class="flag">check size</span></sc-if><span class="jobs">{{l.jobs}}</span></td><td class="r"><input class="li" aria-label="Quantity for {{l.name}}" value="{{l.qty}}" onChange="{{l.setQty}}"></td><td class="small">{{l.unit}}</td><td><select aria-label="Group for {{l.name}}" value="{{l.grp}}" onChange="{{l.setGrp}}"><option value="chan">Channel &amp; angle</option><option value="plate">Plate</option><option value="pipe">Pipe &amp; tube</option><option value="bar">Bar &amp; pickets</option><option value="tread">Treads &amp; grating</option><option value="galv">Galvanizing</option><option value="other">Other</option></select></td><td class="keep"><label class="chk"><input type="checkbox" checked="{{l.stock}}" onChange="{{l.toggleStock}}">Yard</label></td><td class="r"><button class="btn-t" onClick="{{l.remove}}" aria-label="Remove {{l.name}}">Remove</button></td></tr></sc-for></tbody></table>
+</sc-for>
+<div style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 8px"><label class="f" style="flex: 1 1 260px">Add a line<input value="{{newLine}}" onChange="{{setNewLine}}" placeholder="e.g. 24 ea grating tread 1-1/4 in"></label><button class="btn" onClick="{{addLine}}">Add line</button></div>
+</sc-if>
+
+<sc-if value="{{isSend}}" hint-placeholder-val="{{ false }}">
+<div class="sheet"><span>Suppliers</span><span>Each gets only what it sells</span></div>
+<sc-for list="{{sups}}" as="u" hint-placeholder-count="5"><label class="pj {{u.on}}" style="grid-template-columns: 24px minmax(0, 1.6fr) auto"><input type="checkbox" checked="{{u.checked}}" disabled="{{u.off}}" onChange="{{u.toggle}}"><span><b>{{u.name}}</b><span class="ink2 small" style="margin-left: 8px">{{u.reply}}</span><span class="chips"><sc-for list="{{u.chips}}" as="c" hint-placeholder-count="3"><span class="chip {{c.cls}}">{{c.name}}</span></sc-for></span></span><span class="small mono" style="text-align: right">{{u.gets}}</span></label></sc-for>
+<p class="small ink2" style="margin: 0">What each supplier sells is set once in supplier settings. Green chips are groups in this bid.</p>
+<sc-if value="{{hasGap}}" hint-placeholder-val="{{ false }}"><div class="note">{{gapText}}</div></sc-if>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 6px">
+<label class="f">Quotes due<input value="{{due}}" onChange="{{setDue}}"></label>
+<label class="f">Price type<select value="{{ptype}}" onChange="{{setPtype}}"><option value="Budget">Budget · for pricing, nothing committed</option><option value="Firm">Firm · ready to order after award</option></select></label>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><label class="opt"><input type="checkbox" checked=""> Allow partial quotes</label><label class="opt"><input type="checkbox" checked=""> Ask how long prices are valid</label><label class="opt"><input type="checkbox"> Mill certificates with shipment</label></div>
+</sc-if>
+
+<sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+<div class="toast"><b>{{nRfq}} RFQs sent, one per supplier.</b> Each supplier sees only its own lines, never the customer or your price.</div>
+<div class="sheet"><span>Sent</span><span>Replies</span></div>
+<table class="tt"><thead><tr><th scope="col">RFQ</th><th scope="col">Supplier</th><th scope="col">Lines</th><th scope="col">Reply</th></tr></thead>
+<tbody><sc-for list="{{sent}}" as="r" hint-placeholder-count="4"><tr><td class="mono" style="white-space: nowrap">{{r.rfq}}</td><td><b>{{r.name}}</b></td><td class="small">{{r.lines}}</td><td><span class="pill {{r.cls}}"><i>{{r.icon}}</i>{{r.status}}</span></td></tr></sc-for></tbody></table>
+<div class="sheet" style="margin-top: 6px"><span>How suppliers reply</span><span>No spreadsheets</span></div>
+<ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<li><b>Form link.</b> The email has a link to a simple page with their lines. They type a price next to each one.</li>
+<li><b>Their own quote.</b> They upload a PDF or just reply to the email with it. AI reads it and fills in the prices for you to check.</li>
+<li><b>No reply.</b> AI sends a reminder after 48 hours.</li>
+</ol>
+</sc-if>
+
+<sc-if value="{{isCmp}}" hint-placeholder-val="{{ false }}">
+<div class="ai"><span class="pill st-ai"><i>●</i>AI</span><span>{{cmpAi}}</span></div>
+<section aria-label="Summary" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+<div class="num"><b>{{cTotal}}</b><span>Awarded total</span></div>
+<div class="num"><b>{{cSave}}</b><span>{{cSaveLbl}}</span></div>
+<div class="num"><b>{{cPos}}</b><span>POs to draft</span></div>
+<div class="num"><b>{{cOpen}}</b><span>Lines not awarded</span></div>
+</section>
+<div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center"><span class="small ink2">Click a price to award that line. Green underline: lowest.</span><button class="btn-t" onClick="{{awardLowest}}">Award every line to the lowest</button></div>
+<sc-for list="{{cgroups}}" as="g" hint-placeholder-count="3">
+<div class="grp"><span>{{g.name}}</span><span class="c">{{g.count}}</span></div>
+<table class="mx {{g.hcls}}"><colgroup><col style="width: 30%"><sc-for list="{{colw}}" as="w" hint-placeholder-count="4"><col style="width: {{w}}"></sc-for></colgroup>
+<thead><tr><th scope="col">Line</th><sc-for list="{{cheads}}" as="h" hint-placeholder-count="4"><th scope="col" class="r">{{h}}</th></sc-for></tr></thead>
+<tbody><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2"><tr><td>{{r.name}}<span class="jobs">{{r.sub}}</span></td><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4"><td class="r"><button class="cell {{c.cls}}" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" aria-label="{{c.aria}}"><sc-if value="{{c.dot}}" hint-placeholder-val="{{ true }}"><span class="dotsel"></span></sc-if>{{c.label}}</button></td></sc-for></tr></sc-for></tbody></table>
+</sc-for>
+<p class="ink2 small" style="margin: 4px 0 0">"Doesn’t sell" means the line wasn’t sent to that supplier. Every quote is kept as price history.</p>
+</sc-if>
+</section>
+
+<sc-if value="{{hasAside}}" hint-placeholder-val="{{ false }}"><aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{asideSend}}" hint-placeholder-val="{{ false }}">
+<div class="sheet"><span>What goes out</span><span>{{nRfq}} RFQs</span></div>
+<div class="out"><sc-for list="{{outList}}" as="o" hint-placeholder-count="4"><div class="kv"><span><b style="color: var(--ink)">{{o.name}}</b><span class="small" style="display: block">{{o.lines}}</span></span><span class="mono small" style="white-space: nowrap">{{o.n}}</span></div></sc-for></div>
+<sc-if value="{{hasStock}}" hint-placeholder-val="{{ false }}"><p class="small ink2" style="margin: 0">{{stockText}}</p></sc-if>
+</sc-if>
+<sc-if value="{{asideCmp}}" hint-placeholder-val="{{ false }}">
+<div class="sheet"><span>POs to draft</span><span>{{cPos}}</span></div>
+<div class="out"><sc-for list="{{pos}}" as="o" hint-placeholder-count="3"><div class="kv"><span><b style="color: var(--ink)">{{o.name}}</b><span class="small" style="display: block">{{o.lines}}</span></span><span class="mono">{{o.amt}}</span></div></sc-for></div>
+<div class="sheet"><span>Cost by job</span><span>By quantity used</span></div>
+<div class="out"><sc-for list="{{byJob}}" as="o" hint-placeholder-count="2"><div class="kv"><span><b style="color: var(--ink)">{{o.name}}</b><span class="small" style="display: block">{{o.sub}}</span></span><span class="mono">{{o.amt}}</span></div></sc-for></div>
+<div class="sheet"><span>Replies</span><span>{{nRfq}} sent</span></div>
+<div class="out"><sc-for list="{{replies}}" as="o" hint-placeholder-count="4"><div class="kv"><span style="color: var(--ink)">{{o.name}}</span><span class="pill {{o.cls}}"><i>{{o.icon}}</i>{{o.status}}</span></div></sc-for></div>
+</sc-if>
+</aside></sc-if>
+</div>
+</main>
+<div class="bar"><sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}"><button class="btn-t" onClick="{{back}}">Back</button></sc-if><span class="ink2 small" style="margin-right: auto">{{barText}}</span>
+<sc-if value="{{isCmp}}" hint-placeholder-val="{{ false }}"><a class="btn" href="BidsList.dc.html">Keep as price history</a><a class="btn" href="V3Estimate.dc.html">Send prices to an estimate</a><a class="btn btn-p" href="PAPurchaseOrder.dc.html">{{poLbl}}</a></sc-if>
+<sc-if value="{{canNext}}" hint-placeholder-val="{{ false }}"><button class="btn btn-p" onClick="{{next}}">{{nextLbl}}</button></sc-if>
+<sc-if value="{{cantNext}}" hint-placeholder-val="{{ true }}"><button class="btn btn-p btn-off" aria-disabled="true">{{nextLbl}}</button></sc-if></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const themeCls = (this.props.theme ?? 'dark') === 'light' ? 'light' : '';
+const fmt = (n) => '$' + Math.round(n).toLocaleString('en-US');
+const step = s.step || 'src';
+const src = s.src || '';
+const projs = s.projs || [];
+const G = { chan: 'Channel & angle', plate: 'Plate', pipe: 'Pipe & tube', bar: 'Bar & pickets', tread: 'Treads & grating', galv: 'Galvanizing', other: 'Other' };
+const GO = ['chan', 'plate', 'pipe', 'bar', 'tread', 'galv', 'other'];
+const guess = (t) => { t = t.toLowerCase(); return /galv/.test(t) ? 'galv' : /tread|grating/.test(t) ? 'tread' : /pipe|tube|hss|rail/.test(t) ? 'pipe' : /picket|bar|rod/.test(t) ? 'bar' : /stringer|channel|angle|\bc\d|\bl\d/.test(t) ? 'chan' : /plate|embed|sheet/.test(t) ? 'plate' : 'other'; };
+const P = [
+{ id: 'B-2611', short: 'Ridgeline', name: 'Ridgeline Medical Office', customer: 'Apex Structural', stage: 'Takeoff', where: 'Before the estimate', cls: 'st-n', icon: '○', basis: 'takeoff',
+  L: [['Stringer C12x20.7', 220, 'lf'], ['Pan tread 11″', 140, 'ea'], ['Landing plate ¼″', 6, 'ea'], ['Picket guard 42″', 228, 'lf'], ['Handrail pipe 1½″', 296, 'lf'], ['Embed plate ½″, 4 studs', 12, 'ea'], ['Galvanizing', 14.2, 't']] },
+{ id: 'B-2598', short: 'Glendale', name: 'Glendale Transit Hub', customer: 'Apex Structural', stage: 'Estimate', where: 'Estimate in progress', cls: 'st-n', icon: '○', basis: 'takeoff',
+  L: [['Stringer C12x20.7', 140, 'lf'], ['Pan tread 11″', 96, 'ea'], ['Landing plate ¼″', 4, 'ea'], ['Handrail pipe 1½″', 210, 'lf'], ['Grating tread 1¼″', 24, 'ea'], ['Galvanizing', 9.1, 't']] },
+{ id: 'B-2594', short: 'Chandler', name: 'Chandler HS Gym', customer: 'Desert Frame Co', stage: 'Quotation sent', where: 'Quote with the customer', cls: 'st-sel', icon: '■', basis: 'takeoff',
+  L: [['Stringer C10x15.3', 120, 'lf'], ['Pan tread 11″', 72, 'ea'], ['Picket guard 42″', 150, 'lf'], ['Handrail pipe 1½″', 180, 'lf'], ['Galvanizing', 6.2, 't']] },
+{ id: 'J-2580', short: 'Tolleson', name: 'Tolleson Warehouse', customer: 'Westline Steel', stage: 'Awarded', where: 'Material released', cls: 'st-ok', icon: '✓', basis: 'release',
+  L: [['Stringer C12x20.7', 180, 'lf'], ['Pan tread 11″', 96, 'ea'], ['Landing plate ¼″', 4, 'ea'], ['Picket guard 42″', 164, 'lf'], ['Handrail pipe 1½″', 210, 'lf'], ['Galvanizing', 9.8, 't']] }
+];
+const sel = P.filter((p) => projs.includes(p.id));
+const SRCL = {
+upload: [['Stringer C10x15.3', 160, 'lf', 1], ['Grating tread 1¼″', 84, 'ea'], ['Landing plate ¼″', 4, 'ea'], ['Pipe rail 1½″ sch 40', 190, 'lf'], ['Galvanizing', 7.5, 't']],
+copy: [['Stringer C12x20.7', 180, 'lf'], ['Pan tread 11″', 96, 'ea'], ['Landing plate ¼″', 4, 'ea'], ['Picket guard 42″', 164, 'lf'], ['Handrail pipe 1½″', 210, 'lf'], ['Galvanizing', 9.8, 't']]
+};
+const parsePaste = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const m = x.match(/^([\d.]+)\s*(\w+)\s+(.*)$/); return m ? [m[3], parseFloat(m[1]), m[2]] : [x, 1, 'ea']; });
+const mk = (name, qty, unit, jobs, flag) => ({ name, qty: String(Math.round(qty * 10) / 10), unit, grp: guess(name), jobs: jobs || {}, stock: false, flag: !!flag });
+const build = () => {
+  if (src === 'project') {
+    const m = {}; const order = [];
+    sel.forEach((p) => p.L.forEach(([n, q, u]) => { if (!m[n]) { m[n] = mk(n, 0, u); order.push(n); } m[n].jobs[p.id] = q; }));
+    return order.map((n) => { const l = m[n]; l.qty = String(Math.round(Object.values(l.jobs).reduce((a, b) => a + b, 0) * 10) / 10); return l; });
+  }
+  const base = src === 'paste' ? parsePaste(s.paste || '') : (SRCL[src] || []);
+  return base.map(([n, q, u, f]) => mk(n, q, u, sel.length === 1 ? { [sel[0].id]: q } : {}, f));
+};
+const L = s.lines || build();
+const setLines = (nl) => this.setState({ lines: nl });
+const upd = (j, patch) => setLines(L.map((x, k) => (k === j ? Object.assign({}, x, patch) : x)));
+const live = L.filter((l) => !l.stock);
+const grpsIn = GO.filter((g) => live.some((l) => l.grp === g));
+const SUP = [['desert', 'Desert Steel Supply', ['chan', 'plate', 'pipe', 'bar'], 'Replies ~1 day', 1.0], ['valley', 'Valley Metals', ['chan', 'plate', 'pipe', 'bar', 'tread', 'galv'], 'Replies ~2 days', 0.97], ['sun', 'Sun Corridor Metals', ['chan', 'plate'], 'Replies ~2 days', 0.94], ['swg', 'Southwest Grating Co.', ['tread'], 'Replies ~1 day', 0.9], ['mesa', 'Mesa Galvanizing', ['galv'], 'Replies ~1 day', 0.91]];
+const linesFor = (g) => live.filter((l) => g.includes(l.grp));
+const supSel = s.sup || {};
+const isOn = (k, g) => (supSel[k] ?? true) && linesFor(g).length > 0;
+const chosen = SUP.filter(([k, , g]) => isOn(k, g));
+const nRfq = chosen.length;
+const gaps = grpsIn.filter((g) => !chosen.some(([, , gs]) => gs.includes(g)));
+const order = ['src', 'lines', 'send', 'done', 'cmp'];
+const i = order.indexOf(step);
+const sent = i >= 3;
+const srcOk = src === 'project' ? sel.length > 0 : src === 'upload' ? !!s.file : src === 'paste' ? parsePaste(s.paste || '').length > 0 : src === 'copy';
+const canNext = step === 'src' ? srcOk : step === 'lines' ? live.length > 0 : step === 'send' ? nRfq > 0 : step === 'done';
+const bidNo = 'B-' + (sel.length === 1 ? sel[0].id.slice(2) : '3007');
+const projName = sel.length === 0 ? '' : sel.length === 1 ? sel[0].name : sel[0].short + ' + ' + (sel.length - 1) + ' more';
+const ptype = s.ptype || (sel.length && sel.every((p) => p.basis === 'release') ? 'Firm' : 'Budget');
+const jobsText = (l) => { const ks = Object.keys(l.jobs); if (!ks.length) return sel.length > 1 ? 'Not tied to a job' : ''; if (ks.length === 1 && sel.length < 2) return ''; return ks.map((k) => P.find((p) => p.id === k).short + ' ' + l.jobs[k]).join(' · '); };
+// pricing
+const UP = [[/stringer c12/i, 46], [/stringer c10/i, 34], [/pan tread/i, 82], [/grating tread/i, 96], [/landing plate/i, 360], [/embed/i, 255], [/picket/i, 39], [/pipe|rail/i, 21], [/galv/i, 1180]];
+const unitP = (n) => { const h = UP.find(([r]) => r.test(n)); return h ? h[1] : 50; };
+const hash = (t) => { let x = 7; for (let c of t) x = (x * 31 + c.charCodeAt(0)) % 997; return x; };
+const price = (l, k, f) => Math.round((parseFloat(l.qty) || 0) * unitP(l.name) * f * (0.95 + (hash(l.name + k) % 11) / 100));
+const WAIT = 'sun';
+const REPLY = { desert: ['Replied · form', 'st-ok', '✓'], valley: ['Replied · PDF, AI read it', 'st-ai', '●'], sun: ['Waiting · reminder Thu', 'st-rev', '…'], swg: ['Replied · form', 'st-ok', '✓'], mesa: ['Replied · email PDF', 'st-ai', '●'] };
+const quotes = live.map((l) => { const q = {}; chosen.forEach(([k, , g, , f]) => { if (g.includes(l.grp) && k !== WAIT) q[k] = price(l, k, f); }); return q; });
+const lowest = (q) => { const ks = Object.keys(q); return ks.length ? ks.reduce((a, b) => (q[a] <= q[b] ? a : b)) : null; };
+const aw = s.aw || {};
+const awardOf = (j) => (aw[live[j].name] !== undefined ? aw[live[j].name] : lowest(quotes[j]));
+let total = 0, open = 0; const po = {}; const job = {};
+live.forEach((l, j) => { const k = awardOf(j); if (!k || quotes[j][k] == null) { open++; return; } const v = quotes[j][k]; total += v; po[k] = po[k] || { n: 0, v: 0 }; po[k].n++; po[k].v += v; const ks = Object.keys(l.jobs); const tq = ks.reduce((a, b) => a + l.jobs[b], 0); if (!ks.length) { job._ = (job._ || 0) + v; } else ks.forEach((id) => { job[id] = (job[id] || 0) + v * l.jobs[id] / tq; }); });
+const single = chosen.filter(([k, , g]) => k !== WAIT && g.length >= grpsIn.length).map(([k]) => live.reduce((a, l, j) => a + (quotes[j][k] || 0), 0));
+const bestOne = live.length ? Math.min(...chosen.filter(([k]) => k !== WAIT).map(([k]) => (live.every((l, j) => quotes[j][k] != null) ? live.reduce((a, l, j) => a + quotes[j][k], 0) : Infinity))) : Infinity;
+const nPo = Object.keys(po).length;
+const SRC = [['project', 'From projects', 'Pick one or more. Matching lines are added up.'], ['upload', 'Upload drawings or a material list', 'AI pulls out the lines. No project needed.'], ['paste', 'Type or paste lines', 'A quick one-off, like pipe or plate.'], ['copy', 'Copy a past bid', 'Same lines and suppliers.']];
+const heads = { src: ['What do you want priced?', 'Price material for one job or several at once. Linking a project is optional.'], lines: ['Check the lines.', 'Lines are grouped by material, so each supplier only gets what it sells.'], send: ['Who should quote?', 'Each supplier gets its own RFQ with only the groups it sells.'], done: ['Sent to suppliers.', 'Replies come back here as they arrive.'], cmp: ['Compare and award.', 'Pick a supplier for each line. Each supplier you award becomes one PO.'] };
+const stepDefs = [['src', 'What to price'], ['lines', 'Lines'], ['send', 'Suppliers & send'], ['cmp', 'Compare quotes']];
+const tabIdx = { src: 0, lines: 1, send: 2, done: 2, cmp: 3 }[step];
+const GSORT = (rows) => GO.map((g) => ({ g, rows: rows.filter((r) => r.l.grp === g) })).filter((x) => x.rows.length);
+const cols = chosen.map(([k, name]) => [k, name]);
+const mergedCount = src === 'project' && sel.length > 1 ? L.filter((l) => Object.keys(l.jobs).length > 1).length : 0;
+return { themeCls,
+headline: heads[step][0], subline: heads[step][1],
+isSrc: step === 'src', isLines: step === 'lines', isSend: step === 'send', isDone: step === 'done', isCmp: step === 'cmp',
+steps: stepDefs.map(([k, n], j) => { const done = j < tabIdx || (j === 2 && sent); const reach = sent ? j >= 2 : j < tabIdx; return { name: n, done, cls: j === tabIdx ? 'now' : (done ? 'done' : ''), cur: j === tabIdx ? 'step' : 'false', locked: !(reach && j !== tabIdx), go: () => { if (reach && j !== tabIdx) this.setState({ step: k === 'send' && sent ? 'done' : k }); } }; }),
+title: sent ? bidNo + (projName ? ' · ' + projName : ' · Material bid') : (projName ? 'New bid · ' + projName : 'New bid'),
+mono: (sent ? 'Sent' : 'Draft') + ' · ' + (sel.length ? sel.map((p) => p.id).join(', ') : 'no project linked') + ' · ' + ptype.toLowerCase() + ' prices',
+sources: SRC.map(([k, label, sub]) => ({ label, sub, pressed: src === k ? 'true' : 'false', pick: () => this.setState({ src: k, lines: null }) })),
+srcUpload: src === 'upload', srcPaste: src === 'paste', srcCopy: src === 'copy',
+fileText: s.file || 'Nothing uploaded yet', sampleFile: () => this.setState({ file: 'Westline_TempeParking2_IFC.pdf · 188 pages', lines: null }),
+addFile: (e) => { const f = e.target && e.target.files && e.target.files[0]; if (f) this.setState({ file: f.name, lines: null }); },
+paste: s.paste || '', setPaste: (e) => this.setState({ paste: e.target.value, lines: null }),
+copyFrom: s.copyFrom || 'RFQ-2580', setCopy: (e) => this.setState({ copyFrom: e.target.value }),
+projHead: src === 'project' ? 'Pick projects' : 'Link to projects', projSub: src === 'project' ? 'One or more · any stage' : 'Optional',
+projects: P.map((p) => ({ ...p, on: projs.includes(p.id) ? 'on' : '', checked: projs.includes(p.id), pick: () => this.setState({ projs: projs.includes(p.id) ? projs.filter((x) => x !== p.id) : projs.concat(p.id), lines: null }) })),
+showMergeHint: src === 'project' && sel.length > 1, mergeHint: sel.length + ' projects selected. ' + mergedCount + ' items appear in more than one, so they’ll be added up into single lines.',
+aiLine: src === 'project' ? (sel.length > 1 ? 'Combined ' + sel.length + ' projects into ' + L.length + ' lines. ' + mergedCount + ' were added up. Sorted into ' + GSORT(L.map((l) => ({ l }))).length + ' material groups.' : 'Pulled ' + L.length + ' lines from ' + (sel[0] && sel[0].basis === 'release' ? 'the released material' : 'the takeoff') + ' and sorted them into material groups.') : src === 'upload' ? 'Read the drawings and found ' + L.length + ' lines. 1 needs a size check. Sorted by material group.' : src === 'copy' ? 'Copied ' + L.length + ' lines from ' + (s.copyFrom || 'RFQ-2580') + '. Update the quantities.' : 'Read ' + L.length + ' lines and sorted them by material group.',
+groups: GSORT(L.map((l, j) => ({ l, j }))).map(({ g, rows }, gi) => ({ hcls: gi ? 'nohead' : '', name: G[g], count: rows.length + (rows.length === 1 ? ' line' : ' lines') + (rows.some((r) => r.l.stock) ? ' · ' + rows.filter((r) => r.l.stock).length + ' from yard' : ''),
+  lines: rows.map(({ l, j }) => ({ name: l.name, qty: l.qty, unit: l.unit, grp: l.grp, stock: l.stock, flagged: l.flag, rowCls: l.stock ? 'stock' : '', jobs: jobsText(l) + (l.stock ? (jobsText(l) ? ' · ' : '') + 'Covered from the yard, not sent' : ''),
+  setQty: (e) => upd(j, { qty: e.target.value }), setGrp: (e) => upd(j, { grp: e.target.value }), toggleStock: () => upd(j, { stock: !l.stock }), remove: () => setLines(L.filter((_, k) => k !== j)) })) })),
+newLine: s.newLine || '', setNewLine: (e) => this.setState({ newLine: e.target.value }),
+addLine: () => { const t = (s.newLine || '').trim(); if (!t) return; const p = parsePaste(t)[0]; this.setState({ lines: L.concat([mk(p[0], p[1], p[2], sel.length === 1 ? { [sel[0].id]: p[1] } : {})]), newLine: '' }); },
+sups: SUP.map(([k, name, g, reply]) => { const n = linesFor(g).length; const on = isOn(k, g); return { name, reply, off: n === 0, checked: on, on: n === 0 ? 'off' : (on ? 'on' : ''), gets: n === 0 ? 'Nothing in this bid' : (on ? 'Gets ' + n + (n === 1 ? ' line' : ' lines') : 'Not asked'), chips: g.map((x) => ({ name: G[x], cls: grpsIn.includes(x) ? 'hit' : '' })), toggle: () => { if (n) this.setState({ sup: Object.assign({}, supSel, { [k]: !on }) }); } }; }),
+hasGap: gaps.length > 0, gapText: 'No selected supplier sells ' + gaps.map((g) => G[g]).join(', ') + '. Those lines won’t be priced.',
+outList: chosen.map(([k, name, g]) => { const ls = linesFor(g); return { name, n: ls.length + (ls.length === 1 ? ' line' : ' lines'), lines: ls.map((l) => l.name).join(', ') }; }),
+hasStock: L.some((l) => l.stock), stockText: L.filter((l) => l.stock).length + ' line' + (L.filter((l) => l.stock).length === 1 ? '' : 's') + ' covered from the yard and not sent.',
+due: s.due || 'Dec 1', setDue: (e) => this.setState({ due: e.target.value }),
+ptype, setPtype: (e) => this.setState({ ptype: e.target.value }),
+nRfq: String(nRfq),
+sent: chosen.map(([k, name, g], j) => { const r = REPLY[k]; return { rfq: 'RFQ-' + bidNo.slice(2) + '-' + String.fromCharCode(65 + j), name, lines: linesFor(g).map((l) => l.name).join(', '), status: r[0], cls: r[1], icon: r[2] }; }),
+cmpAi: 'Lined up ' + (nRfq - (chosen.some(([k]) => k === WAIT) ? 1 : 0)) + ' replies by line' + (chosen.some(([k]) => k === 'valley') ? ', read Valley Metals’ PDF quote' : '') + ' and pre-picked the lowest price for each line.' + (chosen.some(([k]) => k === WAIT) ? ' Sun Corridor hasn’t replied yet.' : ''),
+cTotal: fmt(total), cSave: isFinite(bestOne) ? fmt(Math.max(0, bestOne - total)) : '—', cSaveLbl: isFinite(bestOne) ? 'Saved vs the best single supplier' : 'No one supplier quoted every line',
+cPos: String(nPo), cOpen: String(open),
+awardLowest: () => this.setState({ aw: {} }),
+cheads: cols.map(([, n]) => n), colw: cols.map(() => (70 / Math.max(1, cols.length)).toFixed(2) + '%'),
+cgroups: GSORT(live.map((l, j) => ({ l, j }))).map(({ g, rows }, gi) => ({ hcls: gi ? 'nohead' : '', name: G[g], count: rows.length + (rows.length === 1 ? ' line' : ' lines'), rows: rows.map(({ l, j }) => { const q = quotes[j]; const b = lowest(q); const a = awardOf(j); return { name: l.name, sub: l.qty + ' ' + l.unit + (jobsText(l) ? ' · ' + jobsText(l) : ''), cells: cols.map(([k, n]) => { const sp = SUP.find((x) => x[0] === k); if (!sp[2].includes(l.grp)) return { label: 'Doesn’t sell', cls: 'na', dot: false, pressed: 'false', aria: n + ' doesn’t sell ' + l.name, pick: () => {} }; if (k === WAIT) return { label: 'Waiting', cls: 'wait', dot: false, pressed: 'false', aria: n + ' has not replied', pick: () => {} }; const on = a === k; return { label: fmt(q[k]), cls: (on ? 'on ' : '') + (k === b ? 'best' : ''), dot: true, pressed: on ? 'true' : 'false', aria: l.name + ', ' + n + ', ' + fmt(q[k]), pick: () => this.setState({ aw: Object.assign({}, aw, { [l.name]: on ? null : k }) }) }; }) }; }) })),
+pos: Object.keys(po).map((k) => ({ name: SUP.find((x) => x[0] === k)[1], lines: po[k].n + (po[k].n === 1 ? ' line' : ' lines'), amt: fmt(po[k].v) })),
+byJob: Object.keys(job).map((id) => { const p = P.find((x) => x.id === id); return { name: p ? p.name : 'Not tied to a job', sub: p ? p.id + ' · ' + p.stage.toLowerCase() : 'Assign later', amt: fmt(job[id]) }; }),
+replies: chosen.map(([k, name]) => ({ name, status: REPLY[k][0], cls: REPLY[k][1], icon: REPLY[k][2] })),
+poLbl: 'Draft ' + nPo + ' PO' + (nPo === 1 ? '' : 's'),
+hasAside: step === 'send' || step === 'cmp', asideSend: step === 'send', asideCmp: step === 'cmp',
+showBack: step === 'lines' || step === 'send', back: () => this.setState({ step: order[i - 1] }),
+canNext: step !== 'cmp' && canNext, cantNext: step !== 'cmp' && !canNext,
+nextLbl: step === 'send' ? 'Send ' + nRfq + ' RFQ' + (nRfq === 1 ? '' : 's') : step === 'done' ? 'Compare quotes' : 'Continue',
+next: () => this.setState({ step: order[i + 1], lines: L }),
+barText: step === 'src' ? (srcOk ? (sel.length ? sel.length + ' project' + (sel.length > 1 ? 's' : '') + ' · ' + sel.map((p) => p.short).join(', ') : 'No project linked. You can link one later.') : (src === 'project' ? 'Pick at least one project.' : 'Choose what to price.')) : step === 'lines' ? live.length + ' lines to price' + (L.length > live.length ? ' · ' + (L.length - live.length) + ' from the yard' : '') + ' · ' + grpsIn.length + ' groups' : step === 'send' ? nRfq + ' RFQs · ' + ptype + ' prices · due ' + (s.due || 'Dec 1') : step === 'done' ? 'Demo: replies are in.' : fmt(total) + ' awarded · ' + nPo + ' supplier' + (nPo === 1 ? '' : 's') + (open ? ' · ' + open + ' lines open' : '')
+};
+}
+}
+</script>
+</body>
+</html>

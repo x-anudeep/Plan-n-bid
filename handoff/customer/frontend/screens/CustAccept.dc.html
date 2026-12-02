@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Customer · Accept quotation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--stair:#A996F2;--attn:#F0B04A}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6;--stair:#6A4FC3;--attn:#8F5400}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper)}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:.88em}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.sheet{display:flex;justify-content:space-between;gap:12px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;color:var(--ink)}
+.pill i{font-style:normal;font-weight:700}
+.st-ok{background:color-mix(in srgb,var(--green) 26%,transparent)}.st-ok i{color:var(--green)}
+.st-sel{background:color-mix(in srgb,var(--sel) 20%,transparent)}
+.st-stair{background:color-mix(in srgb,var(--stair) 22%,transparent)}.st-stair i{color:var(--stair)}
+.st-attn{background:color-mix(in srgb,var(--attn) 24%,transparent)}.st-attn i{color:var(--attn)}
+.st-rev{border:1px dashed var(--oink);color:var(--oink)}
+.st-sample{border:1px dashed var(--ink2);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 9%,transparent) 4px 5px);color:var(--ink2)}
+.st-n{border:1px solid var(--rule);color:var(--ink2)}
+.btn{font:600 14px 'Instrument Sans',sans-serif;padding:10px 16px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;box-sizing:border-box}
+.pnb .btn{color:var(--ink)}
+.pnb .btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.pnb .btn-off{opacity:.45;cursor:not-allowed}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 40px;min-height:64px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.pnb .nav{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;padding:20px 0 18px;border-bottom:2px solid transparent}
+.pnb .nav.on{color:var(--ink);border-bottom-color:var(--ink)}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 40px;background:var(--card);border-top:1px solid var(--rule)}
+.stg{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;border-bottom:1px solid var(--rule)}
+.stg li{flex:1 1 160px}
+.pnb .stg a{display:block;padding:10px 2px 12px;text-decoration:none;color:var(--ink2);font-size:15px;font-weight:600;border-bottom:2px solid transparent}
+.pnb .stg a.now{color:var(--ink);border-bottom-color:var(--ink)}
+.pnb .stg a.done{color:var(--ink)}
+.pnb .stg .k{font-family:'Geist Mono',monospace;font-size:11px;margin-right:6px;font-weight:500}
+.subs{display:flex;gap:6px;flex-wrap:wrap;padding-top:10px}
+.pnb .sb{display:inline-flex;gap:8px;align-items:center;font:500 13px 'Instrument Sans',sans-serif;padding:7px 12px;border-radius:999px;border:1px solid var(--rule);color:var(--ink2);min-height:36px;text-decoration:none}
+.pnb .sb.now{border-color:var(--ink);color:var(--ink)}
+.pnb .sb.done{color:var(--ink)}
+.sb .d{font-family:'Geist Mono',monospace;font-size:11px}
+.sb.done .d{color:var(--green)}
+.tt{border-collapse:collapse;width:100%;font-size:14px}
+.tt th{text-align:left;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.tt td{padding:11px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tt .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt tfoot td{font-weight:700;border-top:1px solid var(--ink);font-size:16px}
+.doc{background:var(--plan);border:1px solid var(--rule);padding:32px 36px}
+.meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ink)}
+.meta div{padding:8px 12px;border-right:1px solid var(--ink);font-size:14px}
+.meta div:last-child{border-right:0}
+.meta span{display:block;font-family:'Geist Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:500;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;margin:0}
+.toast{background:color-mix(in srgb,var(--green) 24%,transparent);border-left:3px solid var(--green);padding:12px 14px;font-size:14px}
+.note{border-left:3px solid var(--orange);background:var(--card);padding:12px 14px;font-size:14px}
+.num{border-top:1px solid var(--ink);padding-top:8px;min-width:0}
+.num b{display:block;font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.02em;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+.num span{display:block;font-size:13px;color:var(--ink2);margin-top:4px}
+.st-ai{background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--oink)}
+.opt{font:500 13px 'Instrument Sans',sans-serif;padding:7px 12px;border-radius:2px;border:1px solid var(--rule);background:var(--plan);color:var(--ink);min-height:36px;cursor:pointer}
+.opt[aria-pressed="true"]{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 18%,transparent)}
+.hat{display:inline-flex;align-items:center;gap:8px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.lane{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:12px}
+.col h3{margin:0;font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:6px;padding-bottom:8px;border-bottom:2px solid var(--rule)}
+.col h3 .k{font-family:'Geist Mono',monospace;font-size:11px;color:var(--ink2);font-weight:500}
+.col.hot h3{border-bottom-color:var(--brand)}
+.pc{display:block;margin-top:10px;background:var(--card);border:1px solid var(--rule);border-radius:3px;padding:12px;text-decoration:none}
+.pnb .pc{color:var(--ink)}
+.pc:hover{border-color:var(--ink2)}
+.pc.now{border-color:var(--sel);box-shadow:inset 3px 0 0 var(--sel)}
+.pc b{display:block;font-size:14px;line-height:1.3}
+.pc .m{display:block;font-family:'Geist Mono',monospace;font-size:11px;color:var(--ink2);margin-top:2px}
+.pc .nx{display:block;font-size:13px;margin-top:8px}
+.ar{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
+.who{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.feed{padding:10px 0;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.load{display:grid;grid-template-columns:110px 1fr 28px;gap:10px;align-items:center;padding:8px 0;font-size:14px}
+.load .b{height:8px;background:var(--rule);border-radius:4px;overflow:hidden}
+.load .b i{display:block;height:100%;background:var(--ink2)}
+@media (max-width:1100px){.lane{grid-template-columns:repeat(2,minmax(0,1fr))}.ar{grid-template-columns:1fr}.who{justify-content:flex-start}}
+.mx{border-collapse:collapse;width:100%;font-size:14px}
+.mx th{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:6px;border-bottom:1px solid var(--ink);text-align:left}
+.mx td{padding:4px 6px;border-bottom:1px solid var(--rule)}
+.mx .r{text-align:right}
+.cell{display:flex;align-items:center;justify-content:flex-end;gap:8px;width:100%;min-height:38px;padding:6px 10px;border:1px solid transparent;border-radius:2px;background:transparent;color:var(--ink);font:500 14px 'Instrument Sans',sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;box-sizing:border-box}
+.cell.best{box-shadow:inset 0 -2px 0 var(--green)}
+.cell.on{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 16%,transparent)}
+.cell.miss{color:var(--oink);border:1px dashed var(--oink);cursor:not-allowed;justify-content:center;font-size:13px}
+.dotsel{width:10px;height:10px;border-radius:999px;border:1.5px solid var(--ink2);display:inline-block;flex:none}
+.cell.on .dotsel{background:var(--sel);border-color:var(--sel)}
+.sup{display:grid;grid-template-columns:24px minmax(0,1.4fr) minmax(0,1fr) 150px;gap:12px;align-items:center;padding:12px 14px;background:var(--card);border:1px solid var(--rule);border-radius:3px;cursor:pointer;font-size:14px}
+.sup.on{border-color:var(--sel);box-shadow:inset 3px 0 0 var(--sel)}
+.sup input{width:18px;height:18px;margin:0}
+.up{width:110px;font:500 14px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:7px 9px;min-height:38px;box-sizing:border-box;text-align:right;font-variant-numeric:tabular-nums}
+.up.chg{border-color:var(--sel)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.tl{list-style:none;margin:12px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:22px minmax(0,1.4fr) minmax(0,1fr) 130px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.tl .dot{width:14px;height:14px;border-radius:999px;border:2px solid var(--rule);box-sizing:border-box}
+.tl .dot.done{background:var(--green);border-color:var(--green)}
+.tl .dot.now{background:var(--sel);border-color:var(--sel)}
+.var{font-family:'Geist Mono',monospace;font-size:12px}
+.var.up2{color:var(--oink)}
+.var.dn{color:var(--green)}
+.newtag{display:inline-block;font-family:'Geist Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border:1px solid var(--sel);color:var(--sel);border-radius:2px;margin-left:8px;vertical-align:middle}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header class="hdr"><div style="display: flex; align-items: center; gap: 12px; margin-right: auto"><b style="font-size: 16px">U.S. Stair Corporation</b><span class="ink2 small">Quotation for Apex Structural</span></div><span class="ink2 small">Sent via PLAN N BID</span></header>
+<main style="flex: 1 1 auto; width: 100%; max-width: 1520px; margin: 0 auto; padding: 24px 40px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center"><span class="mono ink2">Quotation Q-2611 v1 · Ridgeline Medical Office · from U.S. Stair Corporation</span><span class="pill st-n">Guest link · no sign-up</span></div>
+<h1 class="disp" style="font-size: 46px">{{headline}}</h1>
+<sc-if value="{{accepted}}" hint-placeholder-val="{{ false }}"><div class="toast"><b>Accepted {{when}}.</b> U.S. Stair has been notified and will confirm the job and schedule. Your reference: {{poRef}}.</div></sc-if>
+<div style="display: grid; grid-template-columns: 1.55fr minmax(340px, 1fr); gap: 28px; align-items: start">
+<article class="doc" aria-label="Quotation" style="min-width: 0">
+<div class="sheet" style="border-bottom-color: var(--ink)"><span>Quotation</span><span>Q-2611 v1 · valid to Dec 16, 2026</span></div>
+<div style="display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 20px"><div class="disp" style="font-size: 34px">Quotation.</div><div style="text-align: right"><b>U.S. Stair Corporation</b><div class="ink2 small">Phoenix, Arizona</div></div></div>
+<div class="meta" style="margin-top: 18px"><div><span>Project</span>Ridgeline Medical Office</div><div><span>For</span>Apex Structural · Dana R.</div><div><span>Quotation</span>Q-2611 v1</div><div><span>Valid until</span>Dec 16, 2026</div></div>
+<table class="tt" style="margin-top: 18px"><thead><tr><th scope="col">Item</th><th scope="col">Description</th><th scope="col" class="r">Price</th></tr></thead>
+<tbody>
+<tr><td><b>Stair 1</b></td><td>Egress stair, 4 flights, C12x20.7 stringers, pan treads, galvanized</td><td class="r">$71,900</td></tr>
+<tr><td><b>Stair 2</b></td><td>Egress stair, 4 flights, same construction</td><td class="r">$68,200</td></tr>
+<tr><td><b>Stair 3</b></td><td>Service stair, 2 flights. <b>Allowance</b> until the section sheet is received</td><td class="r">$20,100</td></tr>
+<tr><td><b>Guard &amp; handrails</b></td><td>Picket guard 42″ and wall handrails, Stairs 1–3</td><td class="r">$26,200</td></tr>
+</tbody><tfoot><tr><td colspan="2">Total, fabricate and deliver</td><td class="r">$186,400</td></tr></tfoot></table>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 20px">
+<div><b class="small">Assumptions</b><ul class="ul"><li>Delegated design by U.S. Stair.</li><li>Embed plates ½″ with studs; final design by the engineer of record.</li><li>Stair 3 is an allowance.</li></ul></div>
+<div><b class="small">Not included · terms</b><ul class="ul"><li>Mezzanine guard, by others.</li><li>Erection [confirm].</li><li>Steel escalation over [5%] before material is purchased.</li></ul></div>
+</div>
+</article>
+<aside style="min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<sc-if value="{{deciding}}" hint-placeholder-val="{{ true }}"><section aria-label="Your decision">
+<div class="sheet"><span>Your decision</span><span>Dana R. · Apex Structural</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; margin-top: 14px"><label for="po" style="font-size: 14px; font-weight: 500">Your PO or subcontract number (optional)</label><input id="po" class="up" style="width: 100%; text-align: left" value="{{poDraft}}" onChange="{{setPo}}" placeholder="e.g. APX-4471"></div>
+<label class="chk" style="margin-top: 10px"><input type="checkbox" checked="{{agree}}" onChange="{{toggleAgree}}"> I accept Quotation v1 for $186,400 with these assumptions and exclusions</label>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px">
+<sc-if value="{{agree}}" hint-placeholder-val="{{ false }}"><button class="btn btn-p" onClick="{{accept}}">Accept quotation</button></sc-if>
+<sc-if value="{{notAgree}}" hint-placeholder-val="{{ true }}"><button class="btn btn-p btn-off" aria-disabled="true">Accept quotation</button></sc-if>
+<button class="btn" onClick="{{revise}}">Request a revision</button>
+<button class="btn-t" style="align-self: flex-start">Decline</button>
+</div>
+</section></sc-if>
+<sc-if value="{{revising}}" hint-placeholder-val="{{ false }}"><div class="note"><b>Revision requested.</b> U.S. Stair will send Quotation v2. <button class="btn-t" style="min-height: 0; padding: 0" onClick="{{undo}}">Undo (demo)</button></div></sc-if>
+<sc-if value="{{accepted}}" hint-placeholder-val="{{ false }}"><section aria-label="Behind the scenes">
+<div class="sheet"><span>Meanwhile at U.S. Stair</span><span>Not shown to Apex</span></div>
+<div class="kv"><span>Chris notified · Home and email</span><span class="pill st-ok"><i>✓</i>Sent</span></div>
+<div class="kv"><span>B-2611 marked Awarded</span><span class="pill st-ok"><i>✓</i>Done</span></div>
+<div class="kv"><span>AI drafts job J-2611 from the quotation</span><span class="pill st-ai"><i>●</i>Drafted</span></div>
+<div class="kv"><span>Chris verifies and opens the job</span><span class="pill st-n"><i>○</i>Next</span></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px"><a class="btn btn-p" href="JobsList.dc.html">Switch to Chris · Jobs</a><button class="btn-t" onClick="{{undo}}">Undo (demo)</button></div>
+</section></sc-if>
+</aside>
+</div>
+</main>
+<div class="bar"><span class="ink2 small" style="margin-right: auto">Questions? Reply to Chris K. at U.S. Stair · chris@usstair.com [sample]</span><a href="V3Proposal.dc.html" class="small">Back to U.S. Stair's view</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const fmt = (n) => '$' + Math.round(n).toLocaleString('en-US');
+const themeCls = (this.props.theme ?? 'dark') === 'light' ? 'light' : '';
+const d = s.d || null, agree = !!s.agree, po = s.po || '';
+return { themeCls, deciding: !d, accepted: d === 'yes', revising: d === 'rev', agree, notAgree: !agree,
+headline: d === 'yes' ? 'Thank you. The work is awarded to U.S. Stair.' : (d === 'rev' ? 'Revision requested.' : 'Dana, here is U.S. Stair’s quotation: $186,400.'),
+when: 'Nov 18, 10:42', poRef: po ? po : 'none given', poDraft: po,
+setPo: (e) => this.setState({ po: e.target.value }), toggleAgree: () => this.setState({ agree: !agree }),
+accept: () => this.setState({ d: 'yes' }), revise: () => this.setState({ d: 'rev' }), undo: () => this.setState({ d: null, agree: false }) };
+}
+}
+</script>
+</body>
+</html>

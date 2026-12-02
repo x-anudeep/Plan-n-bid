@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Customer — Quotation in progress</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--stair:#A996F2;--attn:#F0B04A}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6;--stair:#6A4FC3;--attn:#8F5400}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper);background-image:linear-gradient(color-mix(in srgb,var(--ink) 5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 5%,transparent) 1px,transparent 1px);background-size:120px 120px}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:.88em}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.sheet{display:flex;justify-content:space-between;gap:12px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;color:var(--ink)}
+.pill i{font-style:normal;font-weight:700}
+.st-rev{border:1px dashed var(--oink);color:var(--oink)}
+.st-sample{border:1px dashed var(--ink2);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 9%,transparent) 4px 5px);color:var(--ink2)}
+.st-n{border:1px solid var(--rule);color:var(--ink2)}
+.btn{font:600 14px 'Instrument Sans',sans-serif;padding:10px 16px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 40px;min-height:64px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.pnb .nav{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;padding:20px 0 18px;border-bottom:2px solid transparent}
+.pnb .nav.on{color:var(--ink);border-bottom-color:var(--ink)}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 40px;background:var(--card);border-top:1px solid var(--rule)}
+.step{flex:1 1 180px;padding:12px 14px;border:1px solid var(--rule);background:var(--card);border-radius:2px}
+.step .k{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--oink)}
+.step b{display:block;font-weight:600;margin-top:2px}
+.step.now{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.step.now .k{color:var(--paper)}
+.step.done .k{color:var(--green)}
+.ev{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.ev .m{flex:0 0 18px;font-weight:700;text-align:center}
+textarea{font:400 15px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:10px 12px;width:100%;box-sizing:border-box;min-height:88px;resize:vertical;margin-top:6px}
+label{font-size:14px;font-weight:500}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header class="hdr">
+<div style="display: flex; align-items: center; gap: 10px; margin-right: 8px"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 L20.5 6.2 L11 11.4 L1.5 6.2 Z" fill="#FF7805"></path><path d="M1 7.6 L10.3 12.8 V23 L1 17.8 Z" fill="#FF7805"></path><path d="M21 7.6 L11.7 12.8 V23 L21 17.8 Z" fill="#FF7805"></path></svg><span style="font-weight: 700; font-size: 16px">qBotica</span><span style="width: 1px; height: 20px; background: var(--rule)"></span><span style="font-family: Archivo, sans-serif; font-stretch: 87.5%; font-weight: 700; font-size: 16px">PLAN N BID</span></div>
+<span class="small ink2">Quotations from <b style="color: var(--ink)">U.S. Stair</b></span>
+<nav aria-label="Portal" style="display: flex; gap: 22px; flex-wrap: wrap; margin-right: auto"><a class="nav" href="PortalRequest.dc.html">New request</a><a class="nav on" href="CustQuotes.dc.html">My quotations</a></nav>
+<span class="pill st-sample">Sample data</span><span class="small ink2">Apex Structural · Dana R.</span>
+</header>
+<main style="flex: 1 1 auto; width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 40px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<div><div class="mono ink2">B-2611 · Ridgeline Medical Office</div><h1 class="disp" style="font-size: 56px; margin-top: 10px">Your quotation is on its way. One question for you.</h1><p class="ink2" style="margin: 12px 0 0; font-size: 17px">Chris K. is preparing it. Expected by Nov 14.</p></div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 36px; align-items: flex-start">
+<div style="flex: 2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 32px">
+<section aria-label="Question from your estimator">
+<div class="sheet"><span>Question from your estimator</span><span>Today 10:12</span></div>
+<p style="margin: 14px 0 0; font-size: 17px">Is the mezzanine guard (<span class="mono">A-520, detail 3</span>) in our scope, or by others?</p>
+<p class="ink2 small" style="margin: 4px 0 0">Chris K. · Estimator, U.S. Stair</p>
+<label for="reply" style="display: block; margin-top: 16px">Your answer</label>
+<textarea id="reply" placeholder="Type your answer"></textarea>
+</section>
+<section aria-label="Open items">
+<div class="sheet"><span>Open items</span><span>1</span></div>
+<div style="display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); flex-wrap: wrap"><span class="pill st-rev"><i>!</i>Waiting on you</span><span>Stair 3 section sheet. Priced as an allowance until your addendum arrives.</span></div>
+<button class="btn-t">Upload an addendum</button>
+</section>
+</div>
+
+<aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 32px">
+<section aria-label="Progress">
+<div class="sheet"><span>Progress</span><span>✓ done · ○ estimated</span></div>
+<sc-for list="{{events}}" as="e" hint-placeholder-count="5">
+<div class="ev"><span class="m" style="color: {{e.col}}" aria-label="{{e.aria}}">{{e.mark}}</span><div><div style="font-weight: 600">{{e.what}}</div><div class="ink2 small">{{e.when}}</div></div></div>
+</sc-for>
+</section>
+<section aria-label="Files">
+<div class="sheet"><span>Your files</span><span>2</span></div>
+<div style="padding: 10px 0; border-bottom: 1px solid var(--rule)"><a href="#" class="mono">Ridgeline_Full_Set_IFC.pdf</a><div class="ink2 small">212 pages · Nov 10</div></div>
+<div style="padding: 10px 0; border-bottom: 1px solid var(--rule)"><a href="#" class="mono">Ridgeline_Specs_Div05.pdf</a><div class="ink2 small">31 pages · Nov 10</div></div>
+</section>
+</aside>
+</div>
+</main>
+<div class="bar"><a href="CustQuotes.dc.html" class="small" style="min-height: 44px; display: inline-flex; align-items: center">All quotations</a><span class="ink2 small" style="margin-right: auto">Answering now keeps your quotation on time.</span><button class="btn btn-p">Send answer</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const done = { mark: '✓', col: 'var(--green)', aria: 'Done' };
+const est = { mark: '○', col: 'var(--ink2)', aria: 'Estimated' };
+return {
+themeCls: (this.props.theme ?? 'dark') === 'light' ? 'light' : '',
+steps: [
+{ k: 'Step 1 ✓', name: 'Upload Plan', cls: 'done', cur: 'false' },
+{ k: 'Step 2 ✓', name: 'Review Components', cls: 'done', cur: 'false' },
+{ k: 'Step 3', name: 'Receive Quotation', cls: 'now', cur: 'step' },
+{ k: 'Step 4', name: 'Decide', cls: '', cur: 'false' }
+],
+events: [
+{ what: 'Plans received', when: 'Nov 10, 09:41', ...done },
+{ what: 'Scope confirmed, Chris K. assigned', when: 'Nov 10, 10:03', ...done },
+{ what: 'Takeoff and pricing', when: 'In progress', mark: '●', col: 'var(--orange)', aria: 'In progress' },
+{ what: 'Quotation v1 sent', when: 'Est. Nov 14', ...est },
+{ what: 'Your decision', when: 'Accept, request a revision, or decline', ...est }
+]
+};
+}
+}
+</script>
+</body>
+</html>

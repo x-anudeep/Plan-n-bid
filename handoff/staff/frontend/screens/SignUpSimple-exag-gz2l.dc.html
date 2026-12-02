@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign up — work email only</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper);background-image:linear-gradient(color-mix(in srgb,var(--ink) 5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 5%,transparent) 1px,transparent 1px);background-size:120px 120px}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.btn{font:600 15px 'Instrument Sans',sans-serif;padding:11px 18px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:48px;width:100%;box-sizing:border-box}
+.btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.btn-off{opacity:.45;cursor:not-allowed}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+input{font:400 16px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:12px 14px;min-height:50px;width:100%;box-sizing:border-box}
+input.bad{border:1px dashed var(--oink)}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header style="display: flex; align-items: center; gap: 10px; padding: 0 40px; min-height: 64px; border-bottom: 1px solid var(--rule)">
+<svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 L20.5 6.2 L11 11.4 L1.5 6.2 Z" fill="#FF7805"></path><path d="M1 7.6 L10.3 12.8 V23 L1 17.8 Z" fill="#FF7805"></path><path d="M21 7.6 L11.7 12.8 V23 L21 17.8 Z" fill="#FF7805"></path></svg><span style="font-weight: 700; font-size: 16px">qBotica</span><span style="width: 1px; height: 20px; background: var(--rule)"></span><span style="font-family: Archivo, sans-serif; font-stretch: 87.5%; font-weight: 700; font-size: 16px">PLAN N BID</span>
+</header>
+<main style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 48px 24px">
+<section style="width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 20px">
+<sc-if value="{{form}}" hint-placeholder-val="{{ true }}">
+<h1 class="disp" style="font-size: 48px">Get started with your work email.</h1>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="email" style="font-size: 14px; font-weight: 500">Work email</label>
+<input id="email" type="email" class="{{cls}}" value="{{email}}" onChange="{{setEmail}}" placeholder="you@company.com" autocomplete="email">
+<sc-if value="{{showHint}}" hint-placeholder-val="{{ false }}"><span class="small" style="color: var(--oink)">{{hint}}</span></sc-if>
+</div>
+<sc-if value="{{ok}}" hint-placeholder-val="{{ false }}"><button class="btn btn-p" onClick="{{go}}">Continue</button></sc-if>
+<sc-if value="{{notOk}}" hint-placeholder-val="{{ true }}"><button class="btn btn-p btn-off" aria-disabled="true">Continue</button></sc-if>
+<p class="ink2 small" style="margin: 0; text-align: center">Already have a workspace? <a href="SignIn.dc.html">Sign in</a></p>
+</sc-if>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+<h1 class="disp" style="font-size: 48px">Check your email.</h1>
+<p style="margin: 0; font-size: 16px">We sent a sign-in link to <b>{{email}}</b>. Open it on this device to continue.</p>
+<p class="ink2 small" style="margin: 0">Nothing yet? Check spam, or <button class="btn-t" style="min-height: 0; padding: 0">send it again</button>.</p>
+<button class="btn-t" onClick="{{back}}" style="align-self: flex-start">Use a different email</button>
+</sc-if>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const email = s.email ?? '';
+const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+const free = /@(gmail|yahoo|outlook|hotmail|icloud)\./i.test(email);
+const touched = email.length > 0;
+const ok = valid && !free;
+return {
+themeCls: (this.props.theme ?? 'dark') === 'light' ? 'light' : '',
+email, setEmail: (e) => this.setState({ email: e.target.value }),
+cls: touched && !ok ? 'bad' : '',
+showHint: touched && !ok,
+hint: !valid ? 'Enter an email like you@company.com.' : 'Use your company email, not a personal one.',
+ok, notOk: !ok,
+form: !s.sent, sent: !!s.sent,
+go: () => this.setState({ sent: true }),
+back: () => this.setState({ sent: false })
+};
+}
+}
+</script>
+</body>
+</html>

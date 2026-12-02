@@ -1,0 +1,3823 @@
+openapi: 3.1.0
+info:
+  title: PLAN N BID — Staff API (U.S. Stair)
+  version: 0.1.0
+  description: 'Staff-side API for the end-to-end flow: sign in & team, projects, takeoff, estimate, quotation, bids, jobs, purchasing, receiving,
+    invoices. Every request is scoped to the caller''s tenant and checked against role permissions. Customer-facing endpoints are in the customer
+    package. AI-produced values carry a source reference and are never final until a person verifies them.'
+servers:
+- url: https://api.plannbid.example.com/staff/v1
+security:
+- session: []
+tags:
+- name: Auth
+- name: Team
+- name: Projects
+- name: Files
+- name: Takeoff
+- name: Estimate
+- name: Quotations
+- name: Bids
+- name: Supplier portal
+- name: Jobs
+- name: Purchasing
+- name: Receiving
+- name: Invoices
+paths:
+  /auth/email-link:
+    post:
+      summary: Send a sign-in link (invited users only; create_workspace for new fabricators)
+      tags:
+      - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                create_workspace: &id001
+                  type: boolean
+      responses:
+        '202':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/accept-invite:
+    post:
+      summary: Accept an invite after SSO; links the identity to the invited user
+      tags:
+      - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /me:
+    get:
+      summary: Current user, role, permissions and tenant settings
+      tags:
+      - Auth
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+                  permissions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Permission'
+                  tenant:
+                    $ref: '#/components/schemas/TenantSettings'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /team/users:
+    get:
+      summary: People with role, status, sign-in method
+      tags:
+      - Team
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /team/invites:
+    post:
+      summary: Invite people (one role for all)
+      tags:
+      - Team
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                emails:
+                  type: array
+                  items:
+                    type: string
+                role:
+                  $ref: '#/components/schemas/Role'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /team/invites/{inviteId}/resend:
+    post:
+      summary: Resend an invite
+      tags:
+      - Team
+      parameters:
+      - name: inviteId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /team/invites/{inviteId}:
+    delete:
+      summary: Cancel an invite
+      tags:
+      - Team
+      parameters:
+      - name: inviteId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /team/users/{userId}:
+    patch:
+      summary: Change role (last admin protected)
+      tags:
+      - Team
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  $ref: '#/components/schemas/Role'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /team/users/{userId}/deactivate:
+    post:
+      summary: Deactivate and sign out everywhere
+      tags:
+      - Team
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /team/users/{userId}/reactivate:
+    post:
+      summary: Reactivate
+      tags:
+      - Team
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /team/roles:
+    get:
+      summary: Role → permissions matrix
+      tags:
+      - Team
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Permission'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /team/roles/{role}/permissions:
+    put:
+      summary: Replace a role's permissions (admin locked; team.manage admin-only)
+      tags:
+      - Team
+      parameters:
+      - name: role
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Permission'
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /team/settings:
+    patch:
+      summary: Sign-in settings
+      tags:
+      - Team
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantSettings'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantSettings'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /home:
+    get:
+      summary: 'Home: counts, projects to assign, estimator loads, what needs me'
+      tags:
+      - Projects
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Home'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects:
+    get:
+      summary: All projects / My projects
+      tags:
+      - Projects
+      parameters:
+      - name: estimator
+        in: query
+        schema:
+          type: string
+      - name: stage
+        in: query
+        schema:
+          type: string
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Project'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Create a project (New project screen)
+      tags:
+      - Projects
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/parse-email:
+    post:
+      summary: 'AI: fill project fields from a pasted customer email'
+      tags:
+      - Projects
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  fields:
+                    $ref: '#/components/schemas/ProjectInput'
+                  filled: &id002
+                    type: integer
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}:
+    get:
+      summary: Project detail
+      tags:
+      - Projects
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: Update fields or assign estimator
+      tags:
+      - Projects
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/notify-customer:
+    post:
+      summary: Email customer that plans were received; optional portal invite
+      tags:
+      - Projects
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plans_received: *id001
+                invite_to_portal: *id001
+      responses:
+        '202':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/job:
+    post:
+      summary: Open a job for an awarded project
+      tags:
+      - Projects
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/export:
+    get:
+      summary: Export the projects list (CSV)
+      tags:
+      - Projects
+      parameters:
+      - name: format
+        in: query
+        schema:
+          type: string
+          enum:
+          - csv
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /customers:
+    get:
+      summary: Search customers
+      tags:
+      - Projects
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Customer'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Create customer
+      tags:
+      - Projects
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Customer'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/files:
+    post:
+      summary: Start upload; returns pre-signed resumable URL
+      tags:
+      - Files
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file_name:
+                  type: string
+                size_bytes: *id002
+                kind:
+                  type: string
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadTarget'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/files/{fileId}/complete:
+    post:
+      summary: Finish upload; starts processing
+      tags:
+      - Files
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: fileId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/File'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/sheets:
+    get:
+      summary: Sheet index (relevant sheets first, page numbers)
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: relevant
+        in: query
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sheet'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/takeoff/items:
+    get:
+      summary: All items AI read (pins), with flags
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: ai_state
+        in: query
+        schema:
+          type: string
+      - name: sheet_id
+        in: query
+        schema: &id003
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TakeoffItem'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/takeoff/items/{itemId}:
+    patch:
+      summary: Verify, edit, set assumption/allowance, dismiss flag
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemPatch'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TakeoffItem'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/takeoff/items/verify-bulk:
+    post:
+      summary: Verify all AI-read items
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                item_ids:
+                  type: array
+                  items: *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TakeoffItem'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/takeoff/summary:
+    get:
+      summary: Takeoff summary (draft while items open)
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TakeoffSummary'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/takeoff/estimate-scope:
+    put:
+      summary: Estimate scope rules (line/tag/sheet)
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/EstimateScopeRule'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TakeoffSummary'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/takeoff/ready:
+    post:
+      summary: Ready to estimate (all items checked)
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Estimate'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/scope:
+    get:
+      summary: Scope of work items
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScopeItem'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: Save scope (move between Included / By others / Excluded)
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/ScopeItem'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScopeItem'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /tenant/scope-standards:
+    post:
+      summary: Save current scope lists as the company standard
+      tags:
+      - Takeoff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/ScopeItem'
+      responses:
+        '201':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/spec-notes:
+    get:
+      summary: Spec notes with sections and conflicts
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpecNote'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/questions:
+    get:
+      summary: Customer questions
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerQuestion'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Add a question
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerQuestion'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/questions/{questionId}:
+    delete:
+      summary: Remove a draft question
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: questionId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/questions/send:
+    post:
+      summary: Send all draft questions to the customer
+      tags:
+      - Takeoff
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerQuestion'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/estimate:
+    get:
+      summary: Current estimate
+      tags:
+      - Estimate
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Estimate'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/estimate/cells:
+    patch:
+      summary: Edit cells (optionally save to library)
+      tags:
+      - Estimate
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/CellPatch'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Estimate'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/estimate/export:
+    get:
+      summary: Open in Excel (all lines expanded)
+      tags:
+      - Estimate
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: format
+        in: query
+        schema:
+          type: string
+          enum:
+          - csv
+          - xlsx
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/estimate/import:
+    post:
+      summary: Import from Excel; returns diff to review
+      tags:
+      - Estimate
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file_id: *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDiff'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/estimate/import/{importId}/apply:
+    post:
+      summary: Apply reviewed import
+      tags:
+      - Estimate
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: importId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Estimate'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /price-book:
+    get:
+      summary: Price book entries with source and date
+      tags:
+      - Estimate
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    item_key:
+                      type: string
+                    unit:
+                      type: string
+                    rate: &id005
+                      type: number
+                    source:
+                      type: string
+                    effective_at: &id006
+                      type: string
+                      format: date-time
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /assemblies:
+    get:
+      summary: Assemblies (recipes) per item type
+      tags:
+      - Estimate
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: *id003
+                    item_type:
+                      type: string
+                    name:
+                      type: string
+                    version: *id002
+                    components:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          component:
+                            type: string
+                          cost_type:
+                            type: string
+                          formula:
+                            type: string
+                          unit:
+                            type: string
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /projects/{projectId}/quotations:
+    post:
+      summary: Generate a quotation from the estimate
+      tags:
+      - Quotations
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /quotations/{quotationId}:
+    patch:
+      summary: Edit text before sending
+      tags:
+      - Quotations
+      parameters:
+      - name: quotationId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Quotation'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /quotations/{quotationId}/send:
+    post:
+      summary: Send with guest link (no sign-up)
+      tags:
+      - Quotations
+      parameters:
+      - name: quotationId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                to_email:
+                  type: string
+                message:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /bids:
+    get:
+      summary: All bids
+      tags:
+      - Bids
+      parameters:
+      - name: linked
+        in: query
+        schema:
+          type: string
+          enum:
+          - all
+          - not_linked
+          - before_award
+          - after_award
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Bid'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Create a bid (project link optional)
+      tags:
+      - Bids
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                project_ids:
+                  type: array
+                  items: *id003
+                source:
+                  type: string
+                  enum:
+                  - projects
+                  - upload
+                  - paste
+                  - copy
+                copy_from:
+                  anyOf:
+                  - *id003
+                  - type: 'null'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bid'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /bids/{bidId}/lines/from-projects:
+    post:
+      summary: Merge lines from projects (sum matching items, keep job split)
+      tags:
+      - Bids
+      parameters:
+      - name: bidId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                project_ids:
+                  type: array
+                  items: *id003
+                basis:
+                  type: string
+                  enum:
+                  - takeoff
+                  - release
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bid'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /bids/{bidId}/lines/parse:
+    post:
+      summary: 'AI: lines from an uploaded file or pasted text, with material group'
+      tags:
+      - Bids
+      parameters:
+      - name: bidId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file_id:
+                  anyOf:
+                  - *id003
+                  - type: 'null'
+                text:
+                  anyOf:
+                  - type: string
+                  - type: 'null'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bid'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /bids/{bidId}:
+    patch:
+      summary: Edit lines, groups, in-stock, due date, price type
+      tags:
+      - Bids
+      parameters:
+      - name: bidId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lines:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/BidLine'
+                due_at: &id004
+                  type: string
+                  format: date
+                price_type:
+                  type: string
+                  enum:
+                  - budget
+                  - firm
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bid'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /suppliers:
+    get:
+      summary: Suppliers with the material groups they sell
+      tags:
+      - Bids
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Supplier'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /bids/{bidId}/send:
+    post:
+      summary: Send one RFQ per selected supplier with only their groups
+      tags:
+      - Bids
+      parameters:
+      - name: bidId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                supplier_ids:
+                  type: array
+                  items: *id003
+                mill_certs: *id001
+                allow_partial: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Rfq'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /bids/{bidId}/comparison:
+    get:
+      summary: Compare quotes by line and supplier
+      tags:
+      - Bids
+      parameters:
+      - name: bidId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comparison'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /bids/{bidId}/awards:
+    put:
+      summary: Award lines (default lowest)
+      tags:
+      - Bids
+      parameters:
+      - name: bidId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  bid_line_id: *id003
+                  supplier_id:
+                    anyOf:
+                    - *id003
+                    - type: 'null'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comparison'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /bids/{bidId}/purchase-orders:
+    post:
+      summary: Draft one PO per awarded supplier
+      tags:
+      - Bids
+      parameters:
+      - name: bidId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PurchaseOrder'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /bids/{bidId}/send-to-estimate:
+    post:
+      summary: Push awarded prices into a project estimate (job-specific prices)
+      tags:
+      - Bids
+      parameters:
+      - name: bidId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                project_id: *id003
+      responses:
+        '202':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /rfq/{token}:
+    get:
+      summary: 'Supplier guest page: their lines only'
+      tags:
+      - Supplier portal
+      security: []
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rfq:
+                    $ref: '#/components/schemas/Rfq'
+                  lines:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BidLine'
+                  due_at: *id004
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /rfq/{token}/quote:
+    post:
+      summary: Supplier submits prices (form) or uploads a quote PDF
+      tags:
+      - Supplier portal
+      security: []
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prices:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      bid_line_id: *id003
+                      unit_price: *id005
+                file_id:
+                  anyOf:
+                  - *id003
+                  - type: 'null'
+      responses:
+        '201':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /jobs:
+    get:
+      summary: Jobs list
+      tags:
+      - Jobs
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Job'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /jobs/{jobId}:
+    get:
+      summary: Job detail (01 Job opened)
+      tags:
+      - Jobs
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: Assign PM, detailer (or outside firm), purchasing
+      tags:
+      - Jobs
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pm_id: *id003
+                detailer:
+                  type: object
+                  properties:
+                    user_id:
+                      anyOf:
+                      - *id003
+                      - type: 'null'
+                    outside_firm:
+                      anyOf:
+                      - type: string
+                      - type: 'null'
+                purchasing_id: *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /jobs/{jobId}/rfis:
+    get:
+      summary: RFIs to the customer
+      tags:
+      - Jobs
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Rfi'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Log an RFI
+      tags:
+      - Jobs
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                question:
+                  type: string
+                to:
+                  type: string
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rfi'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /jobs/{jobId}/material-releases:
+    post:
+      summary: Detailer releases material; AI diffs vs takeoff
+      tags:
+      - Jobs
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file_id: *id003
+                stairs:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialRelease'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /jobs/{jobId}/material-releases/{releaseId}/send-to-purchasing:
+    post:
+      summary: Send release to purchasing
+      tags:
+      - Jobs
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: releaseId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /purchase-orders/{poId}:
+    get:
+      summary: PO detail
+      tags:
+      - Purchasing
+      parameters:
+      - name: poId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /purchase-orders/{poId}/approve:
+    post:
+      summary: Approve (over tenant limit)
+      tags:
+      - Purchasing
+      parameters:
+      - name: poId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /purchase-orders/{poId}/issue:
+    post:
+      summary: Issue to vendor
+      tags:
+      - Purchasing
+      parameters:
+      - name: poId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /purchase-orders/{poId}/acknowledgements:
+    post:
+      summary: Upload vendor acknowledgement; AI lists changes
+      tags:
+      - Purchasing
+      parameters:
+      - name: poId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file_id: *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /purchase-orders/{poId}/changes/{changeId}/decision:
+    post:
+      summary: Accept or reject a vendor change
+      tags:
+      - Purchasing
+      parameters:
+      - name: poId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: changeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                  - accept
+                  - reject
+                note:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /purchase-orders/{poId}/receipts:
+    post:
+      summary: Record a delivery (packing slip + mill certs); AI matches
+      tags:
+      - Receiving
+      parameters:
+      - name: poId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                packing_slip_file_id: *id003
+                cert_file_ids:
+                  type: array
+                  items: *id003
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /receipts/{receiptId}:
+    patch:
+      summary: Fix counts, resolve exceptions
+      tags:
+      - Receiving
+      parameters:
+      - name: receiptId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lines:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/ReceiptLine'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /receipts/{receiptId}/release:
+    post:
+      summary: Release material to production
+      tags:
+      - Receiving
+      parameters:
+      - name: receiptId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /purchase-orders/{poId}/invoices:
+    post:
+      summary: Upload vendor invoice; AI 3-way match
+      tags:
+      - Invoices
+      parameters:
+      - name: poId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file_id: *id003
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceMatch'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /invoices/{invoiceId}/match:
+    get:
+      summary: 3-way match PO · receipt · invoice
+      tags:
+      - Invoices
+      parameters:
+      - name: invoiceId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceMatch'
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /invoices/{invoiceId}/approve:
+    post:
+      summary: Approve for payment, optionally holding part
+      tags:
+      - Invoices
+      parameters:
+      - name: invoiceId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                approve_amount: *id005
+                hold_amount: *id005
+                hold_reason:
+                  type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Not signed in
+        '403':
+          description: Missing permission
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: pnb_staff_session
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        field:
+          type: string
+    Role:
+      type: string
+      enum:
+      - admin
+      - pm
+      - purchasing
+      - detailer
+    Permission:
+      type: string
+      enum:
+      - projects.manage
+      - takeoff_estimate
+      - quotations.send
+      - bids_pos
+      - detailing_receiving
+      - prices.view
+      - team.manage
+    User:
+      type: object
+      properties:
+        id: *id003
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        sign_in_method:
+          type: string
+          enum:
+          - sso
+          - email_link
+        status:
+          type: string
+          enum:
+          - invited
+          - active
+          - deactivated
+        last_sign_in_at:
+          anyOf:
+          - *id006
+          - type: 'null'
+    TenantSettings:
+      type: object
+      properties:
+        sso_provider:
+          type: string
+          enum:
+          - microsoft
+          - google
+        email_domain:
+          type: string
+        email_link_enabled: *id001
+        session_office_days: *id002
+        session_tablet_idle_min: *id002
+        po_approval_limit: *id005
+        quotation_valid_days: *id002
+    Customer:
+      type: object
+      properties:
+        id: *id003
+        name:
+          type: string
+        email_domain:
+          type: string
+        contact_name:
+          type: string
+        contact_email:
+          type: string
+    ProjectInput:
+      type: object
+      properties:
+        name:
+          type: string
+        customer_id: *id003
+        contact_name:
+          type: string
+        contact_email:
+          type: string
+        job_site:
+          type: string
+        due_at: *id004
+        price_scope:
+          type: array
+          items:
+            type: string
+            enum:
+            - stairs
+            - guards_handrails
+            - ladders
+            - misc_metals
+        restricted:
+          type: string
+          enum:
+          - 'yes'
+          - 'no'
+          - not_sure
+        estimator_id:
+          anyOf:
+          - *id003
+          - type: 'null'
+        source:
+          type: string
+          enum:
+          - portal
+          - email
+          - staff
+        trade:
+          type: string
+          enum:
+          - stairs_railings
+          - windows
+    Project:
+      allOf:
+      - $ref: '#/components/schemas/ProjectInput'
+      - type: object
+        properties:
+          id: *id003
+          number:
+            type: string
+          stage:
+            type: string
+            enum:
+            - new
+            - takeoff
+            - estimate
+            - quotation_sent
+            - revision_requested
+            - awarded
+            - lost
+          received_at: *id006
+          value:
+            anyOf:
+            - *id005
+            - type: 'null'
+          value_is_estimate: *id001
+          open_items: *id002
+          next_step:
+            type: string
+          ai_status:
+            type: string
+            enum:
+            - reading
+            - ready
+            - restricted
+          pages_read: *id002
+          job_id:
+            anyOf:
+            - *id003
+            - type: 'null'
+    File:
+      type: object
+      properties:
+        id: *id003
+        file_name:
+          type: string
+        size_bytes: *id002
+        page_count:
+          anyOf:
+          - *id002
+          - type: 'null'
+        kind:
+          type: string
+          enum:
+          - drawings
+          - spec
+          - addendum
+          - other
+        status:
+          type: string
+          enum:
+          - uploading
+          - processing
+          - ready
+          - failed
+    UploadTarget:
+      type: object
+      properties:
+        file:
+          $ref: '#/components/schemas/File'
+        upload_url:
+          type: string
+        upload_headers:
+          type: object
+          additionalProperties:
+            type: string
+    Sheet:
+      type: object
+      properties:
+        id: *id003
+        sheet_number:
+          type: string
+        title:
+          type: string
+        revision:
+          type: string
+        page_no: *id002
+        kind:
+          type: string
+          enum:
+          - plan
+          - section
+          - detail
+          - schedule
+          - spec
+        relevant: *id001
+        thumbnail_url:
+          type: string
+    TakeoffItem:
+      type: object
+      properties:
+        id: *id003
+        number:
+          type: string
+        title:
+          type: string
+        item_type:
+          type: string
+        values:
+          type: object
+          additionalProperties: true
+        sheet_id: *id003
+        x_pct: *id005
+        y_pct: *id005
+        source_sheet_id:
+          anyOf:
+          - *id003
+          - type: 'null'
+        ai_state:
+          type: string
+          enum:
+          - ai_read
+          - needs_review
+          - read_cleanly
+        status:
+          type: string
+          enum:
+          - open
+          - verified
+          - edited
+          - assumption
+          - allowance
+        source_note:
+          type: string
+        flag:
+          anyOf:
+          - $ref: '#/components/schemas/Flag'
+          - type: 'null'
+    Flag:
+      type: object
+      properties:
+        id: *id003
+        kind:
+          type: string
+          enum:
+          - code_limit
+          - missing_sheet
+          - missing_value
+          - new_type
+          - mismatch
+        message:
+          type: string
+        suggested_fix:
+          type: object
+          properties:
+            label:
+              type: string
+            action:
+              type: string
+              enum:
+              - edit
+              - assumption
+              - allowance
+              - ask
+            patch:
+              type: object
+        status:
+          type: string
+          enum:
+          - open
+          - fixed
+          - dismissed
+    ItemPatch:
+      type: object
+      properties:
+        values:
+          type: object
+        status:
+          type: string
+          enum:
+          - verified
+          - edited
+          - assumption
+          - allowance
+        dismiss_flag_reason:
+          type: string
+    TakeoffLine:
+      type: object
+      properties:
+        id: *id003
+        number:
+          type: string
+        name:
+          type: string
+        configuration:
+          type: string
+        used_on:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        quantity:
+          type: string
+        weight_lb: *id005
+        weight_estimated: *id001
+        status:
+          type: string
+          enum:
+          - verified
+          - assumption
+          - allowance
+          - not_verified
+        included: *id001
+        excluded_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+    TakeoffSummary:
+      type: object
+      properties:
+        draft: *id001
+        open_items: *id002
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TakeoffLine'
+        total_lb: *id005
+        total_tons: *id005
+        checks:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              state:
+                type: string
+                enum:
+                - done
+                - open
+                - assumption
+    EstimateScopeRule:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+          - line
+          - tag
+          - sheet
+        key:
+          type: string
+        included: *id001
+    Zone:
+      type: object
+      properties:
+        sheet_id: *id003
+        x: *id005
+        y: *id005
+        w: *id005
+        h: *id005
+    ScopeItem:
+      type: object
+      properties:
+        id: *id003
+        name:
+          type: string
+        note:
+          type: string
+        source:
+          type: string
+        who:
+          type: string
+          enum:
+          - ours
+          - by_others
+          - excluded
+        zone:
+          anyOf:
+          - $ref: '#/components/schemas/Zone'
+          - type: 'null'
+        ai_suggested: *id001
+    SpecNote:
+      type: object
+      properties:
+        field:
+          type: string
+          enum:
+          - grade
+          - finish
+          - railing_loads
+          - engineering
+          - treads
+          - welding
+          - submittals
+        value:
+          type: string
+        section:
+          type: string
+        page: *id002
+        conflict:
+          anyOf:
+          - type: string
+          - type: 'null'
+    CustomerQuestion:
+      type: object
+      properties:
+        id: *id003
+        number:
+          type: string
+        text:
+          type: string
+        source:
+          type: string
+        zone:
+          anyOf:
+          - $ref: '#/components/schemas/Zone'
+          - type: 'null'
+        status:
+          type: string
+          enum:
+          - draft
+          - sent
+          - answered
+        answer:
+          anyOf:
+          - type: string
+          - type: 'null'
+    EstimateComponent:
+      type: object
+      properties:
+        id: *id003
+        component:
+          type: string
+        cost_type:
+          type: string
+          enum:
+          - material
+          - labor_shop
+          - labor_field
+          - subcontract
+          - equipment
+        recipe:
+          type: string
+        quantity: *id005
+        unit:
+          type: string
+        unit_cost: *id005
+        rate_source:
+          type: string
+        extended_cost: *id005
+        overridden: *id001
+    EstimateLine:
+      type: object
+      properties:
+        id: *id003
+        takeoff_line_id: *id003
+        name:
+          type: string
+        assembly:
+          type: string
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/EstimateComponent'
+        total: *id005
+    Estimate:
+      type: object
+      properties:
+        id: *id003
+        version: *id002
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/EstimateLine'
+        direct_cost: *id005
+        overhead_pct: *id005
+        margin_pct: *id005
+        price: *id005
+    CellPatch:
+      type: object
+      properties:
+        component_id: *id003
+        field:
+          type: string
+          enum:
+          - quantity
+          - unit_cost
+        value: *id005
+        save_to_library: *id001
+    ImportDiff:
+      type: object
+      properties:
+        import_id: *id003
+        file_name:
+          type: string
+        changes:
+          type: array
+          items:
+            type: object
+            properties:
+              item:
+                type: string
+              column:
+                type: string
+              current:
+                type: string
+              file:
+                type: string
+    QuotationLine:
+      type: object
+      properties:
+        item:
+          type: string
+        description:
+          type: string
+        price: *id005
+    Quotation:
+      type: object
+      properties:
+        id: *id003
+        number:
+          type: string
+        version: *id002
+        status:
+          type: string
+          enum:
+          - draft
+          - sent
+          - accepted
+          - revision_requested
+          - declined
+          - expired
+          - superseded
+        total: *id005
+        valid_until: *id004
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotationLine'
+        assumptions:
+          type: array
+          items:
+            type: string
+        exclusions:
+          type: array
+          items:
+            type: string
+        terms:
+          type: array
+          items:
+            type: string
+        sent_at:
+          anyOf:
+          - *id006
+          - type: 'null'
+        guest_link:
+          anyOf:
+          - type: string
+          - type: 'null'
+    Supplier:
+      type: object
+      properties:
+        id: *id003
+        name:
+          type: string
+        emails:
+          type: array
+          items:
+            type: string
+        sells_groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaterialGroup'
+        reply_time_note:
+          type: string
+    MaterialGroup:
+      type: string
+      enum:
+      - chan
+      - plate
+      - pipe
+      - bar
+      - tread
+      - galv
+      - other
+    BidLine:
+      type: object
+      properties:
+        id: *id003
+        name:
+          type: string
+        quantity: *id005
+        unit:
+          type: string
+        group:
+          $ref: '#/components/schemas/MaterialGroup'
+        in_stock: *id001
+        job_split:
+          type: object
+          additionalProperties: *id005
+        flag:
+          anyOf:
+          - type: string
+          - type: 'null'
+    Bid:
+      type: object
+      properties:
+        id: *id003
+        number:
+          type: string
+        title:
+          type: string
+        project_ids:
+          type: array
+          items: *id003
+        source:
+          type: string
+          enum:
+          - projects
+          - upload
+          - paste
+          - copy
+        price_type:
+          type: string
+          enum:
+          - budget
+          - firm
+        due_at: *id004
+        status:
+          type: string
+          enum:
+          - draft
+          - sent
+          - comparing
+          - awarded
+          - closed
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BidLine'
+        best_quote:
+          anyOf:
+          - *id005
+          - type: 'null'
+        material_budget:
+          anyOf:
+          - *id005
+          - type: 'null'
+    Rfq:
+      type: object
+      properties:
+        id: *id003
+        number:
+          type: string
+        supplier_id: *id003
+        line_ids:
+          type: array
+          items: *id003
+        reply_status:
+          type: string
+          enum:
+          - waiting
+          - form
+          - pdf_ai_read
+          - email_pdf
+        sent_at: *id006
+    SupplierQuote:
+      type: object
+      properties:
+        rfq_id: *id003
+        supplier_id: *id003
+        bid_line_id: *id003
+        unit_price: *id005
+        total: *id005
+        source:
+          type: string
+          enum:
+          - form
+          - ai_read
+        needs_check: *id001
+    Comparison:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              bid_line_id: *id003
+              name:
+                type: string
+              cells:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    supplier_id: *id003
+                    state:
+                      type: string
+                      enum:
+                      - price
+                      - doesnt_sell
+                      - waiting
+                    total:
+                      anyOf:
+                      - *id005
+                      - type: 'null'
+                    lowest: *id001
+              awarded_supplier_id:
+                anyOf:
+                - *id003
+                - type: 'null'
+        awarded_total: *id005
+        saved_vs_best_single:
+          anyOf:
+          - *id005
+          - type: 'null'
+        pos:
+          type: array
+          items:
+            type: object
+            properties:
+              supplier_id: *id003
+              lines: *id002
+              amount: *id005
+        cost_by_job:
+          type: array
+          items:
+            type: object
+            properties:
+              project_id:
+                anyOf:
+                - *id003
+                - type: 'null'
+              amount: *id005
+    Job:
+      type: object
+      properties:
+        id: *id003
+        number:
+          type: string
+        project_id: *id003
+        customer:
+          type: string
+        contract_value: *id005
+        material_budget: *id005
+        need_date: *id004
+        step:
+          type: string
+          enum:
+          - opened
+          - detailing
+          - purchasing
+          - receiving
+          - invoicing
+          - closed
+        pm_id:
+          anyOf:
+          - *id003
+          - type: 'null'
+        detailer:
+          anyOf:
+          - type: object
+            properties:
+              user_id:
+                anyOf:
+                - *id003
+                - type: 'null'
+              outside_firm:
+                anyOf:
+                - type: string
+                - type: 'null'
+          - type: 'null'
+        purchasing_id:
+          anyOf:
+          - *id003
+          - type: 'null'
+        waiting_on:
+          type: string
+        schedule_of_values:
+          type: array
+          items:
+            type: object
+            properties:
+              line:
+                type: string
+              description:
+                type: string
+              value: *id005
+        carried_over:
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+                enum:
+                - open_item
+                - assumption
+                - exclusion
+              text:
+                type: string
+              status:
+                type: string
+    Rfi:
+      type: object
+      properties:
+        id: *id003
+        number:
+          type: string
+        question:
+          type: string
+        to:
+          type: string
+        status:
+          type: string
+          enum:
+          - open
+          - answered
+        answer:
+          anyOf:
+          - type: string
+          - type: 'null'
+    MaterialRelease:
+      type: object
+      properties:
+        id: *id003
+        stairs:
+          type: array
+          items:
+            type: string
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              material:
+                type: string
+              qty: *id005
+              unit:
+                type: string
+        diff_vs_takeoff:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              delta:
+                type: string
+        released_at: *id006
+    PoLine:
+      type: object
+      properties:
+        id: *id003
+        material:
+          type: string
+        qty: *id005
+        unit:
+          type: string
+        unit_price: *id005
+        total: *id005
+        vendor_says:
+          anyOf:
+          - type: string
+          - type: 'null'
+    PurchaseOrder:
+      type: object
+      properties:
+        id: *id003
+        number:
+          type: string
+        job_id: *id003
+        supplier_id: *id003
+        status:
+          type: string
+          enum:
+          - draft
+          - needs_approval
+          - approved
+          - issued
+          - acknowledged
+          - partially_received
+          - received
+          - closed
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PoLine'
+        freight: *id005
+        total: *id005
+        terms:
+          type: string
+        needs_approval_by:
+          anyOf:
+          - type: string
+          - type: 'null'
+        promised_ship_at:
+          anyOf:
+          - *id004
+          - type: 'null'
+        changes:
+          type: array
+          items:
+            type: object
+            properties:
+              id: *id003
+              description:
+                type: string
+              amount: *id005
+              status:
+                type: string
+                enum:
+                - open
+                - accepted
+                - rejected
+    ReceiptLine:
+      type: object
+      properties:
+        po_line_id: *id003
+        ordered: *id005
+        received: *id005
+        heat_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+        grade:
+          anyOf:
+          - type: string
+          - type: 'null'
+        mill:
+          anyOf:
+          - type: string
+          - type: 'null'
+        cert_status:
+          type: string
+          enum:
+          - matched
+          - unreadable
+          - missing
+    Receipt:
+      type: object
+      properties:
+        id: *id003
+        po_id: *id003
+        received_at: *id006
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptLine'
+        exceptions:
+          type: array
+          items:
+            type: object
+            properties:
+              line:
+                type: string
+              message:
+                type: string
+              status:
+                type: string
+                enum:
+                - open
+                - resolved
+        status:
+          type: string
+          enum:
+          - open
+          - exceptions
+          - released
+    InvoiceMatch:
+      type: object
+      properties:
+        invoice_id: *id003
+        number:
+          type: string
+        invoice_total: *id005
+        po_total: *id005
+        received_to_date: *id005
+        billed_not_received: *id005
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              po: *id005
+              received: *id005
+              invoiced: *id005
+              match:
+                type: string
+                enum:
+                - match
+                - not_received
+                - price_diff
+        suggestion:
+          type: object
+          properties:
+            approve: *id005
+            hold: *id005
+            reason:
+              type: string
+    Home:
+      type: object
+      properties:
+        counts:
+          type: object
+          properties:
+            unassigned: *id002
+            due_this_week: *id002
+            waiting_on_customer: *id002
+            quoted_awaiting: *id005
+        assign_list:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        estimators:
+          type: array
+          items:
+            type: object
+            properties:
+              id: *id003
+              name:
+                type: string
+              open_projects: *id002
+        needs_me:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              href:
+                type: string

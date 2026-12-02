@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New project from email</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--stair:#A996F2;--attn:#F0B04A}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6;--stair:#6A4FC3;--attn:#8F5400}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper)}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:.88em}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.sheet{display:flex;justify-content:space-between;gap:12px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;color:var(--ink)}
+.pill i{font-style:normal;font-weight:700}
+.st-ai{background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--oink)}
+.st-rev{border:1px dashed var(--oink);color:var(--oink)}
+.st-ok{background:color-mix(in srgb,var(--green) 26%,transparent)}.st-ok i{color:var(--green)}
+.st-sel{background:color-mix(in srgb,var(--sel) 20%,transparent)}
+.st-stair{background:color-mix(in srgb,var(--stair) 22%,transparent)}.st-stair i{color:var(--stair)}
+.st-attn{background:color-mix(in srgb,var(--attn) 24%,transparent)}.st-attn i{color:var(--attn)}
+.st-sample{border:1px dashed var(--ink2);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 9%,transparent) 4px 5px);color:var(--ink2)}
+.st-n{border:1px solid var(--rule);color:var(--ink2)}
+.btn{font:600 14px 'Instrument Sans',sans-serif;padding:10px 16px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.num{border-top:1px solid var(--ink);padding-top:8px}
+.num b{display:block;font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.02em;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+.num span{display:block;font-size:13px;color:var(--ink2);margin-top:4px}
+.tt{border-collapse:collapse;width:100%;font-size:14px}
+.tt th{text-align:left;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.tt td{padding:12px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tt .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt tbody tr:hover td{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 40px;min-height:64px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.pnb .nav{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;padding:20px 0 18px;border-bottom:2px solid transparent}
+.pnb .nav.on{color:var(--ink);border-bottom-color:var(--ink)}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 40px;background:var(--card);border-top:1px solid var(--rule)}
+.seg{font:500 13px 'Instrument Sans',sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);min-height:40px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.seg[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.seg .c{font-family:'Geist Mono',monospace;font-size:12px;opacity:.75}
+input,select{font:400 14px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:9px 12px;min-height:40px;box-sizing:border-box}
+.pnb .rowlink{color:var(--ink);font-weight:600;text-decoration:none}
+.pnb .rowlink:hover{text-decoration:underline}
+.pnb a.btn-p{color:#FFFFFF}
+.pnb .btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.btn-off{opacity:.45;cursor:not-allowed}
+label.f{display:block;font-size:14px;font-weight:500}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:6px}
+textarea{font:400 14px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:9px 12px;box-sizing:border-box;resize:vertical}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.steps li{flex:1 1 180px;padding:10px 14px;border:1px solid var(--rule);background:var(--card);border-radius:2px}
+.steps .k{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.steps b{display:block;font-weight:600}
+.steps li.now{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.steps li.now .k{color:var(--paper)}
+.steps li.done .k{color:var(--green)}
+.drop{border:1px dashed var(--ink2);background:var(--plan);padding:28px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.file{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.opt{display:inline-flex;gap:10px;align-items:center;font-size:14px;padding:10px 12px;border:1px solid var(--rule);background:var(--card);border-radius:2px;min-height:44px;box-sizing:border-box;cursor:pointer}
+.opt input{width:18px;height:18px;min-height:0;margin:0;padding:0}
+.ai{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--rule);background:var(--card);font-size:14px}
+.note{border-left:3px solid var(--orange);background:var(--card);padding:12px 14px;font-size:14px}
+.toast{background:color-mix(in srgb,var(--green) 24%,transparent);border-left:3px solid var(--green);padding:12px 14px;font-size:14px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.kv span:first-child{color:var(--ink2)}
+.vh{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header class="hdr">
+<div style="display: flex; align-items: center; gap: 10px; margin-right: 8px"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 L20.5 6.2 L11 11.4 L1.5 6.2 Z" fill="#FF7805"></path><path d="M1 7.6 L10.3 12.8 V23 L1 17.8 Z" fill="#FF7805"></path><path d="M21 7.6 L11.7 12.8 V23 L21 17.8 Z" fill="#FF7805"></path></svg><span style="font-weight: 700; font-size: 16px">qBotica</span><span style="width: 1px; height: 20px; background: var(--rule)"></span><span style="font-family: Archivo, sans-serif; font-stretch: 87.5%; font-weight: 700; font-size: 16px">PLAN N BID</span></div>
+<span class="pill st-n">U.S. Stair</span>
+<nav aria-label="Workspace" style="display: flex; gap: 22px; flex-wrap: wrap; margin-right: auto"><a class="nav" href="Home-ba9t.dc.html">Home</a><a class="nav on" href="Projects-d4en-6x75-v5dy.dc.html">Projects</a><a class="nav" href="BidsList.dc.html">Bids</a><a class="nav" href="JobsList.dc.html">Jobs</a></nav>
+<span class="pill st-sample">Sample data</span>
+</header>
+<main style="flex: 1 1 auto; width: 100%; max-width: 1240px; margin: 0 auto; padding: 28px 40px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div><a href="Projects-d4en-6x75-v5dy.dc.html" class="small">Projects</a><span class="ink2 small"> › New project</span></div>
+<div><h1 class="disp" style="font-size: 52px">{{headline}}</h1><p class="ink2" style="margin: 12px 0 0; font-size: 17px">{{subline}}</p></div>
+<sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}"><ol class="steps" aria-label="Steps"><sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><li class="{{s.cls}}" aria-current="{{s.cur}}"><span class="k">{{s.k}}</span><b>{{s.name}}</b></li></sc-for></ol></sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start">
+<section style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+
+<sc-if value="{{isSrc}}" hint-placeholder-val="{{ true }}">
+<div class="sheet"><span>The email</span><span>Optional</span></div>
+<label class="f">Paste the customer's email<textarea rows="5" value="{{mail}}" onChange="{{setMail}}" placeholder="Paste the email text here. AI fills in the customer, contact and project."></textarea></label>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center"><button class="btn" onClick="{{readMail}}">Fill in from the email</button><button class="btn-t" onClick="{{useSample}}">Use a sample email</button></div>
+<sc-if value="{{aiFilled}}" hint-placeholder-val="{{ false }}"><div class="ai"><span class="pill st-ai"><i>●</i>AI</span><span>Filled in 6 fields from the email. Check them before you continue.</span></div></sc-if>
+<div class="sheet" style="margin-top: 8px"><span>Customer</span><span>Who sent it</span></div>
+<label class="f">Customer<select value="{{cust}}" onChange="{{setCust}}"><option value="">Choose a customer</option><option value="Apex Structural">Apex Structural</option><option value="Westline Steel">Westline Steel</option><option value="Desert Frame Co">Desert Frame Co</option><option value="Coastal Erectors">Coastal Erectors</option><option value="new">+ New customer</option></select></label>
+<sc-if value="{{isNewCust}}" hint-placeholder-val="{{ false }}"><label class="f">Company name<input value="{{newCo}}" onChange="{{setNewCo}}" placeholder="Company"></label></sc-if>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<label class="f">Contact name<input value="{{contact}}" onChange="{{setContact}}" placeholder="Name"></label>
+<label class="f">Contact email<input type="email" value="{{cmail}}" onChange="{{setCmail}}" placeholder="name@company.com"></label>
+</div>
+<label class="f" style="max-width: 280px">Received<input value="{{received}}" onChange="{{setReceived}}"></label>
+</sc-if>
+
+<sc-if value="{{isFiles}}" hint-placeholder-val="{{ false }}">
+<div class="sheet"><span>Drawings</span><span>{{fileSum}}</span></div>
+<div class="drop">
+<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>
+<div style="font-weight: 600">Drop the PDFs from the email here, or <label for="np-files" style="color: var(--sel); text-decoration: underline; cursor: pointer">choose files</label></div>
+<input id="np-files" class="vh" type="file" multiple="" accept=".pdf" onChange="{{addFiles}}">
+<div class="ink2 small">Full sets are fine. AI finds the stair and rail sheets. <button class="btn-t" onClick="{{sampleFiles}}" style="min-height: 0; padding: 0 2px">Add sample files</button></div>
+</div>
+<sc-for list="{{files}}" as="f" hint-placeholder-count="0"><div class="file"><span class="mono">{{f.name}}</span><span style="display: flex; gap: 12px; align-items: center"><span class="ink2 small">{{f.meta}}</span><button class="btn-t" onClick="{{f.remove}}" aria-label="Remove {{f.name}}" style="min-height: 0; padding: 4px">Remove</button></span></div></sc-for>
+<div class="sheet" style="margin-top: 8px"><span>Project</span><span>For the quotation</span></div>
+<label class="f">Project name<input value="{{pname}}" onChange="{{setPname}}" placeholder="Project name"></label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<label class="f">Quotation due<input value="{{due}}" onChange="{{setDue}}" placeholder="Date"></label>
+<label class="f">Job site<input value="{{site}}" onChange="{{setSite}}" placeholder="Street, city"></label>
+</div>
+<fieldset style="border: 0; margin: 0; padding: 0"><legend style="font-size: 14px; font-weight: 500; margin-bottom: 8px">What should we price?</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><label class="opt"><input type="checkbox" checked=""> Stairs</label><label class="opt"><input type="checkbox" checked=""> Guard &amp; handrails</label><label class="opt"><input type="checkbox"> Ladders</label><label class="opt"><input type="checkbox"> Other misc. metals</label></div></fieldset>
+<fieldset style="border: 0; margin: 0; padding: 0"><legend style="font-size: 14px; font-weight: 500; margin-bottom: 8px">Is this a government or restricted project?</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{rOpts}}" as="o" hint-placeholder-count="3"><label class="opt"><input type="radio" name="np-r" checked="{{o.on}}" onChange="{{o.pick}}"> {{o.label}}</label></sc-for></div></fieldset>
+<sc-if value="{{restricted}}" hint-placeholder-val="{{ false }}"><div class="note">AI won't read these files. Only U.S. Stair staff open them, and the estimator reviews by hand.</div></sc-if>
+</sc-if>
+
+<sc-if value="{{isAssign}}" hint-placeholder-val="{{ false }}">
+<div class="sheet"><span>Estimator</span><span>Who prices it</span></div>
+<label class="f">Assign to<select value="{{est}}" onChange="{{setEst}}"><option value="">Leave unassigned for now</option><option value="Chris K.">Chris K. (you) · 7 projects</option><option value="Jordan R.">Jordan R. · 4 projects</option><option value="Casey">Casey · 3 projects</option></select></label>
+<sc-if value="{{showSug}}" hint-placeholder-val="{{ true }}"><div class="ai"><span class="pill st-ai"><i>●</i>AI</span><span>Suggests Casey: lightest load, and priced Westline's last two jobs.</span><button class="btn-t" onClick="{{useSug}}" style="min-height: 0; padding: 4px">Assign Casey</button></div></sc-if>
+<div class="sheet" style="margin-top: 8px"><span>Let the customer know</span><span>From your email</span></div>
+<label class="opt" style="align-self: flex-start"><input type="checkbox" checked="{{ack}}" onChange="{{toggleAck}}"> Email {{contactFirst}} that we got the plans, with the quotation date</label>
+<label class="opt" style="align-self: flex-start"><input type="checkbox" checked="{{invite}}" onChange="{{toggleInvite}}"> Invite {{contactFirst}} to the customer portal to track this quotation</label>
+</sc-if>
+
+<sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+<div class="toast">{{doneLine}}</div>
+<div class="kv"><span>Project</span><span>{{pnameOr}} · B-2621</span></div>
+<div class="kv"><span>Customer</span><span>{{custName}} · {{contact}}</span></div>
+<div class="kv"><span>Drawings</span><span>{{fileSum}}</span></div>
+<div class="kv"><span>Estimator</span><span>{{estOr}}</span></div>
+<div class="kv"><span>Customer told</span><span>{{toldLine}}</span></div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px">
+<sc-if value="{{goReview}}" hint-placeholder-val="{{ false }}"><a class="btn btn-p" href="V2Review-7vym-t32y.dc.html">Open the takeoff</a></sc-if>
+<sc-if value="{{goList}}" hint-placeholder-val="{{ true }}"><a class="btn btn-p" href="Projects-d4en-6x75-v5dy.dc.html">Back to projects</a></sc-if>
+<button class="btn" onClick="{{again}}">Add another project</button>
+</div>
+</sc-if>
+</section>
+
+<aside style="flex: 1 1 280px; min-width: 0">
+<div class="sheet"><span>When you create it</span></div>
+<ol style="margin: 12px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<li>It joins All projects as B-2621, marked "via email".</li>
+<li>AI reads the drawings and lists the stairs and rails, unless it's restricted.</li>
+<li>The estimator gets it in My projects and starts on the Takeoff tab.</li>
+<li>The customer can follow it in the portal if you invite them.</li>
+</ol>
+<p class="ink2 small" style="margin: 16px 0 0">Later: forward the email to [bids inbox] and this fills in by itself.</p>
+</aside>
+</div>
+</main>
+<div class="bar"><sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}"><button class="btn-t" onClick="{{back}}">Back</button></sc-if><span class="ink2 small" style="margin-right: auto">{{barText}}</span>
+<sc-if value="{{canNext}}" hint-placeholder-val="{{ false }}"><button class="btn btn-p" onClick="{{next}}">{{nextLbl}}</button></sc-if>
+<sc-if value="{{cantNext}}" hint-placeholder-val="{{ true }}"><button class="btn btn-p btn-off" aria-disabled="true">{{nextLbl}}</button></sc-if></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const themeCls = (this.props.theme ?? 'dark') === 'light' ? 'light' : '';
+const step = s.step || 'src';
+const v = (k, d) => (s[k] != null ? s[k] : d);
+const set = (k) => (e) => this.setState({ [k]: e.target.value });
+const mail = v('mail', ''), cust = v('cust', ''), newCo = v('newCo', ''), contact = v('contact', ''), cmail = v('cmail', ''), received = v('received', 'Nov 17');
+const files = v('files', []), pname = v('pname', ''), due = v('due', ''), site = v('site', ''), rr = v('rr', 'No');
+const est = v('est', ''), ack = v('ack', true), invite = v('invite', false);
+const custName = cust === 'new' ? (newCo || 'New customer') : cust;
+const SAMPLE = 'From: Miguel Ortiz <mortiz@westlinesteel.com>\nSubject: Tempe Parking 2 - stairs bid\n\nHi team, attached are the IFC set and Div 05 specs for Tempe Parking Structure 2 (1400 W University Dr, Tempe). 4 egress stairs plus rails. Need your number by Nov 21. Thanks, Miguel';
+const fill = () => this.setState({ cust: 'Westline Steel', contact: 'Miguel Ortiz', cmail: 'mortiz@westlinesteel.com', received: 'Nov 17', pname: 'Tempe Parking Structure 2', due: 'Nov 21', site: '1400 W University Dr, Tempe', ai: true });
+const pages = files.reduce((n, f) => n + (f.pages || 0), 0);
+const fileSum = files.length ? files.length + ' file' + (files.length === 1 ? '' : 's') + (pages ? ' · ' + pages + ' pages' : '') : 'No files yet';
+const restricted = rr !== 'No';
+const okSrc = !!custName && cust !== '' && (cust !== 'new' || !!newCo.trim()) && /@/.test(cmail);
+const okFiles = files.length > 0 && !!pname.trim();
+const order = ['src', 'files', 'assign', 'done'];
+const i = order.indexOf(step);
+const canNext = step === 'src' ? okSrc : step === 'files' ? okFiles : step === 'assign';
+const first = (contact.trim().split(/\s+/)[0]) || 'the customer';
+const names = [['src', 'Customer & email'], ['files', 'Drawings & details'], ['assign', 'Assign & send']];
+const heads = { src: ['Add a project from an email.', 'Drawings came by email? Add them here and the project runs like a portal request.'], files: ['Upload the drawings.', 'Everything from ' + (custName || 'the customer') + "'s email. Full sets are fine."], assign: ['Who prices it?', 'Pick an estimator. You can change it later on Projects.'], done: [(pname || 'The project') + ' is in.', restricted ? 'Restricted: nobody but U.S. Stair staff opens the files.' : 'AI is reading the drawings now.'] };
+return { themeCls,
+headline: heads[step][0], subline: heads[step][1],
+notDone: step !== 'done', isSrc: step === 'src', isFiles: step === 'files', isAssign: step === 'assign', isDone: step === 'done',
+steps: names.map(([k, n], j) => ({ k: 'Step ' + (j + 1), name: n, cls: k === step ? 'now' : (j < i ? 'done' : ''), cur: k === step ? 'step' : 'false' })),
+mail, setMail: set('mail'), readMail: () => { if (mail.trim()) fill(); }, useSample: () => { this.setState({ mail: SAMPLE }); fill(); }, aiFilled: !!s.ai,
+cust, setCust: set('cust'), isNewCust: cust === 'new', newCo, setNewCo: set('newCo'), contact, setContact: set('contact'), cmail, setCmail: set('cmail'), received, setReceived: set('received'),
+files: files.map((f, j) => ({ name: f.name, meta: f.meta, remove: () => this.setState({ files: files.filter((_, k) => k !== j) }) })),
+fileSum,
+addFiles: (e) => { const add = Array.from((e.target && e.target.files) || []).map((f) => ({ name: f.name, meta: Math.max(1, Math.round(f.size / 1048576)) + ' MB' })); if (add.length) this.setState({ files: files.concat(add) }); },
+sampleFiles: () => this.setState({ files: files.concat([{ name: 'Tempe_Parking2_IFC_Set.pdf', meta: '188 pages', pages: 188 }, { name: 'Tempe_Parking2_Specs_Div05.pdf', meta: '42 pages', pages: 42 }]) }),
+pname, setPname: set('pname'), due, setDue: set('due'), site, setSite: set('site'),
+rOpts: ['Yes', 'No', 'Not sure'].map((o) => ({ label: o, on: rr === o, pick: () => this.setState({ rr: o }) })), restricted,
+est, setEst: set('est'), showSug: !est, useSug: () => this.setState({ est: 'Casey' }),
+ack, toggleAck: () => this.setState({ ack: !ack }), invite, toggleInvite: () => this.setState({ invite: !invite }), contactFirst: first,
+custName: custName || '—', contact: contact || '—', pnameOr: pname || 'New project', estOr: est ? (est === 'Chris K.' ? 'You' : est) : 'Unassigned',
+toldLine: [ack && 'Receipt emailed', invite && 'invited to the portal'].filter(Boolean).join(' · ') || 'Not yet',
+doneLine: restricted ? 'Created B-2621, marked restricted. ' + (est ? (est === 'Chris K.' ? 'You review' : est + ' reviews') + ' the drawings by hand.' : 'Assign an estimator to review by hand.') : 'Created B-2621. AI is reading ' + (pages ? pages + ' pages' : 'the drawings') + '. ' + (est ? (est === 'Chris K.' ? "It's in your" : 'It’s in ' + est + '’s') + ' projects.' : 'It shows as unassigned on Projects.'),
+goReview: step === 'done' && est === 'Chris K.' && !restricted, goList: !(est === 'Chris K.' && !restricted),
+again: () => this.setState({ step: 'src', mail: '', cust: '', newCo: '', contact: '', cmail: '', received: 'Nov 17', files: [], pname: '', due: '', site: '', rr: 'No', est: '', ack: true, invite: false, ai: false }),
+showBack: i > 0 && step !== 'done', back: () => this.setState({ step: order[i - 1] }),
+canNext: step !== 'done' && canNext, cantNext: step !== 'done' && !canNext,
+nextLbl: step === 'assign' ? 'Create project' : 'Continue',
+next: () => this.setState({ step: order[i + 1] }),
+barText: step === 'src' ? (okSrc ? 'Customer set. Next, the drawings.' : 'Choose the customer and add their email.') : step === 'files' ? (okFiles ? fileSum + ' · ' + pname : 'Add at least one PDF and a project name.') : step === 'assign' ? custName + ' · ' + (pname || 'New project') + ' · ' + fileSum : ''
+};
+}
+}
+</script>
+</body>
+</html>

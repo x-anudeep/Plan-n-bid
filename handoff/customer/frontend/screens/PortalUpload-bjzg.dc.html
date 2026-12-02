@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Customer — Step 2, Review Components</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--stair:#A996F2;--attn:#F0B04A}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6;--stair:#6A4FC3;--attn:#8F5400}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper);background-image:linear-gradient(color-mix(in srgb,var(--ink) 5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 5%,transparent) 1px,transparent 1px);background-size:120px 120px}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:.88em}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.sheet{display:flex;justify-content:space-between;gap:12px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;color:var(--ink)}
+.pill i{font-style:normal;font-weight:700}
+.st-ai{background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--oink)}
+.st-rev{border:1px dashed var(--oink);color:var(--oink)}
+.st-ok{background:color-mix(in srgb,var(--green) 26%,transparent)}.st-ok i{color:var(--green)}
+.st-stair{background:color-mix(in srgb,var(--stair) 22%,transparent)}.st-stair i{color:var(--stair)}
+.st-sample{border:1px dashed var(--ink2);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 9%,transparent) 4px 5px);color:var(--ink2)}
+.st-n{border:1px solid var(--rule);color:var(--ink2)}
+.btn{font:600 14px 'Instrument Sans',sans-serif;padding:10px 16px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.num{border-top:1px solid var(--ink);padding-top:8px}
+.num b{display:block;font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.02em;font-size:32px;line-height:1}
+.num span{display:block;font-size:13px;color:var(--ink2);margin-top:4px}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 40px;min-height:64px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.pnb .nav{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;padding:20px 0 18px;border-bottom:2px solid transparent}
+.pnb .nav.on{color:var(--ink);border-bottom-color:var(--ink)}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 40px;background:var(--card);border-top:1px solid var(--rule)}
+.step{flex:1 1 180px;padding:12px 14px;border:1px solid var(--rule);background:var(--card);border-radius:2px}
+.step .k{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--oink)}
+.step b{display:block;font-weight:600;margin-top:2px}
+.step.now{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.step.now .k{color:var(--paper)}
+.step.done .k{color:var(--green)}
+.grp{display:flex;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header class="hdr">
+<div style="display: flex; align-items: center; gap: 10px; margin-right: 8px"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 L20.5 6.2 L11 11.4 L1.5 6.2 Z" fill="#FF7805"></path><path d="M1 7.6 L10.3 12.8 V23 L1 17.8 Z" fill="#FF7805"></path><path d="M21 7.6 L11.7 12.8 V23 L21 17.8 Z" fill="#FF7805"></path></svg><span style="font-weight: 700; font-size: 16px">qBotica</span><span style="width: 1px; height: 20px; background: var(--rule)"></span><span style="font-family: Archivo, sans-serif; font-stretch: 87.5%; font-weight: 700; font-size: 16px">PLAN N BID</span></div>
+<span class="small ink2">Quotations from <b style="color: var(--ink)">U.S. Stair</b></span>
+<nav aria-label="Portal" style="display: flex; gap: 22px; flex-wrap: wrap; margin-right: auto"><a class="nav on" href="PortalRequest.dc.html">New request</a><a class="nav" href="CustQuotes.dc.html">My quotations</a></nav>
+<span class="pill st-sample">Sample data</span><span class="small ink2">Apex Structural · Dana R.</span>
+</header>
+<main style="flex: 1 1 auto; width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 40px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<ol aria-label="Steps" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><li class="step {{s.cls}}" aria-current="{{s.cur}}"><span class="k">{{s.k}}</span><b>{{s.name}}</b></li></sc-for>
+</ol>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Request sent" style="max-width: 720px; display: flex; flex-direction: column; gap: 18px">
+<span class="pill st-ok" style="align-self: flex-start"><i>✓</i>Request sent</span>
+<h1 class="disp" style="font-size: 56px">Your request has been sent.</h1>
+<p style="margin: 0; font-size: 17px">We'll notify you by email as soon as an estimator is assigned, usually within one business day. You'll get another email when your quotation is ready.</p>
+<div style="border-top: 1px solid var(--rule)">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px"><span class="ink2">Project</span><span>Ridgeline Medical Office · B-2611</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px"><span class="ink2">Drawings</span><span>2 files · 243 pages</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px"><span class="ink2">Notifications go to</span><span>dana@apexstructural.com [sample]</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px"><span class="ink2">Still open</span><span>Stair 3 section sheet</span></div>
+</div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap"><a class="btn btn-p" href="CustQuotes.dc.html" style="text-decoration: none; display: inline-flex; align-items: center; box-sizing: border-box; color: #FFFFFF">Go to My quotations</a><a class="btn" href="PortalRequest-6ua8.dc.html" style="text-decoration: none; display: inline-flex; align-items: center; box-sizing: border-box; color: var(--ink)">Send another request</a></div>
+</section>
+</sc-if>
+<sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}">
+<div><div class="mono ink2">Ridgeline Medical Office · 2 files · 243 pages</div><h1 class="disp" style="font-size: 56px; margin-top: 10px">3 stairs found. Stair 3 needs a sheet.</h1><p class="ink2" style="margin: 12px 0 0; font-size: 17px">Check we found everything you want priced. An estimator verifies every number later.</p></div>
+
+<section aria-label="Summary" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+<div class="num"><b>3</b><span>Stairs on the plans</span></div>
+<div class="num"><b>2</b><span>Rail systems</span></div>
+<div class="num"><b>11</b><span>Stair &amp; rail sheets</span></div>
+<div class="num"><b>1</b><span>Missing sheet</span></div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 36px; align-items: flex-start">
+<section aria-label="Components" style="flex: 2 1 520px; min-width: 0">
+<div class="sheet"><span>Components we found</span><span>Read from your plans</span></div>
+<sc-for list="{{parts}}" as="p" hint-placeholder-count="5">
+<div class="grp">
+<span style="color: var(--stair); font-size: 14px" aria-hidden="true">◆</span>
+<div style="flex: 1 1 260px; min-width: 0"><div style="font-weight: 600">{{p.name}}</div><div class="ink2 small">Found in: <span class="mono">{{p.src}}</span></div></div>
+<span class="pill {{p.cls}}"><i>{{p.icon}}</i>{{p.status}}</span>
+</div>
+</sc-for>
+<button class="btn-t" style="margin-top: 6px">Something's missing? Tell us</button>
+</section>
+
+<aside style="flex: 1 1 300px; min-width: 0">
+<div class="sheet"><span>Stair 3 needs a section sheet</span><span>1</span></div>
+<p style="margin: 12px 0 0">It's on plan <span class="mono">A-101</span>, but there's no section showing it. Without one we price Stair 3 as an allowance.</p>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px">
+<button class="btn" style="width: 100%">Upload the Stair 3 sheet</button>
+<button class="btn" style="width: 100%">It's coming in an addendum</button>
+<button class="btn" style="width: 100%">Price it as an allowance</button>
+</div>
+<p class="ink2 small" style="margin: 12px 0 0">You can still send now. The question stays open on your quotation.</p>
+</aside>
+</div>
+</sc-if>
+</main>
+<sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}"><div class="bar"><a href="PortalRequest-6ua8.dc.html" class="small" style="min-height: 44px; display: inline-flex; align-items: center">Back</a><span class="ink2 small" style="margin-right: auto">You won't be charged. This asks for a quotation only.</span><button class="btn btn-p" onClick="{{send}}">Send for quotation</button></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const ai = { status: 'AI read', cls: 'st-ai', icon: '●' };
+const sent = !!(this.state && this.state.sent);
+return {
+themeCls: (this.props.theme ?? 'dark') === 'light' ? 'light' : '',
+steps: [
+{ k: 'Step 1 ✓', name: 'Upload Plan', cls: 'done', cur: 'false' },
+{ k: sent ? 'Step 2 ✓' : 'Step 2', name: 'Review & send', cls: sent ? 'done' : 'now', cur: sent ? 'false' : 'step' }
+],
+sent, notSent: !sent, send: () => this.setState({ sent: true }),
+parts: [
+{ name: 'Stair 1 · egress, 4 flights', src: 'Section 2 on A-501', ...ai },
+{ name: 'Stair 2 · egress, 4 flights', src: 'Section 1 on A-502', ...ai },
+{ name: 'Stair 3 · service, 2 flights', src: 'Plan A-101 only', status: 'Needs review', cls: 'st-rev', icon: '!' },
+{ name: 'Guard & handrails, Stairs 1–3', src: 'Details 3, 5 on A-520', ...ai },
+{ name: 'Mezzanine guard', src: 'Spec 05 52 00', status: 'Ours or by others?', cls: 'st-rev', icon: '!' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

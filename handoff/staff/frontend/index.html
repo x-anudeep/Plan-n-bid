@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLAN N BID · U.S. Stair end-to-end flow</title>
+<style id="shell-css">
+body{margin:0;background:#1A1A18}
+.shell{position:relative;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:6px 16px;min-height:44px;box-sizing:border-box;background:#0F0F0E;color:#E8E6DA;font:500 13px/1.3 'Instrument Sans',system-ui,sans-serif;border-bottom:1px solid #3E3E3A}
+.shell b{font-weight:700}
+.shell .sp{margin-right:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.shell .tag{font-family:'Geist Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#B5B3A8}
+.shell button,.shell select{font:500 13px 'Instrument Sans',system-ui,sans-serif;color:#E8E6DA;background:#232320;border:1px solid #3E3E3A;border-radius:2px;padding:6px 10px;min-height:34px;cursor:pointer}
+.shell button:disabled{opacity:.4;cursor:default}
+.shell select,.shell button{width:auto!important;margin:0!important;min-height:34px!important;box-sizing:border-box;flex:none}
+.shell label{font-size:inherit}
+.shell :focus-visible{outline:2px solid #FF8A2A;outline-offset:2px}
+.shell .pos{font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;color:#B5B3A8}
+#screen{min-height:calc(100vh - 44px)}
+#screen .pnb{min-height:calc(100vh - 44px)}
+.loading{padding:40px;color:#B5B3A8;font:14px system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div class="shell" role="navigation" aria-label="Prototype">
+  <span class="sp"><b>PLAN N BID</b><span class="tag">U.S. Stair · clickable prototype · sample data</span></span>
+  <button id="prev" type="button">‹ Prev</button>
+  <label class="tag" for="jump" style="position:absolute;left:-9999px">Screen</label>
+  <select id="jump"></select>
+  <span class="pos" id="pos"></span>
+  <button id="next" type="button">Next ›</button>
+  <button id="theme" type="button" aria-pressed="false">Light</button>
+</div>
+<div id="screen"><div class="loading">Loading…</div></div>
+
+<script>
+(function () {
+  // ---------- the flow (Page 5 order) ----------
+  var GROUPS = [
+    ['Sign in & team', [
+      ['staff-sign-in', 'StaffSignIn', 'Staff sign in'],
+      ['team', 'Team', 'Team · invite & roles']
+    ]],
+    ['Before award', [
+      ['website', 'Website-xz8v', 'Website'],
+      ['sign-up', 'SignUpSimple-exag-gz2l', 'Sign up'],
+      ['home', 'Home-ba9t', 'Home · Chris'],
+      ['projects', 'Projects-d4en-6x75-v5dy', 'All projects'],
+      ['new-project', 'NewProject', 'New project (from email)'],
+      ['my-projects', 'MyProjects-862u', 'My projects'],
+      ['takeoff', 'V2Review-7vym-t32y', 'Takeoff'],
+      ['estimate', 'V3Estimate', 'Estimate'],
+      ['quotation', 'V3Proposal', 'Quotation'],
+      ['bids-list', 'BidsList', 'Bids'],
+      ['new-bid', 'BidNew', 'Bids · new bid'],
+      ['bids', 'PARfq', 'Bids · request quotes'],
+      ['bids-compare', 'PACompare', 'Bids · compare quotes'],
+      ['customer-accepts', 'CustAccept', 'Customer accepts']
+    ]],
+    ['After award', [
+      ['jobs', 'JobsList', 'Jobs'],
+      ['job-opened', 'PAJob', '01 Job opened'],
+      ['detailing', 'PADetailing', '02 Detailing'],
+      ['purchase-order', 'PAPurchaseOrder', '03 Purchase order'],
+      ['receiving', 'PAReceiving', '04 Receiving'],
+      ['invoice-match', 'PAInvoice', '05 Invoice match']
+    ]]
+  ];
+  var FLOW = [], BYFILE = {}, BYKEY = {};
+  GROUPS.forEach(function (g) { g[1].forEach(function (s) { var o = { key: s[0], file: s[1], label: s[2], group: g[0] }; FLOW.push(o); BYFILE[s[1]] = o; BYKEY[s[0]] = o; }); });
+  // Links on the canvas that point at screens outside Page 5 go to the nearest screen in this flow.
+  var ALIAS = {
+    'SignUpSimple-exag': 'SignUpSimple-exag-gz2l', 'SignUpSimple': 'SignUpSimple-exag-gz2l', 'SignIn': 'SignUpSimple-exag-gz2l', 'SignUp': 'SignUpSimple-exag-gz2l',
+    'Website': 'Website-xz8v', 'Home': 'Home-ba9t', 'V3Home': 'Home-ba9t',
+    'Projects-d4en-6x75': 'Projects-d4en-6x75-v5dy', 'Projects': 'Projects-d4en-6x75-v5dy', 'MyProjects': 'MyProjects-862u',
+    'V2Review-7vym': 'V2Review-7vym-t32y', 'V2Review': 'V2Review-7vym-t32y',
+    'V2Quote-c8t1': 'V3Estimate', 'V2Compare-t2up': 'V3Estimate', 'V2Estimate-cd5k': 'V3Estimate',
+    'V2Quotation-8a39': 'V3Proposal', 'V2Fulfill-rn6v': 'JobsList', 'V3Awarded': 'JobsList', 'V3Purchasing': 'PARfq'
+  };
+  var BLOBS = { '/_blob/6204e5f9157baf08d3153f042644141c': 'img/house-light.png', '/_blob/6b730ad366d9b470a6ac0a584b2c8060': 'img/house-dark.png' };
+
+  function targetOf(href) {
+    var m = /^(?:\.\/)?([A-Za-z0-9_.-]+)\.dc\.html$/.exec(href || '');
+    if (!m) return null;
+    var f = m[1];
+    if (!BYFILE[f] && ALIAS[f]) f = ALIAS[f];
+    return BYFILE[f] || null;
+  }
+
+  // ---------- DCLogic ----------
+  var current = null;
+  function DCLogic() { this.props = {}; this.state = {}; }
+  DCLogic.prototype.setState = function (patch, cb) {
+    var p = typeof patch === 'function' ? patch(this.state, this.props) : patch;
+    this.state = Object.assign({}, this.state, p || {});
+    if (this.__mount) this.__mount.schedule();
+    if (cb) setTimeout(cb, 0);
+  };
+  DCLogic.prototype.forceUpdate = function () { if (this.__mount) this.__mount.schedule(); };
+
+  // ---------- template helpers ----------
+  var WHOLE = /^\s*\{\{\s*([^}]+?)\s*\}\}\s*$/;
+  var ANY = /\{\{\s*([^}]+?)\s*\}\}/g;
+  function lookup(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true; if (path === 'false') return false;
+    if (path === 'null') return null; if (path === 'undefined') return undefined;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    var q = /^(['"])(.*)\1$/.exec(path); if (q) return q[2];
+    var parts = path.split('.'), v = scope;
+    for (var i = 0; i < parts.length; i++) { if (v == null) return undefined; v = v[parts[i]]; }
+    return v;
+  }
+  function interp(str, scope) { return str.replace(ANY, function (_, p) { var v = lookup(p, scope); return v == null ? '' : String(v); }); }
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var PROPS = { value: 1, checked: 1, selected: 1, disabled: 1 };
+
+  function renderNodes(nodes, scope, out, ctx) {
+    for (var i = 0; i < nodes.length; i++) renderNode(nodes[i], scope, out, ctx);
+  }
+  function renderNode(n, scope, out, ctx) {
+    if (n.nodeType === 3) { out.push(document.createTextNode(interp(n.nodeValue, scope))); return; }
+    if (n.nodeType !== 1) return;
+    var tag = n.localName;
+    if (tag === 'helmet' || tag === 'script') return;
+    if (tag === 'template' && n.hasAttribute('data-sc-for')) {
+      var lm = WHOLE.exec(n.getAttribute('list') || ''); var list = lm ? lookup(lm[1], scope) : null;
+      var as = n.getAttribute('as') || 'item';
+      (Array.isArray(list) ? list : []).forEach(function (item, idx) {
+        var s = Object.create(scope); s[as] = item; s.$index = idx;
+        renderNodes(n.content.childNodes, s, out, ctx);
+      });
+      return;
+    }
+    if (tag === 'template' && n.hasAttribute('data-sc-if')) {
+      var vm = WHOLE.exec(n.getAttribute('value') || ''); var val = vm ? lookup(vm[1], scope) : n.getAttribute('value');
+      if (val) renderNodes(n.content.childNodes, scope, out, ctx);
+      return;
+    }
+    var el = n.namespaceURI === SVGNS ? document.createElementNS(SVGNS, tag) : document.createElement(tag);
+    var late = [];
+    for (var a = 0; a < n.attributes.length; a++) {
+      var at = n.attributes[a], name = at.name, raw = at.value;
+      if (name.indexOf('hint-') === 0) continue;
+      var w = WHOLE.exec(raw);
+      if (name.length > 2 && name.indexOf('on') === 0) {
+        var fn = w ? lookup(w[1], scope) : null;
+        if (typeof fn === 'function') {
+          var ev = name.slice(2).toLowerCase();
+          if (ev === 'change' && (tag === 'textarea' || (tag === 'input' && !/^(checkbox|radio|file)$/i.test(n.getAttribute('type') || '')))) ev = 'input';
+          (function (f) { el.addEventListener(ev, function (e) { f(e); }); })(fn);
+        }
+        continue;
+      }
+      var v = w ? lookup(w[1], scope) : (raw.indexOf('{{') >= 0 ? interp(raw, scope) : raw);
+      if (PROPS[name] && n.namespaceURI !== SVGNS) { late.push([name, v]); continue; }
+      if (v === false || v == null) continue;
+      if (v === true) v = '';
+      if ((name === 'src') && BLOBS[v]) v = BLOBS[v];
+      if (name === 'href' && tag === 'a') {
+        var t = targetOf(String(v));
+        if (t) { el.setAttribute('href', '#' + t.key); continue; }
+        if (/^#[A-Za-z]/.test(v)) { el.setAttribute('href', v); el.setAttribute('data-inpage', v.slice(1)); continue; }
+        if (/\.dc\.html$/.test(v)) { el.setAttribute('href', '#'); el.setAttribute('data-missing', v); continue; }
+      }
+      try { el.setAttribute(name, String(v)); } catch (e) {}
+    }
+    var kids = [];
+    renderNodes(n.childNodes, scope, kids, ctx);
+    kids.forEach(function (k) { el.appendChild(k); });
+    late.forEach(function (p) {
+      var nm = p[0], v = p[1];
+      if (nm === 'value') { el.value = v == null ? '' : v; if (tag !== 'select') el.setAttribute('value', v == null ? '' : v); }
+      else if (nm === 'checked' || nm === 'selected' || nm === 'disabled') {
+        var on = v === '' || v === true || v === 'true' || (v && v !== 'false');
+        el[nm] = !!on; if (on) el.setAttribute(nm, '');
+      }
+    });
+    out.push(el);
+  }
+
+  // ---------- loading a screen file ----------
+  var cache = {};
+  function load(file) {
+    if (cache[file]) return Promise.resolve(cache[file]);
+    return fetch('screens/' + file + '.dc.html').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (txt) {
+      var src = txt.replace(/<sc-for\b/g, '<template data-sc-for').replace(/<\/sc-for>/g, '</template>')
+                   .replace(/<sc-if\b/g, '<template data-sc-if').replace(/<\/sc-if>/g, '</template>');
+      var doc = new DOMParser().parseFromString(src, 'text/html');
+      var x = doc.querySelector('x-dc');
+      var css = [], links = [];
+      var helm = x && x.querySelector('helmet');
+      if (helm) {
+        helm.querySelectorAll('style').forEach(function (s) { css.push(s.textContent); });
+        helm.querySelectorAll('link[href]').forEach(function (l) { links.push(l.getAttribute('href')); });
+      }
+      var sc = doc.querySelector('script[data-dc-script]');
+      var props = {};
+      try { var dp = JSON.parse(sc.getAttribute('data-props') || '{}'); Object.keys(dp).forEach(function (k) { if (k[0] !== '$' && dp[k] && 'default' in dp[k]) props[k] = dp[k].default; }); } catch (e) {}
+      var Comp = new Function('DCLogic', sc.textContent + '\n;return Component;')(DCLogic);
+      var c = { tpl: x, css: css.join('\n'), links: links, Comp: Comp, props: props, title: (doc.querySelector('title') || {}).textContent || file };
+      cache[file] = c; return c;
+    });
+  }
+
+  // ---------- mounting ----------
+  var root = document.getElementById('screen');
+  var styleEl = document.createElement('style'); document.head.appendChild(styleEl);
+  var fontLinks = {};
+  var theme = 'dark';
+  try { theme = localStorage.getItem('pnb-theme') === 'light' ? 'light' : 'dark'; } catch (e) {}
+  var instances = {}; // keep each screen's state while you move around the flow
+
+  function pathOf(el) { var p = []; while (el && el !== root) { var par = el.parentNode; p.unshift(Array.prototype.indexOf.call(par.childNodes, el)); el = par; } return p; }
+  function byPath(p) { var el = root; for (var i = 0; i < p.length && el; i++) el = el.childNodes[p[i]]; return el; }
+
+  function Mount(def, inst) {
+    var self = this, pending = false;
+    this.paint = function () {
+      var ae = document.activeElement, fp = null, sel = null;
+      if (ae && root.contains(ae) && ae !== root) { fp = pathOf(ae); try { sel = [ae.selectionStart, ae.selectionEnd]; } catch (e) {} }
+      inst.props = Object.assign({}, def.props, { theme: theme });
+      var vals;
+      try { vals = inst.renderVals() || {}; } catch (e) { console.error(e); vals = {}; }
+      var out = [];
+      renderNodes(def.tpl.childNodes, vals, out, {});
+      var keep = {}; root.querySelectorAll('[data-keep]').forEach(function (k) { keep[k.getAttribute('data-keep')] = [k.scrollLeft, k.scrollTop]; });
+      root.replaceChildren.apply(root, out);
+      root.querySelectorAll('[data-keep]').forEach(function (k) { var v = keep[k.getAttribute('data-keep')]; if (v) { k.scrollLeft = v[0]; k.scrollTop = v[1]; } });
+      if (fp) { var el = byPath(fp); if (el && el.focus) { el.focus({ preventScroll: true }); if (sel && sel[0] != null) { try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } } }
+    };
+    this.schedule = function () { if (pending) return; pending = true; Promise.resolve().then(function () { pending = false; if (current === self) self.paint(); }); };
+  }
+
+  var seq = 0;
+  function show(key, keepScroll) {
+    var s = BYKEY[key] || FLOW[0];
+    var my = ++seq;
+    load(s.file).then(function (def) {
+      if (my !== seq) return;
+      def.links.forEach(function (h) { if (!fontLinks[h] && /^https:\/\/fonts\.googleapis\.com\//.test(h)) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; document.head.appendChild(l); fontLinks[h] = 1; } });
+      styleEl.textContent = def.css;
+      var inst = instances[s.file];
+      if (!inst) { inst = new def.Comp(); inst.state = inst.state || {}; instances[s.file] = inst; }
+      var m = new Mount(def, inst); inst.__mount = m; current = m;
+      m.paint();
+      if (!keepScroll) window.scrollTo(0, 0);
+      if (inst.componentDidMount && !inst.__did) { inst.__did = 1; try { inst.componentDidMount(); } catch (e) {} }
+      document.title = s.label + ' · PLAN N BID';
+      syncShell(s);
+    }).catch(function (e) { root.innerHTML = '<div class="loading">This screen could not load (' + String(e.message || e) + ').</div>'; });
+  }
+
+  // ---------- shell ----------
+  var jump = document.getElementById('jump'), prev = document.getElementById('prev'), next = document.getElementById('next'), pos = document.getElementById('pos'), tbtn = document.getElementById('theme');
+  GROUPS.forEach(function (g) {
+    var og = document.createElement('optgroup'); og.label = g[0];
+    g[1].forEach(function (s) { var o = document.createElement('option'); o.value = s[0]; o.textContent = s[2]; og.appendChild(o); });
+    jump.appendChild(og);
+  });
+  function idx(key) { for (var i = 0; i < FLOW.length; i++) if (FLOW[i].key === key) return i; return 0; }
+  function syncShell(s) {
+    var i = idx(s.key);
+    jump.value = s.key; pos.textContent = (i + 1) + ' / ' + FLOW.length;
+    prev.disabled = i === 0; next.disabled = i === FLOW.length - 1;
+    tbtn.textContent = theme === 'dark' ? 'Light' : 'Dark'; tbtn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+    document.body.style.background = theme === 'dark' ? '#1A1A18' : '#EAE8DC';
+  }
+  function go(key) { if (location.hash.slice(1) === key) show(key); else location.hash = key; }
+  jump.addEventListener('change', function () { go(jump.value); });
+  prev.addEventListener('click', function () { go(FLOW[Math.max(0, idx(currentKey()) - 1)].key); });
+  next.addEventListener('click', function () { go(FLOW[Math.min(FLOW.length - 1, idx(currentKey()) + 1)].key); });
+  tbtn.addEventListener('click', function () {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('pnb-theme', theme); } catch (e) {}
+    if (current) current.paint();
+    syncShell(BYKEY[currentKey()] || FLOW[0]);
+  });
+  function currentKey() { var h = location.hash.slice(1); return BYKEY[h] ? h : FLOW[0].key; }
+
+  // In-page anchors (#about on the website) scroll instead of routing; dead links say so.
+  root.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a');
+    if (!a || !root.contains(a)) return;
+    var ip = a.getAttribute('data-inpage');
+    if (ip) { e.preventDefault(); var t = document.getElementById(ip); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (a.hasAttribute('data-missing')) { e.preventDefault(); }
+  });
+  window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (BYKEY[h]) show(h); });
+  show(currentKey());
+})();
+</script>
+</body>
+</html>

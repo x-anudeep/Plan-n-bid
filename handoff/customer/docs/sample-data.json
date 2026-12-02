@@ -1,0 +1,113 @@
+{
+  "_note": "Sample data shown in the prototype, shaped like the API responses in openapi.yaml. All values are made up; [brackets] are unconfirmed.",
+  "me": {
+    "user": { "id": "u-dana", "email": "dana@apexstructural.com", "name": "Dana R.", "persona": "general_contractor" },
+    "company": { "id": "c-apex", "name": "Apex Structural", "email_domain": "apexstructural.com" }
+  },
+  "requests": {
+    "items": [
+      {
+        "id": "r-2611", "number": "B-2611", "project_name": "Ridgeline Medical Office", "scope_label": "3 stairs + rails",
+        "sent_at": "2026-11-10T09:41:00-07:00", "files_label": "2 files · 243 pages",
+        "status": "quotation_ready", "status_label": "Quotation ready", "sub_label": "v1 sent Nov 13 · decide by Dec 13",
+        "value": 186400, "quotation_id": "q-2611-1"
+      },
+      {
+        "id": "r-2618", "number": "B-2618", "project_name": "Sun Valley Clinic", "scope_label": "2 stairs + rails",
+        "sent_at": "2026-11-11T08:15:00-07:00", "files_label": "1 file · 96 pages",
+        "status": "pricing", "status_label": "Being priced", "sub_label": "Expected by Nov 20",
+        "value": null, "quotation_id": null,
+        "timeline": [
+          { "type": "plans_received", "label": "Plans received", "at": "2026-11-11T08:15:00-07:00", "state": "done" },
+          { "type": "estimator_assigned", "label": "Estimator assigned", "at": "2026-11-12T10:00:00-07:00", "state": "done" },
+          { "type": "pricing_started", "label": "Takeoff and pricing", "at": null, "state": "now" },
+          { "type": "quotation_sent", "label": "Quotation", "expected_at": "2026-11-20T17:00:00-07:00", "state": "estimated" }
+        ],
+        "note": "Chris K. is pricing it. No questions for you right now."
+      },
+      {
+        "id": "r-2571", "number": "B-2571", "project_name": "Canyon Ridge Apartments", "scope_label": "4 stairs + rails",
+        "sent_at": "2026-10-14T14:02:00-07:00", "files_label": "3 files · 310 pages",
+        "status": "accepted", "status_label": "Accepted", "sub_label": "You accepted v2 on Nov 2",
+        "value": 238500, "quotation_id": "q-2571-2",
+        "timeline": [
+          { "type": "quotation_sent", "label": "Quotation v1", "at": "2026-10-24T12:00:00-07:00", "state": "done" },
+          { "type": "quotation_sent", "label": "Revision v2", "at": "2026-10-30T12:00:00-07:00", "state": "done" },
+          { "type": "decision", "label": "Accepted", "at": "2026-11-02T09:00:00-07:00", "state": "done" },
+          { "type": "job", "label": "U.S. Stair job J-2571", "at": null, "state": "now" }
+        ],
+        "note": "U.S. Stair is detailing your stairs. Your PM, Sam P., will send drawings for approval."
+      }
+    ],
+    "next_cursor": null
+  },
+  "request_r2611_status": {
+    "id": "r-2611", "number": "B-2611", "project_name": "Ridgeline Medical Office", "status": "pricing",
+    "estimator": { "name": "Chris K.", "email": "chris@usstair.com" },
+    "timeline": [
+      { "type": "plans_received", "label": "Plans received", "at": "2026-11-10T09:41:00-07:00", "state": "done" },
+      { "type": "estimator_assigned", "label": "Scope confirmed, Chris K. assigned", "at": "2026-11-10T10:03:00-07:00", "state": "done" },
+      { "type": "pricing_started", "label": "Takeoff and pricing", "at": null, "state": "now" },
+      { "type": "quotation_sent", "label": "Quotation v1 sent", "expected_at": "2026-11-14T17:00:00-07:00", "state": "estimated" },
+      { "type": "decision", "label": "Your decision", "expected_at": null, "state": "estimated" }
+    ]
+  },
+  "request_r2611_upload": {
+    "project_name": "Ridgeline Medical Office", "needed_by": "2026-11-14", "job_site": "[Phoenix, AZ]",
+    "price_scope": ["stairs", "guards_handrails"], "delegated_design": "yes", "restricted": "no",
+    "files": [
+      { "id": "f-1", "file_name": "Ridgeline_IFC_Architectural.pdf", "size_bytes": 148000000, "page_count": 198, "kind": "drawings", "status": "ready" },
+      { "id": "f-2", "file_name": "Ridgeline_Specs_Div05.pdf", "size_bytes": 6200000, "page_count": 45, "kind": "spec", "status": "ready" }
+    ]
+  },
+  "components_r2611": {
+    "status": "review",
+    "summary": "3 stairs found. Stair 3 needs a sheet.",
+    "counts": { "stairs": 3, "rail_systems": 2, "sheets": 11, "missing_sheets": 1 },
+    "components": [
+      { "id": "c1", "kind": "stair", "name": "Stair 1 · egress, 4 flights", "found_in": "Section 2 on A-501", "status": "ai_read" },
+      { "id": "c2", "kind": "stair", "name": "Stair 2 · egress, 4 flights", "found_in": "Section 1 on A-502", "status": "ai_read" },
+      { "id": "c3", "kind": "stair", "name": "Stair 3 · service, 2 flights", "found_in": "Plan A-101 only", "status": "needs_review" },
+      { "id": "c4", "kind": "rail_system", "name": "Guard & handrails, Stairs 1–3", "found_in": "Details 3, 5 on A-520", "status": "ai_read" },
+      { "id": "c5", "kind": "rail_system", "name": "Mezzanine guard", "found_in": "Spec 05 52 00", "status": "scope_question" }
+    ],
+    "open_items": [
+      {
+        "id": "oi1", "title": "Stair 3 needs a section sheet",
+        "detail": "It's on plan A-101, but there's no section showing it. Without one we price Stair 3 as an allowance.",
+        "options": [
+          { "value": "upload", "label": "Upload the Stair 3 sheet" },
+          { "value": "addendum", "label": "It's coming in an addendum" },
+          { "value": "allowance", "label": "Price it as an allowance" }
+        ],
+        "answer": null, "status": "open"
+      }
+    ]
+  },
+  "quotation_q2611_v1": {
+    "id": "q-2611-1", "number": "Q-2611", "version": 1, "status": "sent",
+    "project_name": "Ridgeline Medical Office",
+    "customer": { "company": "Apex Structural", "contact": "Dana R." },
+    "fabricator": { "name": "U.S. Stair Corporation", "city": "Phoenix, Arizona" },
+    "valid_until": "2026-12-16",
+    "lines": [
+      { "item": "Stair 1", "description": "Egress stair, 4 flights, C12x20.7 stringers, pan treads, galvanized", "price": 71900 },
+      { "item": "Stair 2", "description": "Egress stair, 4 flights, same construction", "price": 68200 },
+      { "item": "Stair 3", "description": "Service stair, 2 flights. Allowance until the section sheet is received", "price": 20100 },
+      { "item": "Guard & handrails", "description": "Picket guard 42″ and wall handrails, Stairs 1–3", "price": 26200 }
+    ],
+    "total": 186400, "total_label": "Total, fabricate and deliver",
+    "assumptions": [
+      "Delegated design by U.S. Stair.",
+      "Embed plates ½″ with studs; final design by the engineer of record.",
+      "Stair 3 is an allowance."
+    ],
+    "exclusions": ["Mezzanine guard, by others.", "Erection [confirm]."],
+    "terms": ["Steel escalation over [5%] before material is purchased."],
+    "contact": { "name": "Chris K.", "email": "chris@usstair.com" }
+  },
+  "decision_example": {
+    "request": { "decision": "accept", "po_number": "APX-44120", "agreed": true },
+    "response": { "id": "d-1", "decision": "accept", "po_number": "APX-44120", "decided_at": "2026-11-18T10:42:00-07:00", "decided_by": "Dana R." }
+  }
+}

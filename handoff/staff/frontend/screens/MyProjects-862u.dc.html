@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My projects</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--stair:#A996F2;--attn:#F0B04A}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6;--stair:#6A4FC3;--attn:#8F5400}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper)}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:.88em}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;color:var(--ink)}
+.pill i{font-style:normal;font-weight:700}
+.st-rev{border:1px dashed var(--oink);color:var(--oink)}
+.st-ok{background:color-mix(in srgb,var(--green) 26%,transparent)}.st-ok i{color:var(--green)}
+.st-sel{background:color-mix(in srgb,var(--sel) 20%,transparent)}
+.st-stair{background:color-mix(in srgb,var(--stair) 22%,transparent)}.st-stair i{color:var(--stair)}
+.st-attn{background:color-mix(in srgb,var(--attn) 24%,transparent)}.st-attn i{color:var(--attn)}
+.st-sample{border:1px dashed var(--ink2);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 9%,transparent) 4px 5px);color:var(--ink2)}
+.st-n{border:1px solid var(--rule);color:var(--ink2)}
+.btn{font:600 14px 'Instrument Sans',sans-serif;padding:10px 16px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;box-sizing:border-box}
+.pnb .btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.num{border-top:1px solid var(--ink);padding-top:8px}
+.num b{display:block;font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.02em;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+.num span{display:block;font-size:13px;color:var(--ink2);margin-top:4px}
+.num.hot{border-top-color:var(--attn)}
+.tt{border-collapse:collapse;width:100%;font-size:14px}
+.tt th{text-align:left;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.tt td{padding:12px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tt .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt tbody tr:hover td{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 40px;min-height:64px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.pnb .nav{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;padding:20px 0 18px;border-bottom:2px solid transparent}
+.pnb .nav.on{color:var(--ink);border-bottom-color:var(--ink)}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 40px;background:var(--card);border-top:1px solid var(--rule)}
+.seg{font:500 13px 'Instrument Sans',sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);min-height:40px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;text-decoration:none;box-sizing:border-box}
+.pnb a.seg{color:var(--ink)}
+.pnb .seg[aria-current="page"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.seg .c{font-family:'Geist Mono',monospace;font-size:12px;opacity:.75}
+input{font:400 14px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:9px 12px;min-height:40px;box-sizing:border-box}
+.pnb .rowlink{color:var(--ink);font-weight:600;text-decoration:none}
+.pnb .rowlink:hover{text-decoration:underline}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header class="hdr">
+<div style="display: flex; align-items: center; gap: 10px; margin-right: 8px"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 L20.5 6.2 L11 11.4 L1.5 6.2 Z" fill="#FF7805"></path><path d="M1 7.6 L10.3 12.8 V23 L1 17.8 Z" fill="#FF7805"></path><path d="M21 7.6 L11.7 12.8 V23 L21 17.8 Z" fill="#FF7805"></path></svg><span style="font-weight: 700; font-size: 16px">qBotica</span><span style="width: 1px; height: 20px; background: var(--rule)"></span><span style="font-family: Archivo, sans-serif; font-stretch: 87.5%; font-weight: 700; font-size: 16px">PLAN N BID</span></div>
+<span class="pill st-n">U.S. Stair</span>
+<nav aria-label="Workspace" style="display: flex; gap: 22px; flex-wrap: wrap; margin-right: auto"><a class="nav" href="Home-ba9t.dc.html">Home</a><a class="nav on" href="Projects-d4en-6x75-v5dy.dc.html">Projects</a><a class="nav" href="BidsList.dc.html">Bids</a><a class="nav" href="JobsList.dc.html">Jobs</a></nav>
+<span class="pill st-sample">Sample data</span><span class="small ink2">Chris K. · Project manager &amp; estimator</span>
+</header>
+<main style="flex: 1 1 auto; width: 100%; max-width: 1520px; margin: 0 auto; padding: 28px 40px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px">
+<div><h1 class="disp" style="font-size: 52px">Your 7 projects. Ridgeline was just assigned to you.</h1><p class="ink2" style="margin: 12px 0 0; font-size: 17px">Each project opens on three tabs: Takeoff → Estimate → Quotation. AI does the first pass at every step; you check and decide.</p></div>
+<span class="pill st-stair"><i>◆</i>Stairs &amp; Railings</span>
+</div>
+
+<div style="margin-top: -6px"><div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--rule); background: var(--card)"><span class="pill st-ai"><i>●</i>AI</span><span class="small">Starts reading the drawings the moment a project is assigned to you</span><span class="small ink2">·</span><span class="small"><b>You:</b> open a project to review what AI read</span></div></div>
+<section aria-label="Summary" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px">
+<div class="num hot"><b>1</b><span>New, ready to review · Ridgeline</span></div>
+<div class="num"><b>2</b><span>Reviewing drawings</span></div>
+<div class="num"><b>2</b><span>Estimating</span></div>
+<div class="num"><b>$314,800</b><span>Quotations waiting on customers</span></div>
+<div class="num"><b>1</b><span>Awarded, in detailing</span></div>
+</section>
+
+<section aria-label="Projects" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+<nav aria-label="Whose projects" style="display: flex; flex-wrap: wrap; gap: 6px">
+<a class="seg" href="Projects-d4en-6x75-v5dy.dc.html">All projects<span class="c">16</span></a>
+<a class="seg" href="MyProjects-862u.dc.html" aria-current="page">My projects<span class="c">7</span></a>
+</nav>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<label for="q2" style="position: absolute; left: -9999px">Search my projects</label><input id="q2" placeholder="Search project, customer or ID" style="width: 260px">
+</div>
+</div>
+<div style="overflow-x: auto">
+<table class="tt">
+<thead><tr><th scope="col">Project</th><th scope="col">Customer</th><th scope="col">Due</th><th scope="col">Step</th><th scope="col" class="r">Value</th><th scope="col">Where it stands</th><th scope="col">Your next step</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="p" hint-placeholder-count="7">
+<tr>
+<td style="min-width: 210px"><a class="rowlink" href="{{p.href}}">{{p.name}}</a><div class="mono ink2">{{p.id}} · {{p.scope}}</div></td>
+<td style="min-width: 160px">{{p.customer}}<div class="ink2 small">{{p.contact}}</div></td>
+<td style="white-space: nowrap">{{p.due}}<div class="small" style="color: var(--attn)">{{p.late}}</div></td>
+<td><span class="pill {{p.cls}}"><i>{{p.icon}}</i>{{p.status}}</span></td>
+<td class="r">{{p.value}}</td>
+<td class="small" style="min-width: 170px">{{p.open}}</td>
+<td class="small" style="min-width: 200px"><a href="{{p.href}}">{{p.next}}</a></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<p class="ink2 small" style="margin: 0">Value is the quoted price, or Est. while pricing is in progress. Suppliers are asked for prices only after the customer awards the work.</p>
+</section>
+</main>
+<div class="bar"><span class="ink2 small" style="margin-right: auto">Showing your 7 of 16 projects · newest assignment first</span><a class="btn" href="Projects-d4en-6x75-v5dy.dc.html">All projects</a><a class="btn btn-p" href="V2Review-7vym-t32y.dc.html">Review Ridgeline drawings</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() {
+const S = {
+assigned: { status: 'New · assigned to you', cls: 'st-ai', icon: '●' },
+review: { status: 'Takeoff', cls: 'st-n', icon: '○' },
+estimate: { status: 'Estimate', cls: 'st-n', icon: '○' },
+sent: { status: 'Quotation sent', cls: 'st-sel', icon: '■' },
+won: { status: 'Awarded', cls: 'st-ok', icon: '✓' }
+};
+const rows = [
+{ id: 'B-2611', name: 'Ridgeline Medical Office', scope: '3 stairs + rails', customer: 'Apex Structural', contact: 'Dana R.', due: 'Nov 20', late: '', value: '—', open: 'AI read 243 pages · 26 items', next: 'Start the takeoff', href: 'V2Review-7vym-t32y.dc.html', ...S.assigned },
+{ id: 'B-2605', name: 'Peoria Fire Station', scope: '2 stairs', customer: 'Westline Steel', contact: 'M. Ortiz', due: 'Nov 18', late: '', value: '—', open: '2 items AI wasn\u2019t sure about', next: 'Finish reviewing', href: 'V2Review-7vym-t32y.dc.html', ...S.review },
+{ id: 'B-2613', name: 'Avondale Clinic', scope: '2 stairs + rails', customer: 'Desert Frame Co', contact: 'K. Lee', due: 'Nov 19', late: '', value: '—', open: 'Takeoff · 7 lines', next: 'Finish the takeoff', href: 'V2Review-7vym-t32y.dc.html', ...S.review },
+{ id: 'B-2598', name: 'Glendale Transit Hub', scope: '4 stairs + rails', customer: 'Apex Structural', contact: 'Sam P.', due: 'Nov 17', late: '', value: 'Est. $264,000', open: 'AI suggested rates · 3 to confirm', next: 'Confirm rates, set margin', href: 'V3Estimate.dc.html', ...S.estimate },
+{ id: 'B-2590', name: 'Surprise Library', scope: '3 stairs + rails', customer: 'Westline Steel', contact: 'M. Ortiz', due: 'Sent Nov 13', late: '', value: '$186,400', open: 'Opened today', next: 'Wait for decision', href: 'V3Proposal.dc.html', ...S.sent },
+{ id: 'B-2594', name: 'Chandler HS Gym', scope: '2 stairs + bleacher rails', customer: 'Desert Frame Co', contact: 'K. Lee', due: 'Sent Nov 7', late: '', value: '$128,400', open: 'No reply in 9 days', next: 'Send the follow-up AI drafted', href: 'V3Proposal.dc.html', ...S.sent },
+{ id: 'B-2580', name: 'Tolleson Warehouse', scope: '2 stairs + rails', customer: 'Westline Steel', contact: 'M. Ortiz', due: 'Awarded Nov 14', late: '', value: '$152,700', open: 'Job opened · in detailing', next: 'Wait for material release', href: 'V3Awarded.dc.html', ...S.won }
+];
+return {
+themeCls: (this.props.theme ?? 'dark') === 'light' ? 'light' : '',
+rows
+};
+}
+}
+</script>
+</body>
+</html>

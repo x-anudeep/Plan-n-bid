@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>02 Estimate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pnb{--paper:#1A1A18;--card:#232320;--plan:#20201D;--ink:#E8E6DA;--ink2:#B5B3A8;--rule:#3E3E3A;--brand:#2E6B57;--orange:#FF8A2A;--oink:#FFA864;--green:#86B29B;--sel:#5C9DFF;--stair:#A996F2;--attn:#F0B04A}
+.pnb.light{--paper:#EAE8DC;--card:#F3F1E8;--plan:#F5F3EB;--ink:#282828;--ink2:#5F5E59;--rule:#B3B3AF;--brand:#173B31;--orange:#FF7805;--oink:#A34A00;--green:#557D68;--sel:#1F5FD6;--stair:#6A4FC3;--attn:#8F5400}
+.pnb{min-height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background-color:var(--paper)}
+.pnb a{color:var(--sel)}
+.pnb :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.disp{font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.03em;line-height:.94;margin:0}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:.88em}
+.ink2{color:var(--ink2)}
+.small{font-size:13px}
+.sheet{display:flex;justify-content:space-between;gap:12px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;color:var(--ink)}
+.pill i{font-style:normal;font-weight:700}
+.st-ok{background:color-mix(in srgb,var(--green) 26%,transparent)}.st-ok i{color:var(--green)}
+.st-sel{background:color-mix(in srgb,var(--sel) 20%,transparent)}
+.st-stair{background:color-mix(in srgb,var(--stair) 22%,transparent)}.st-stair i{color:var(--stair)}
+.st-attn{background:color-mix(in srgb,var(--attn) 24%,transparent)}.st-attn i{color:var(--attn)}
+.st-rev{border:1px dashed var(--oink);color:var(--oink)}
+.st-sample{border:1px dashed var(--ink2);background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 9%,transparent) 4px 5px);color:var(--ink2)}
+.st-n{border:1px solid var(--rule);color:var(--ink2)}
+.btn{font:600 14px 'Instrument Sans',sans-serif;padding:10px 16px;border-radius:2px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;box-sizing:border-box}
+.pnb .btn{color:var(--ink)}
+.pnb .btn-p{background:var(--brand);border-color:var(--brand);color:#FFFFFF}
+.pnb .btn-off{opacity:.45;cursor:not-allowed}
+.btn-t{font:500 14px 'Instrument Sans',sans-serif;background:none;border:0;padding:10px 4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 40px;min-height:64px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.pnb .nav{color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500;padding:20px 0 18px;border-bottom:2px solid transparent}
+.pnb .nav.on{color:var(--ink);border-bottom-color:var(--ink)}
+.bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 40px;background:var(--card);border-top:1px solid var(--rule)}
+.stg{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;border-bottom:1px solid var(--rule)}
+.stg li{flex:1 1 160px}
+.pnb .stg a{display:block;padding:10px 2px 12px;text-decoration:none;color:var(--ink2);font-size:15px;font-weight:600;border-bottom:2px solid transparent}
+.pnb .stg a.now{color:var(--ink);border-bottom-color:var(--ink)}
+.pnb .stg a.done{color:var(--ink)}
+.pnb .stg .k{font-family:'Geist Mono',monospace;font-size:11px;margin-right:6px;font-weight:500}
+.subs{display:flex;gap:6px;flex-wrap:wrap;padding-top:10px}
+.pnb .sb{display:inline-flex;gap:8px;align-items:center;font:500 13px 'Instrument Sans',sans-serif;padding:7px 12px;border-radius:999px;border:1px solid var(--rule);color:var(--ink2);min-height:36px;text-decoration:none}
+.pnb .sb.now{border-color:var(--ink);color:var(--ink)}
+.pnb .sb.done{color:var(--ink)}
+.sb .d{font-family:'Geist Mono',monospace;font-size:11px}
+.sb.done .d{color:var(--green)}
+.tt{border-collapse:collapse;width:100%;font-size:14px}
+.tt th{text-align:left;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.tt td{padding:11px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tt .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt tfoot td{font-weight:700;border-top:1px solid var(--ink);font-size:16px}
+.doc{background:var(--plan);border:1px solid var(--rule);padding:32px 36px}
+.meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ink)}
+.meta div{padding:8px 12px;border-right:1px solid var(--ink);font-size:14px}
+.meta div:last-child{border-right:0}
+.meta span{display:block;font-family:'Geist Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:500;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;margin:0}
+.toast{background:color-mix(in srgb,var(--green) 24%,transparent);border-left:3px solid var(--green);padding:12px 14px;font-size:14px}
+.note{border-left:3px solid var(--orange);background:var(--card);padding:12px 14px;font-size:14px}
+.num{border-top:1px solid var(--ink);padding-top:8px;min-width:0}
+.num b{display:block;font-family:Archivo,sans-serif;font-stretch:87.5%;font-weight:680;letter-spacing:-.02em;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+.num span{display:block;font-size:13px;color:var(--ink2);margin-top:4px}
+.st-ai{background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--oink)}
+.opt{font:500 13px 'Instrument Sans',sans-serif;padding:7px 12px;border-radius:2px;border:1px solid var(--rule);background:var(--plan);color:var(--ink);min-height:36px;cursor:pointer}
+.opt[aria-pressed="true"]{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 18%,transparent)}
+.hat{display:inline-flex;align-items:center;gap:8px;font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.lane{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:12px}
+.col h3{margin:0;font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:6px;padding-bottom:8px;border-bottom:2px solid var(--rule)}
+.col h3 .k{font-family:'Geist Mono',monospace;font-size:11px;color:var(--ink2);font-weight:500}
+.col.hot h3{border-bottom-color:var(--brand)}
+.pc{display:block;margin-top:10px;background:var(--card);border:1px solid var(--rule);border-radius:3px;padding:12px;text-decoration:none}
+.pnb .pc{color:var(--ink)}
+.pc:hover{border-color:var(--ink2)}
+.pc.now{border-color:var(--sel);box-shadow:inset 3px 0 0 var(--sel)}
+.pc b{display:block;font-size:14px;line-height:1.3}
+.pc .m{display:block;font-family:'Geist Mono',monospace;font-size:11px;color:var(--ink2);margin-top:2px}
+.pc .nx{display:block;font-size:13px;margin-top:8px}
+.ar{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
+.who{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.feed{padding:10px 0;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.load{display:grid;grid-template-columns:110px 1fr 28px;gap:10px;align-items:center;padding:8px 0;font-size:14px}
+.load .b{height:8px;background:var(--rule);border-radius:4px;overflow:hidden}
+.load .b i{display:block;height:100%;background:var(--ink2)}
+@media (max-width:1100px){.lane{grid-template-columns:repeat(2,minmax(0,1fr))}.ar{grid-template-columns:1fr}.who{justify-content:flex-start}}
+.mx{border-collapse:collapse;width:100%;font-size:14px}
+.mx th{font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--ink2);padding:6px;border-bottom:1px solid var(--ink);text-align:left}
+.mx td{padding:4px 6px;border-bottom:1px solid var(--rule)}
+.mx .r{text-align:right}
+.cell{display:flex;align-items:center;justify-content:flex-end;gap:8px;width:100%;min-height:38px;padding:6px 10px;border:1px solid transparent;border-radius:2px;background:transparent;color:var(--ink);font:500 14px 'Instrument Sans',sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;box-sizing:border-box}
+.cell.best{box-shadow:inset 0 -2px 0 var(--green)}
+.cell.on{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 16%,transparent)}
+.cell.miss{color:var(--oink);border:1px dashed var(--oink);cursor:not-allowed;justify-content:center;font-size:13px}
+.dotsel{width:10px;height:10px;border-radius:999px;border:1.5px solid var(--ink2);display:inline-block;flex:none}
+.cell.on .dotsel{background:var(--sel);border-color:var(--sel)}
+.sup{display:grid;grid-template-columns:24px minmax(0,1.4fr) minmax(0,1fr) 150px;gap:12px;align-items:center;padding:12px 14px;background:var(--card);border:1px solid var(--rule);border-radius:3px;cursor:pointer;font-size:14px}
+.sup.on{border-color:var(--sel);box-shadow:inset 3px 0 0 var(--sel)}
+.sup input{width:18px;height:18px;margin:0}
+.up{width:110px;font:500 14px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:7px 9px;min-height:38px;box-sizing:border-box;text-align:right;font-variant-numeric:tabular-nums}
+.up.chg{border-color:var(--sel)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.tl{list-style:none;margin:12px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:22px minmax(0,1.4fr) minmax(0,1fr) 130px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.tl .dot{width:14px;height:14px;border-radius:999px;border:2px solid var(--rule);box-sizing:border-box}
+.tl .dot.done{background:var(--green);border-color:var(--green)}
+.tl .dot.now{background:var(--sel);border-color:var(--sel)}
+.var{font-family:'Geist Mono',monospace;font-size:12px}
+.var.up2{color:var(--oink)}
+.var.dn{color:var(--green)}
+.newtag{display:inline-block;font-family:'Geist Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border:1px solid var(--sel);color:var(--sel);border-radius:2px;margin-left:8px;vertical-align:middle}
+.tabs{display:flex;gap:32px;flex-wrap:wrap;border-bottom:1px solid var(--rule);margin-top:10px}
+.pnb .tabs a{padding:10px 2px 12px;text-decoration:none;color:var(--ink2);font-size:16px;font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+.pnb .tabs a.now{color:var(--ink);border-bottom-color:var(--ink)}
+.pnb .tabs a .ck{color:var(--green);font-size:12px;margin-left:6px}
+.est{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;min-width:1500px}
+.est th,.est td{padding:7px 10px;border-bottom:1px solid var(--rule);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.est th{font-family:'Geist Mono',monospace;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;font-weight:500;color:var(--ink2);border-bottom:1px solid var(--ink)}
+.est .l{text-align:left}
+.est .grp th{font-family:'Instrument Sans',sans-serif;font-size:13px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--ink);text-align:left;border-bottom:0;padding:8px 10px;border-radius:4px 4px 0 0}
+.g-meas{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.g-mat{background:color-mix(in srgb,var(--sel) 18%,transparent)}
+.g-lab{background:color-mix(in srgb,var(--orange) 16%,transparent)}
+.g-eq{background:color-mix(in srgb,var(--green) 20%,transparent)}
+.g-sub{background:color-mix(in srgb,var(--stair) 20%,transparent)}
+.g-tot{background:var(--brand);color:#FFFFFF!important}
+.est tr.par td{background:var(--card);font-weight:600}
+.est tr.par td.c-mat,.est tr.ch td.c-mat{box-shadow:inset 2px 0 0 color-mix(in srgb,var(--sel) 40%,transparent)}
+.est tr.ch td{color:var(--ink);font-weight:400}
+.est tr.ch td.nm{padding-left:44px;color:var(--ink2)}
+.est .sticky{position:sticky;left:0;z-index:1;background:var(--paper);text-align:left}
+.est tr.par .sticky{background:var(--card)}
+.tg{width:24px;height:24px;border:1px solid var(--rule);border-radius:3px;background:transparent;color:var(--ink);cursor:pointer;font-size:11px;line-height:1;margin-right:8px;vertical-align:middle}
+.ci{width:76px;font:500 13px 'Instrument Sans',sans-serif;color:var(--ink);background:var(--plan);border:1px solid var(--rule);border-radius:2px;padding:5px 7px;min-height:30px;box-sizing:border-box;text-align:right;font-variant-numeric:tabular-nums}
+.ci.chg{border-color:var(--sel);box-shadow:inset 0 0 0 1px var(--sel)}
+.ci.w{width:56px}
+.est tfoot td{font-size:14px;border-top:1px solid var(--ink);border-bottom:0;padding:9px 10px}
+.est tfoot tr.big td{font-size:16px;font-weight:700}
+.unit{color:var(--ink2);font-size:11px;margin-left:3px}
+.tag{font-family:'Geist Mono',monospace;font-size:10px;padding:2px 6px;border-radius:999px;border:1px dashed var(--oink);color:var(--oink);margin-left:6px}
+</style>
+</helmet>
+<div class="pnb {{themeCls}}">
+<header class="hdr">
+<div style="display: flex; align-items: center; gap: 10px; margin-right: 8px"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 L20.5 6.2 L11 11.4 L1.5 6.2 Z" fill="#FF7805"></path><path d="M1 7.6 L10.3 12.8 V23 L1 17.8 Z" fill="#FF7805"></path><path d="M21 7.6 L11.7 12.8 V23 L21 17.8 Z" fill="#FF7805"></path></svg><span style="font-weight: 700; font-size: 16px">qBotica</span><span style="width: 1px; height: 20px; background: var(--rule)"></span><span style="font-family: Archivo, sans-serif; font-stretch: 87.5%; font-weight: 700; font-size: 16px">PLAN N BID</span></div>
+<span class="pill st-n">U.S. Stair</span>
+<nav aria-label="Workspace" style="display: flex; gap: 22px; flex-wrap: wrap; margin-right: auto"><a class="nav" href="Home-ba9t.dc.html">Home</a><a class="nav on" href="Projects-d4en-6x75-v5dy.dc.html">Projects</a><a class="nav" href="BidsList.dc.html">Bids</a><a class="nav" href="JobsList.dc.html">Jobs</a></nav>
+<span class="pill st-sample">Sample data</span><span class="small ink2">Chris K. · Project manager &amp; estimator</span>
+</header>
+<main style="flex: 1 1 auto; width: 100%; max-width: 1760px; margin: 0 auto; padding: 20px 40px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px"><div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center"><span class="mono ink2">B-2611 · Apex Structural · due Nov 20 · internal only</span><span class="pill st-stair"><i>◆</i>Stairs &amp; Railings</span></div>
+<h1 class="disp" style="font-size: 36px; margin-top: 6px">Ridgeline Medical Office</h1>
+<nav class="tabs" aria-label="Project"><a href="V2Review-7vym-t32y.dc.html">Takeoff<span class="ck" aria-label="done">✓</span></a><a class="now" href="V3Estimate.dc.html" aria-current="page">Estimate</a><a href="V3Proposal.dc.html">Quotation</a><a href="PARfq.dc.html">Bids</a></nav>
+</div>
+<h2 class="disp" style="font-size: 30px">{{headline}}</h2>
+<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--rule); background: var(--card)"><span class="pill st-ai"><i>●</i>AI</span><span class="small">Filled every quantity from your takeoff and suggested a rate for each line</span><span class="small ink2">·</span><span class="small"><b>You:</b> check the rates, set the margin, then create the quotation</span></div>
+<section aria-label="Summary" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+<div class="num"><b>{{price}}</b><span>Price to Apex</span></div>
+<div class="num"><b>{{direct}}</b><span>Direct cost</span></div>
+<div class="num"><b>{{matTotal}}</b><span>Material, at your rates</span></div>
+<div class="num"><b>{{marginPct}}</b><span>Margin</span></div>
+</section>
+
+<section aria-label="Estimate sheet" style="min-width: 0">
+<div style="display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between">
+<div class="sheet" style="flex: 1 1 auto; border: 0; padding: 0"><span>Estimate sheet · from the takeoff summary</span><span>Blue cells are yours to change</span></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="opt" onClick="{{openXl}}">Open in Excel</button><label class="opt" for="est-imp" style="cursor: pointer; display: inline-flex; align-items: center; box-sizing: border-box">Import from Excel</label><input id="est-imp" type="file" accept=".xlsx,.xls,.csv" style="position: absolute; left: -9999px; width: 1px" onChange="{{impFile}}"></div>
+</div>
+<sc-if value="{{xlMsg}}" hint-placeholder-val="{{ false }}"><div class="toast" style="margin-top: 10px">{{xlText}}</div></sc-if>
+<sc-if value="{{impOpen}}" hint-placeholder-val="{{ false }}"><div class="note" style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px">
+<div><b>Read {{impName}}.</b> {{impCount}} cells are different from this sheet. Check them before applying. Rows and totals stay linked to the takeoff.</div>
+<table class="tt" style="font-size: 13px"><thead><tr><th scope="col">Item</th><th scope="col">Column</th><th scope="col" class="r">On this sheet</th><th scope="col" class="r">In the file</th></tr></thead><tbody><sc-for list="{{impRows}}" as="d" hint-placeholder-count="5"><tr><td>{{d.item}}</td><td>{{d.col}}</td><td class="r">{{d.from}}</td><td class="r"><b>{{d.to}}</b></td></tr></sc-for></tbody></table>
+<div style="display: flex; gap: 10px; flex-wrap: wrap"><button class="btn btn-p" onClick="{{impApply}}">Apply {{impCount}} changes</button><button class="btn-t" onClick="{{impCancel}}">Cancel</button><span class="small ink2" style="align-self: center">Tip: start from "Open in Excel" so the columns match.</span></div>
+</div></sc-if>
+<div style="overflow-x: auto; margin-top: 10px; border: 1px solid var(--rule)">
+<table class="est">
+<thead>
+<tr class="grp"><th class="sticky" style="background: var(--paper)"></th><th colspan="4" class="g-meas">Measurements</th><th class="g-mat">Material</th><th class="g-lab">Labor</th><th class="g-eq">Equipment</th><th class="g-sub">Subcontract</th><th colspan="2" class="g-tot">Totals</th></tr>
+<tr><th scope="col" class="l sticky">Item</th><th scope="col">Measured qty</th><th scope="col">Rate</th><th scope="col">Waste %</th><th scope="col">Purchase qty</th><th scope="col">Unit cost</th><th scope="col">Unit cost</th><th scope="col">Unit cost</th><th scope="col">Unit cost</th><th scope="col">Hours</th><th scope="col">Extended cost</th></tr>
+</thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+<sc-if value="{{r.par}}" hint-placeholder-val="{{ true }}"><tr class="par">
+<td class="l sticky"><button class="tg" aria-expanded="{{r.open}}" aria-label="{{r.tgl}}" onClick="{{r.toggle}}">{{r.chev}}</button><span class="mono ink2" style="margin-right: 8px">{{r.n}}</span>{{r.name}}<sc-if value="{{r.hasTag}}" hint-placeholder-val="{{ false }}"><span class="tag">{{r.tag}}</span></sc-if></td>
+<td>{{r.meas}}</td><td></td><td></td><td></td>
+<td class="c-mat">{{r.mat}}</td><td>{{r.lab}}</td><td>{{r.eq}}</td><td>{{r.sub}}</td><td>{{r.hrs}}</td><td>{{r.ext}}</td>
+</tr></sc-if>
+<sc-if value="{{r.ch}}" hint-placeholder-val="{{ false }}"><tr class="ch">
+<td class="l sticky nm">{{r.name}}</td>
+<td>{{r.meas}}</td><td>{{r.rate}}</td>
+<td><sc-if value="{{r.wEd}}" hint-placeholder-val="{{ false }}"><input class="ci w {{r.wChg}}" aria-label="{{r.name}} waste percent" inputmode="decimal" value="{{r.wV}}" onChange="{{r.setW}}"></sc-if></td>
+<td>{{r.buy}}</td>
+<td class="c-mat"><sc-if value="{{r.mEd}}" hint-placeholder-val="{{ false }}"><input class="ci {{r.mChg}}" aria-label="{{r.name}} material unit cost" inputmode="decimal" value="{{r.mV}}" onChange="{{r.setM}}"><span class="unit">{{r.mU}}</span></sc-if></td>
+<td><sc-if value="{{r.lEd}}" hint-placeholder-val="{{ false }}"><input class="ci {{r.lChg}}" aria-label="{{r.name}} labor rate" inputmode="decimal" value="{{r.lV}}" onChange="{{r.setL}}"><span class="unit">/h</span></sc-if></td>
+<td><sc-if value="{{r.eEd}}" hint-placeholder-val="{{ false }}"><input class="ci {{r.eChg}}" aria-label="{{r.name}} equipment unit cost" inputmode="decimal" value="{{r.eV}}" onChange="{{r.setE}}"><span class="unit">{{r.eU}}</span></sc-if></td>
+<td><sc-if value="{{r.sEd}}" hint-placeholder-val="{{ false }}"><input class="ci {{r.sChg}}" aria-label="{{r.name}} subcontract unit cost" inputmode="decimal" value="{{r.sV}}" onChange="{{r.setS}}"><span class="unit">{{r.sU}}</span></sc-if></td>
+<td>{{r.hrs}}</td><td>{{r.ext}}</td>
+</tr></sc-if>
+</sc-for>
+</tbody>
+<tfoot>
+<tr><td class="l sticky" colspan="9" style="font-weight: 600">Direct cost <span class="ink2" style="font-weight: 400">· material {{matTotal}} · labor {{labTotal}} · equipment {{eqTotal}} · subcontract {{subTotal}}</span></td><td>{{hrsTotal}}</td><td style="font-weight: 600">{{direct}}</td></tr>
+<tr><td class="l sticky" colspan="10" style="font-weight: 400">Overhead <span class="mono">12%</span> <span class="ink2">· [confirm]</span></td><td style="font-weight: 400">{{overhead}}</td></tr>
+<tr><td class="l sticky" colspan="10" style="font-weight: 400">Margin {{marginPct}}</td><td style="font-weight: 400">{{marginDollars}}</td></tr>
+<tr class="big"><td class="l sticky" colspan="10">Price to Apex</td><td>{{price}}</td></tr>
+</tfoot>
+</table>
+</div>
+<p class="ink2 small" style="margin: 10px 0 0">Measured quantities come from the takeoff summary. Rates, waste and unit costs are AI suggestions until you change them. There's no rate card on file. Values in [brackets] are unconfirmed in discovery.</p>
+</section>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; align-items: start">
+<section aria-label="Rate card">
+<div class="sheet"><span>Rate card</span><span>None on file</span></div>
+<sc-if value="{{notSaved}}" hint-placeholder-val="{{ true }}"><div class="note" style="margin-top: 12px"><b>No rate card yet.</b> Today every estimator types rates by hand, so two estimates for the same stair can differ. Save the rates you confirmed as U.S. Stair's first rate card, and the next estimate starts from them.<div style="margin-top: 10px"><button class="btn" onClick="{{saveCard}}">Save as rate card draft</button></div></div></sc-if>
+<sc-if value="{{saved}}" hint-placeholder-val="{{ false }}"><div class="note ok" style="margin-top: 12px"><b>Rate card draft saved.</b> Sent to [approver] to confirm before it becomes the default. Rates now show "From rate card draft".</div></sc-if>
+</section>
+<section aria-label="Margin">
+<div class="sheet"><span>Margin</span><span>Never on the quotation</span></div>
+<div role="group" aria-label="Margin" style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px"><sc-for list="{{margins}}" as="m" hint-placeholder-count="3"><button class="opt" aria-pressed="{{m.pressed}}" onClick="{{m.pick}}">{{m.label}}</button></sc-for></div>
+<p class="small" style="margin: 8px 0 0">{{marginPct}} · {{marginDollars}} on this bid.</p>
+</section>
+<section aria-label="Steel risk">
+<div class="sheet"><span>Steel price risk</span><span>Bought after award</span></div>
+<div class="kv"><span>Steel rate in this estimate</span><b>{{steelRate}} / t</b></div>
+<div class="kv"><span>If steel is 10% higher when bought</span><b style="color: var(--oink)">−{{risk10}} margin</b></div>
+<label class="chk" style="margin-top: 6px"><input type="checkbox" checked=""> Add a steel escalation clause to the quotation</label>
+<p class="ink2 small" style="margin: 8px 0 0">Supplier price history isn't available as a report yet, so this check can't compare against what you last paid.</p>
+</section>
+</div>
+</main>
+<div class="bar"><a href="V2Review-7vym-t32y.dc.html" class="small" style="min-height: 44px; display: inline-flex; align-items: center">Back to takeoff</a><span class="ink2 small" style="margin-right: auto">Next: AI writes the quotation from this estimate. No more typing it by hand.</span><a class="btn btn-p" href="V3Proposal.dc.html">Create quotation</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1360}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const fmt = (n) => '$' + Math.round(n).toLocaleString('en-US');
+const f2 = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = (n, d) => n.toLocaleString('en-US', { maximumFractionDigits: d == null ? 1 : d });
+const themeCls = (this.props.theme ?? 'dark') === 'light' ? 'light' : '';
+const v = s.v || {};
+const LAB = 92, FLD = 105, STL = 0.925, GALV = 0.575;
+// [id, name, rate factor, rate label, waste %, purchase unit, kind, unit cost, unit label]
+// kind: m = material, l = labor (hours per measured unit), e = equipment, s = subcontract
+const ITEMS = [
+['01', 'Stringer · C12x20.7', 220, 'lf', '', [
+['01a', 'Steel, C12x20.7 channel', 20.7, '20.7 lb / lf', 5, 'lb', 'm', STL, '/lb'],
+['01b', 'Fabricate stringers', 0.12, '0.12 h / lf', 0, 'h', 'l', LAB],
+['01d', 'Install stringers (field)', 0.25, '0.25 h / lf', 0, 'h', 'l', FLD],
+['01c', 'Hot-dip galvanize', 20.7, '20.7 lb / lf', 0, 'lb', 's', GALV, '/lb']]],
+['02', 'Pan tread · 11″, concrete-filled', 140, 'ea', '', [
+['02a', 'Formed pan, 12 ga', 1, '1 ea / ea', 2, 'ea', 'm', 38, '/ea'],
+['02b', 'Tread clips & bolts', 1, '1 set / ea', 2, 'set', 'm', 4.5, '/set'],
+['02c', 'Fabricate & weld pans', 0.35, '0.35 h / ea', 0, 'h', 'l', LAB],
+['02e', 'Set pans (field)', 0.25, '0.25 h / ea', 0, 'h', 'l', FLD],
+['02d', 'Hot-dip galvanize', 18, '18 lb / ea', 0, 'lb', 's', GALV, '/lb']]],
+['03', 'Landing · ¼″ checker plate', 6, 'ea', '', [
+['03a', 'Checker plate ¼″', 326, '326 lb / ea', 8, 'lb', 'm', 1.05, '/lb'],
+['03b', 'Framing, C10x15.3', 428, '428 lb / ea', 5, 'lb', 'm', STL, '/lb'],
+['03c', 'Fabricate landing', 6, '6 h / ea', 0, 'h', 'l', LAB],
+['03e', 'Erect landing (field)', 8, '8 h / ea', 0, 'h', 'l', FLD],
+['03d', 'Hot-dip galvanize', 754, '754 lb / ea', 0, 'lb', 's', GALV, '/lb']]],
+['04', 'Picket guard · 42″, galvanized', 228, 'lf', '', [
+['04a', 'Guard steel (posts, rails, pickets)', 14, '14 lb / lf', 6, 'lb', 'm', STL, '/lb'],
+['04b', 'Fabricate guard', 0.9, '0.9 h / lf', 0, 'h', 'l', LAB],
+['04d', 'Install guard (field)', 0.6, '0.6 h / lf', 0, 'h', 'l', FLD],
+['04c', 'Hot-dip galvanize', 14, '14 lb / lf', 0, 'lb', 's', GALV, '/lb']]],
+['05', 'Wall handrail · 1½″ pipe, galvanized', 296, 'lf', '', [
+['05a', 'Pipe 1½″ sch 40', 2.72, '2.72 lb / lf', 6, 'lb', 'm', 1.1, '/lb'],
+['05b', 'Wall brackets', 0.2, '1 ea / 5 lf', 0, 'ea', 'm', 9, '/ea'],
+['05c', 'Fabricate handrail', 0.35, '0.35 h / lf', 0, 'h', 'l', LAB],
+['05e', 'Install handrail (field)', 0.3, '0.3 h / lf', 0, 'h', 'l', FLD],
+['05d', 'Hot-dip galvanize', 2.72, '2.72 lb / lf', 0, 'lb', 's', GALV, '/lb']]],
+['06', 'Embed plate · ½″ with studs', 12, 'ea', 'Assumption', [
+['06a', 'Plate ½″ x 12″ x 8″', 13.6, '13.6 lb / ea', 10, 'lb', 'm', 1.05, '/lb'],
+['06b', 'Headed studs ¾″', 4, '4 ea / ea', 0, 'ea', 'm', 2.1, '/ea'],
+['06c', 'Fabricate embeds', 0.75, '0.75 h / ea', 0, 'h', 'l', LAB]]],
+['07', 'Stair 3 · service stair', 1, 'LS', 'Allowance', [
+['07a', 'Allowance, priced like Stair 2', 1, '1 LS', 0, 'LS', 'm', 16990, '/LS']]],
+['08', 'Delivery to site', 3, 'loads', '', [
+['08a', 'Flatbed with driver', 1, '1 load / load', 0, 'load', 'e', 1450, '/load']]],
+['09', 'Field equipment', 3, 'wk', '', [
+['09a', 'Telehandler rental', 1, '1 wk / wk', 0, 'wk', 'e', 2800, '/wk']]]
+];
+const open = s.open || {};
+const isOpen = (id) => (open[id] != null ? open[id] : id === '01' || id === '04');
+const setV = (k) => (e) => { const t = String(e.target.value); if (/^[0-9]*\.?[0-9]*$/.test(t.replace(/[$,]/g, ''))) this.setState({ v: Object.assign({}, v, { [k]: t.replace(/[$,]/g, '') }) }); };
+const val = (k, d) => { if (v[k] == null) return d; const x = parseFloat(v[k]); return isFinite(x) ? x : 0; };
+const raw = (k, d) => (v[k] == null ? String(d) : v[k]);
+const T = { m: 0, l: 0, e: 0, s: 0, h: 0, steelMat: 0 };
+const rows = [];
+ITEMS.forEach(([id, name, meas, mu, tag, comps]) => {
+const C = comps.map(([cid, cname, fac, rlab, w0, pu, kind, uc0, ul]) => {
+const w = kind === 'l' || kind === 'e' || kind === 's' ? 0 : val(cid + 'w', w0);
+const uc = val(cid + 'u', uc0);
+const base = meas * fac;
+const buy = base * (1 + w / 100);
+const hrs = kind === 'l' ? buy : 0;
+const ext = buy * uc;
+T[kind] += ext; T.h += hrs;
+if (kind === 'm' && pu === 'lb') T.steelMat += ext;
+const chg = (k, d) => (v[k] != null && parseFloat(v[k]) !== d ? 'chg' : '');
+return { ch: true, par: false, name: cname, meas: num(meas) + ' ' + mu, rate: rlab,
+wEd: kind === 'm', wV: raw(cid + 'w', w0), wChg: chg(cid + 'w', w0), setW: setV(cid + 'w'),
+buy: num(buy, pu === 'lb' ? 0 : 1) + ' ' + pu,
+mEd: kind === 'm', mV: raw(cid + 'u', uc0), mU: ul || '', mChg: chg(cid + 'u', uc0), setM: setV(cid + 'u'),
+lEd: kind === 'l', lV: raw(cid + 'u', uc0), lChg: chg(cid + 'u', uc0), setL: setV(cid + 'u'),
+eEd: kind === 'e', eV: raw(cid + 'u', uc0), eU: ul || '', eChg: chg(cid + 'u', uc0), setE: setV(cid + 'u'),
+sEd: kind === 's', sV: raw(cid + 'u', uc0), sU: ul || '', sChg: chg(cid + 'u', uc0), setS: setV(cid + 'u'),
+hrs: hrs ? num(hrs) : '', ext: fmt(ext), _k: kind, _x: ext, _h: hrs };
+});
+const sum = (k) => C.filter((c) => c._k === k).reduce((a, c) => a + c._x, 0);
+const per = (k) => { const t = sum(k); return t ? f2(t / meas) + ' / ' + mu : '—'; };
+const o = isOpen(id);
+rows.push({ par: true, ch: false, n: id, name, meas: num(meas) + ' ' + mu, mat: per('m'), lab: per('l'), eq: per('e'), sub: per('s'),
+hrs: C.reduce((a, c) => a + c._h, 0) ? num(C.reduce((a, c) => a + c._h, 0)) : '', ext: fmt(C.reduce((a, c) => a + c._x, 0)),
+hasTag: !!tag, tag, open: o ? 'true' : 'false', chev: o ? '▾' : '▸', tgl: (o ? 'Collapse ' : 'Expand ') + name,
+toggle: () => this.setState({ open: Object.assign({}, open, { [id]: !o }) }) });
+if (o) C.forEach((c) => rows.push(c));
+});
+const direct = T.m + T.l + T.e + T.s;
+const overhead = direct * 0.12;
+const m = s.m ?? 0.18;
+const price = Math.round((direct + overhead) / (1 - m) / 100) * 100;
+const steelLb = val('01au', STL);
+const saved = !!s.saved;
+const all = (b) => { const n = {}; ITEMS.forEach((it) => { n[it[0]] = b; }); return n; };
+return {
+themeCls, rows,
+headline: 'Estimate: ' + fmt(price) + ' for Ridgeline Medical.',
+price: fmt(price), direct: fmt(direct), overhead: fmt(overhead),
+matTotal: fmt(T.m), labTotal: fmt(T.l), eqTotal: fmt(T.e), subTotal: fmt(T.s), hrsTotal: num(T.h),
+marginPct: Math.round(m * 100) + '%', marginDollars: fmt(price - direct - overhead),
+margins: [0.15, 0.18, 0.20].map((x) => ({ label: Math.round(x * 100) + '%', pressed: m === x ? 'true' : 'false', pick: () => this.setState({ m: x }) })),
+steelRate: fmt(steelLb * 2000), risk10: fmt(T.steelMat * 0.1 * 1.12),
+saved, notSaved: !saved, saveCard: () => this.setState({ saved: true }),
+openXl: () => {
+  const prevOpen = s.open;
+  this.setState({ open: all(true) });
+  setTimeout(() => {
+    const t = document.querySelector('table.est'); if (!t) return;
+    const q = (x) => '"' + String(x).replace(/\s+/g, ' ').trim().replace(/"/g, '""') + '"';
+    const lines = Array.from(t.querySelectorAll('tr')).map((tr) => { const out = []; Array.from(tr.children).forEach((c) => { const i = c.querySelector('input'); const u = c.querySelector('.unit'); let txt; if (i) txt = i.value + (u ? ' ' + u.textContent : ''); else { const cl = c.cloneNode(true); cl.querySelectorAll('button').forEach((x) => x.remove()); cl.querySelectorAll('.mono').forEach((x) => { x.textContent = x.textContent + ' '; }); txt = cl.textContent; } out.push(q(txt)); for (let k = 1; k < (c.colSpan || 1); k++) out.push('""'); }); return out.join(','); });
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Ridgeline-Medical-Office-estimate.csv'; document.body.appendChild(a); a.click(); a.remove();
+    this.setState({ open: prevOpen, xl: 'Downloaded Ridgeline-Medical-Office-estimate.csv with every line expanded. It opens in Excel. Edit it there, then use Import from Excel to bring changes back.' });
+  }, 60);
+},
+impFile: (e) => { const f = e.target && e.target.files && e.target.files[0]; this.setState({ imp: f ? f.name : 'Ridgeline_estimate_v2.xlsx', xl: '' }); if (e.target) e.target.value = ''; },
+impApply: () => this.setState({ v: Object.assign({}, v, { '01au': '0.98', '04au': '0.98', '02au': '41', '01cu': '0.6', '05au': '1.15' }), imp: '', xl: 'Applied 5 changes from the file. Changed cells are marked blue.' }),
+impCancel: () => this.setState({ imp: '' }),
+xlMsg: !!s.xl, xlText: s.xl || '', impOpen: !!s.imp, impName: s.imp || '', impCount: '5',
+impRows: [['01 Stringer · Steel, C12x20.7', 'Material unit cost', '$0.925 /lb', '$0.98 /lb'], ['01 Stringer · Hot-dip galvanize', 'Subcontract unit cost', '$0.575 /lb', '$0.60 /lb'], ['02 Pan tread · Formed pan, 12 ga', 'Material unit cost', '$38.00 /ea', '$41.00 /ea'], ['04 Picket guard · Guard steel', 'Material unit cost', '$0.925 /lb', '$0.98 /lb'], ['05 Wall handrail · Pipe 1½″ sch 40', 'Material unit cost', '$1.10 /lb', '$1.15 /lb']].map(([item, col, from, to]) => ({ item, col, from, to })),
+expandAll: () => this.setState({ open: all(true) }), collapseAll: () => this.setState({ open: all(false) })
+};
+}
+}
+</script>
+</body>
+</html>
