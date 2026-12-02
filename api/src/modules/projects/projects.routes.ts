@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { withTenant } from '../../db/index.js';
 import { requirePermission, requireStaff } from '../../middleware/auth.js';
 import { notFound } from '../../middleware/errors.js';
+import { getHome, listEstimators } from './home.service.js';
 import { projectInputSchema } from './project.dto.js';
 import { getVisibleProject, updateProject } from './projects.service.js';
 import { countProjects, filtersSchema, searchProjects } from './search.js';
@@ -9,6 +10,14 @@ import { countProjects, filtersSchema, searchProjects } from './search.js';
 /** Staff projects routes, mounted under /api/staff/v1. */
 export const projectsRoutes: FastifyPluginAsync = async (app) => {
   const db = app.db;
+
+  // GET /home: counts, "Assign new projects", each estimator's open count.
+  app.get('/home', { preHandler: requireStaff() }, async (req) => withTenant(db, req.ctx.tenantId, (tx) => getHome(tx, req.ctx)));
+
+  // GET /estimators: who can be assigned, with open counts (Assign… dropdowns, estimator filter).
+  app.get('/estimators', { preHandler: [requireStaff(), requirePermission('projects.manage')] }, async (req) =>
+    withTenant(db, req.ctx.tenantId, (tx) => listEstimators(tx, req.ctx)),
+  );
 
   // GET /projects?q&stage&estimator&cursor&limit
   app.get('/projects', { preHandler: requireStaff() }, async (req) => {
