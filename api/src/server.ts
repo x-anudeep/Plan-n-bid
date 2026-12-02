@@ -8,6 +8,7 @@ import type { CreateInvite } from './modules/team/invites.service.js';
 import { makeCreateInvite } from './modules/team/invites.service.js';
 import { customerMeRoutes, staffMeRoutes } from './modules/auth/me.routes.js';
 import { staffAuthRoutes } from './modules/auth/staff-auth.routes.js';
+import { teamRoutes } from './modules/team/team.routes.js';
 import { customerAuthRoutes } from './modules/customer-auth/customer-auth.routes.js';
 import { createRateLimiter, type RateLimiter } from './middleware/rateLimit.js';
 
@@ -66,6 +67,7 @@ export async function buildApp(deps: AppDeps) {
     async (staff) => {
       await staff.register(staffAuthRoutes);
       await staff.register(staffMeRoutes);
+      await staff.register(teamRoutes);
       for (const mod of staffModules) await staff.register(mod);
     },
     { prefix: '/api/staff/v1' },
