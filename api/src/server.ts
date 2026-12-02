@@ -6,13 +6,12 @@ import type { Db } from './db/index.js';
 import { registerErrorHandler } from './middleware/errors.js';
 import type { CreateInvite } from './modules/team/invites.service.js';
 import { makeCreateInvite } from './modules/team/invites.service.js';
+import { customerMeRoutes, staffMeRoutes } from './modules/auth/me.routes.js';
 
 export type AppDeps = { db: Db; createInvite?: CreateInvite; uploadDir?: string; config?: Partial<Config> };
 
 declare module 'fastify' {
   interface FastifyInstance {
-    db: Db;
-    config: Config;
     deps: Required<Omit<AppDeps, 'config'>>;
   }
 }
@@ -60,12 +59,18 @@ export async function buildApp(deps: AppDeps) {
 
   await app.register(
     async (staff) => {
+      await staff.register(staffMeRoutes);
       for (const mod of staffModules) await staff.register(mod);
     },
     { prefix: '/api/staff/v1' },
   );
 
-  await app.register(async () => {}, { prefix: '/api/customer/v1' });
+  await app.register(
+    async (customer) => {
+      await customer.register(customerMeRoutes);
+    },
+    { prefix: '/api/customer/v1' },
+  );
 
   return app;
 }
