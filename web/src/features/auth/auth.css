@@ -1,0 +1,280 @@
+/* Sign-in / sign-up screens (handoff: SignUpSimple, StaffSignIn, CustSignUp).
+   Same layout and states as the handoff, using the app's theme tokens. */
+
+.au {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.au h1.disp {
+  font-size: 44px;
+  line-height: 0.98;
+  margin: 0;
+}
+.au--wide h1.disp {
+  font-size: 48px;
+}
+.au .kicker {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.au .lede {
+  margin: 0;
+  font-size: 16px;
+}
+.au .muted {
+  margin: 0;
+}
+.au .small {
+  font-size: 13px;
+}
+.au-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.au-input {
+  font: 400 16px var(--sans);
+  color: var(--ink);
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 12px 14px;
+  min-height: 50px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.au-input:focus {
+  outline: none;
+  border-color: var(--sel);
+  box-shadow: 0 0 0 3px var(--sel-tint);
+}
+.au-input.bad {
+  border: 1px dashed var(--orange-ink);
+}
+.au-input.code {
+  font-family: var(--mono);
+  font-size: 24px;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+.au-hint {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--orange-ink);
+}
+
+/* Full-width buttons, as in the handoff */
+.au-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  box-sizing: border-box;
+  font: 600 15px var(--sans);
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+}
+.au-btn:hover {
+  border-color: var(--rule-2);
+}
+.au-btn.primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.au-btn.primary:hover {
+  background: var(--brand-2);
+}
+.au-btn:disabled,
+.au-btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.au-link {
+  font: 500 14px var(--sans);
+  background: none;
+  border: 0;
+  padding: 10px 4px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.au-link.inline {
+  padding: 0;
+  font-size: inherit;
+}
+.au-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.au-or::before,
+.au-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
+/* Notices */
+.au-ok,
+.au-toast {
+  border-left: 3px solid var(--green);
+  background: var(--green-tint);
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.au-err {
+  border-left: 3px solid var(--orange-ink);
+  background: var(--card);
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.au-dev {
+  border: 1px dashed var(--rule-2);
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Invitation card */
+.au-inv {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  border-radius: 3px;
+}
+.au-av {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--sel-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  flex: none;
+}
+
+/* Customer persona options */
+.au-opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.au-opt {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 400;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  border-radius: 2px;
+  min-height: 44px;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.au-opt.on {
+  border-color: var(--sel);
+  background: var(--sel-tint);
+}
+.au-opt input {
+  margin: 0;
+}
+.au fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.au legend {
+  font-size: 14px;
+  font-weight: 500;
+  padding: 0;
+}
+
+/* "With an account you can" */
+.au-why {
+  margin-top: 8px;
+}
+.au-sheet {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 8px;
+}
+.au-why .row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+}
+.au-why .n {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-2);
+  min-width: 22px;
+  padding-top: 2px;
+}
+
+/* Customer landing */
+.cust-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.cust-empty {
+  border: 1px dashed var(--rule-2);
+  border-radius: 3px;
+  padding: 36px 24px;
+  text-align: center;
+}
+.cust-tt {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+.cust-tt th {
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--ink-2);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ink);
+}
