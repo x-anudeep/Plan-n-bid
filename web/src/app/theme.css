@@ -1,0 +1,238 @@
+/*
+ * PLAN-N-BID theme tokens.
+ * Source: PLAN-N-BID design tokens (01-tokens-base.css), same names the handoff
+ * screens use (--ink, --paper, --green, --orange, --sel, ...).
+ * Dark is the default. Add `.light` on <html> for the light theme.
+ * TODO(b): re-check values against handoff/staff/frontend/screens/*.dc.html once
+ * the handoff is in the repo (PR #1).
+ */
+:root {
+  /* dark (default) */
+  --paper: #1a1a18;
+  --paper-2: #222220;
+  --card: #232320;
+  --ink: #e8e6da;
+  --ink-2: #b5b3a8;
+  --ink-3: #908f87;
+  --rule: #3e3e3a;
+  --rule-2: #5a5a55;
+  --rule-soft: rgba(232, 230, 218, 0.12);
+  --grid: rgba(232, 230, 218, 0.03);
+  --panel: #30302c;
+  --panel-2: #3a3a35;
+  --panel-ink: #e8e6da;
+  --panel-ink-2: rgba(232, 230, 218, 0.62);
+  --brand: #2e6b57;
+  --brand-2: #3a7f68;
+  --on-brand: #f1efe4;
+  --green: #86b29b;
+  --green-tint: rgba(134, 178, 155, 0.16);
+  --on-green: #1a1a18;
+  --green-hi: #8fc2a6;
+  --orange: #ff8a2a;
+  --orange-ink: #ffa864;
+  --orange-tint: rgba(255, 138, 42, 0.15);
+  --on-orange: #1a0e00;
+  --sel: #5c9dff;
+  --sel-ink: #8dbbff;
+  --sel-tint: rgba(92, 157, 255, 0.2);
+  --on-sel: #0b1730;
+  --danger: #ff6b5e;
+  --danger-tint: rgba(255, 107, 94, 0.14);
+
+  --disp: 'Archivo', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  --sans: 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --navh: 60px;
+
+  color-scheme: dark;
+}
+
+:root.light {
+  --paper: #eae8dc;
+  --paper-2: #e1dfd2;
+  --card: #f3f1e8;
+  --ink: #282828;
+  --ink-2: #5f5e59;
+  --ink-3: #63625c;
+  --rule: #b3b3af;
+  --rule-2: #8f8f8a;
+  --rule-soft: rgba(40, 40, 40, 0.13);
+  --grid: rgba(40, 40, 40, 0.035);
+  --panel: #282828;
+  --panel-2: #333331;
+  --panel-ink: #eae8dc;
+  --panel-ink-2: rgba(234, 232, 220, 0.62);
+  --brand: #173b31;
+  --brand-2: #235443;
+  --on-brand: #eae8dc;
+  --green: #557d68;
+  --green-tint: rgba(85, 125, 104, 0.16);
+  --on-green: #ffffff;
+  --orange: #ff7805;
+  --orange-ink: #a34a00;
+  --orange-tint: rgba(255, 120, 5, 0.14);
+  --on-orange: #1f1f1f;
+  --sel: #1f5fd6;
+  --sel-ink: #174baa;
+  --sel-tint: rgba(31, 95, 214, 0.16);
+  --on-sel: #ffffff;
+  --danger: #c0392b;
+  --danger-tint: rgba(192, 57, 43, 0.12);
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 120px 120px;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+}
+html {
+  scrollbar-color: var(--rule-2) var(--paper);
+  accent-color: var(--orange);
+  caret-color: var(--orange);
+}
+::selection {
+  background: var(--orange-tint);
+  color: var(--ink);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+a {
+  color: inherit;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* type */
+.disp {
+  font-family: var(--disp);
+  font-stretch: 87.5%;
+  font-weight: 640;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.mono {
+  font-family: var(--mono);
+}
+.muted {
+  color: var(--ink-2);
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* controls: one green primary action per screen */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 7px 14px;
+  font-weight: 500;
+  text-decoration: none;
+  line-height: 1.3;
+}
+.btn:hover {
+  border-color: var(--rule-2);
+  background: var(--rule-soft);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn.primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
+}
+.btn.primary:hover {
+  background: var(--green-hi);
+}
+.btn.ghost {
+  border-color: transparent;
+}
+.input,
+.select {
+  border: 1px solid var(--rule);
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  min-width: 0;
+}
+.input:focus,
+.select:focus {
+  outline: none;
+  border-color: var(--sel);
+  box-shadow: 0 0 0 3px var(--sel-tint);
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--rule-soft);
+  color: var(--ink-2);
+}
+.tag.orange {
+  background: var(--orange-tint);
+  color: var(--orange-ink);
+}
+.tag.green {
+  background: var(--green-tint);
+  color: var(--green);
+}
+.error-text {
+  color: var(--danger);
+}
