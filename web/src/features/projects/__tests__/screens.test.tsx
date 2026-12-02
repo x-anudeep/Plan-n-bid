@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { configureApiClient } from '../../../app/api/client';
 import { setDevUserId } from '../../../app/mock/devUser';
-import { setMockLatency } from '../../../app/mock/mockServer';
+import { sampleData, setMockLatency } from '../../../app/mock/mockServer';
 import { SEED_USERS } from '../../../app/mock/seed';
 import { routes } from '../../../app/routes';
 import { SessionProvider } from '../../../app/session/SessionProvider';
@@ -25,6 +25,8 @@ function renderAs(userName: string, path: string) {
 beforeEach(() => {
   configureApiClient({ mock: true, onUnauthorized: vi.fn() });
   setMockLatency(0);
+  // Fixture rows, not handoff sample data (its ids don't match the seeded users).
+  delete sampleData.staff.projects;
   resetProjectsMock();
 });
 

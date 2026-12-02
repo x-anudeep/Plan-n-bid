@@ -98,11 +98,12 @@ export async function applyOnboarding(db: Db, ctx: Ctx, createInvite: CreateInvi
     }
 
     // Seats: add new, skip planned seats no longer wanted.
-    for (const s of diff.seats.new) {
-      // clock_timestamp() keeps the answer order (now() is the same for the whole transaction).
+    for (const [i, s] of diff.seats.new.entries()) {
+      // Keep the answer order: clock_timestamp() alone can tie (ms clock), so add the position.
       await tx.query(
-        `INSERT INTO planned_seats (tenant_id, name, email, role_keys, status, created_at) VALUES ($1, $2, $3, $4::text[], 'planned', clock_timestamp())`,
-        [t, s.name, s.email, s.role_keys],
+        `INSERT INTO planned_seats (tenant_id, name, email, role_keys, status, created_at)
+         VALUES ($1, $2, $3, $4::text[], 'planned', clock_timestamp() + make_interval(secs => $5::int / 1000.0))`,
+        [t, s.name, s.email, s.role_keys, i],
       );
     }
     for (const s of diff.seats.removed) {

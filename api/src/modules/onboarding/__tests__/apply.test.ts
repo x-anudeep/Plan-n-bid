@@ -234,7 +234,7 @@ describe('preview and apply', () => {
       if (fail && email.startsWith('eve')) throw new Error('SMTP down');
       sent.push(email);
       return { inviteId: (await t.db.query<{ id: string }>(
-        `INSERT INTO invites (tenant_id, email, role_keys, token_hash, expires_at) VALUES ($1, $2, '{}', 'h', now() + interval '1 day') RETURNING id`,
+        `INSERT INTO invites (tenant_id, email, role_keys, token_hash, expires_at) VALUES ($1, $2, '{pm}', 'h-' || gen_random_uuid(), now() + interval '1 day') RETURNING id`,
         [T3, email],
       )).rows[0]!.id };
     };
