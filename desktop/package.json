@@ -6,8 +6,8 @@
   "scripts": {
     "stage": "node scripts/stage.mjs",
     "start": "npm run stage && electron build-app",
-    "dist": "npm run stage && electron-builder --mac dmg --arm64",
-    "dist:intel": "npm run stage && electron-builder --mac dmg --x64"
+    "dist": "npm run stage && electron-builder --mac dmg --universal",
+    "dist:arm64": "npm run stage && electron-builder --mac dmg --arm64"
   },
   "devDependencies": {
     "electron": "^45.6.0",
@@ -32,7 +32,31 @@
       "hardenedRuntime": false
     },
     "dmg": {
-      "title": "PLAN N BID"
+      "title": "PLAN N BID",
+      "artifactName": "PLAN-N-BID-${version}-mac.dmg",
+      "window": {
+        "width": 560,
+        "height": 440
+      },
+      "contents": [
+        {
+          "x": 140,
+          "y": 170,
+          "type": "file"
+        },
+        {
+          "x": 420,
+          "y": 170,
+          "type": "link",
+          "path": "/Applications"
+        },
+        {
+          "x": 280,
+          "y": 330,
+          "type": "file",
+          "path": "resources/HOW-TO-OPEN.txt"
+        }
+      ]
     }
   }
 }

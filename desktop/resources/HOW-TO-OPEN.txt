@@ -1,0 +1,21 @@
+PLAN N BID — how to open (first time only)
+
+1. Drag "PLAN N BID" onto the Applications folder.
+2. Open it from Applications.
+
+macOS will say it can't verify the app, because PLAN N BID isn't registered
+with Apple yet. That's expected. To allow it, either:
+
+  A) System Settings → Privacy & Security → scroll down → "Open Anyway"
+     next to PLAN N BID → enter your password → Open.
+
+  or
+
+  B) Open Terminal and paste:
+       xattr -cr "/Applications/PLAN N BID.app"
+     then open the app again.
+
+You only need to do this once.
+
+Signing in: there are no passwords. Click "✉ Mailbox" (bottom right of the app)
+to see your sign-in links and 6-digit codes. Test admin: admin@usstair.test
