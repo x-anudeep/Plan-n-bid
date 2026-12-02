@@ -119,6 +119,24 @@ describe('New project', () => {
     expect(within(summary).getByText('Yes, emailed jordan@buildco.test')).toBeInTheDocument();
   });
 
+  it('offers trades, price scope and custom fields from onboarding, and sends custom_fields', async () => {
+    const user = userEvent.setup();
+    const { projectsApi } = await import('../api');
+    const create = vi.spyOn(projectsApi, 'create');
+    renderAs('Alex Admin', '/projects/new');
+    const wage = await screen.findByRole('combobox', { name: 'Wage type' });
+    await user.type(screen.getByRole('textbox', { name: 'Project name *' }), 'Union Hall Rail');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Trade' }), 'railings');
+    await user.click(screen.getByRole('button', { name: 'Galvanizing' }));
+    await user.selectOptions(wage, 'Prevailing');
+    await user.click(screen.getByRole('button', { name: 'Create project' }));
+    await screen.findByRole('heading', { name: /^Created B-/ });
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ trade: 'railings', price_scope: ['Galvanizing'], custom_fields: { wage_type: 'Prevailing' } }),
+    );
+    create.mockRestore();
+  });
+
   it('requires a name', async () => {
     const user = userEvent.setup();
     renderAs('Alex Admin', '/projects/new');

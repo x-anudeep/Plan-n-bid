@@ -273,3 +273,38 @@ describe('preview and apply', () => {
     expect((await q(`SELECT 1 FROM planned_seats WHERE tenant_id <> $1`, [T3])).length).toBe(0);
   });
 });
+
+describe('README §8 end to end (Person B parts)', () => {
+  it('onboarding config drives New project; assign; estimator visibility; tenant isolation', async () => {
+    t = await setup();
+    await answerAll(U.admin, {
+      ...E2E_ANSWERS,
+      company: { name: 'U.S. Stair', email_domain: 'usstair.test' },
+      people: { people: [] },
+      multi_role: { people: [] },
+      custom_fields: { fields: [{ label: 'Bond required', type: 'bool', required: true }] },
+    });
+    expect((await api(U.admin, 'POST', '/onboarding/apply')).statusCode).toBe(200);
+
+    // New project screen options come from the applied config.
+    const o = (await api(U.admin, 'GET', '/projects/options')).json();
+    expect(o.trades.map((x: { key: string }) => x.key).sort()).toEqual(['railings', 'stairs']);
+    expect(o.custom_fields).toMatchObject([{ key: 'bond_required', type: 'bool', required: true }]);
+    expect(o.upload_limit_mb).toBe(100);
+
+    // Required custom field enforced; then created with a B-#### number.
+    expect((await api(U.admin, 'POST', '/projects', { name: 'E2E Stair' })).json()).toMatchObject({ field: 'custom_fields.bond_required' });
+    const created = await api(U.admin, 'POST', '/projects', { name: 'E2E Stair', trade: 'stairs', custom_fields: { bond_required: true } });
+    expect(created.statusCode).toBe(201);
+    const p = created.json();
+    expect(p.number).toMatch(/^B-\d{4}$/);
+
+    // Assign → the estimator sees it; another estimator and another tenant do not.
+    expect((await t.app.inject({ method: 'PATCH', url: `/api/staff/v1/projects/${p.id}`, headers: t.as(U.admin), payload: { estimator_id: U.evan } })).statusCode).toBe(200);
+    const mine = (await api(U.evan, 'GET', '/projects?estimator=me')).json();
+    expect(mine.items.map((x: { id: string }) => x.id)).toContain(p.id);
+    expect((await api(U.erin, 'GET', `/projects/${p.id}`)).statusCode).toBe(404);
+    expect((await api(U.otherAdmin, 'GET', `/projects/${p.id}`)).statusCode).toBe(404);
+    expect(T1).toBeTruthy();
+  });
+});
