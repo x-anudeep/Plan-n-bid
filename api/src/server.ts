@@ -7,6 +7,7 @@ import { registerErrorHandler } from './middleware/errors.js';
 import type { CreateInvite } from './modules/team/invites.service.js';
 import { makeCreateInvite } from './modules/team/invites.service.js';
 import { customerMeRoutes, staffMeRoutes } from './modules/auth/me.routes.js';
+import { staffAuthRoutes } from './modules/auth/staff-auth.routes.js';
 import { createRateLimiter, type RateLimiter } from './middleware/rateLimit.js';
 
 export type AppDeps = { db: Db; createInvite?: CreateInvite; uploadDir?: string; config?: Partial<Config> };
@@ -62,6 +63,7 @@ export async function buildApp(deps: AppDeps) {
 
   await app.register(
     async (staff) => {
+      await staff.register(staffAuthRoutes);
       await staff.register(staffMeRoutes);
       for (const mod of staffModules) await staff.register(mod);
     },
