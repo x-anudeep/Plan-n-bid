@@ -4,6 +4,7 @@ import { requirePermission, requireStaff } from '../../middleware/auth.js';
 import { AppError, notFound } from '../../middleware/errors.js';
 import { GROUPS, QUESTIONS, QUESTIONS_VERSION, answerSchemas, isQuestionKey } from './questions.v1.js';
 import { loadAnswers, loadStatus } from './onboarding.store.js';
+import { buildPreview } from './onboarding.service.js';
 
 const guard = { preHandler: [requireStaff(), requirePermission('team.manage')] };
 
@@ -23,6 +24,14 @@ export const onboardingRoutes: FastifyPluginAsync = async (app) => {
         next_key: next?.key ?? null,
         complete: QUESTIONS.every((q) => q.optional || q.key in answers),
       };
+    }),
+  );
+
+  // GET /onboarding/preview: generated config + diff against the current setup.
+  app.get('/onboarding/preview', guard, async (req) =>
+    withTenant(db, req.ctx.tenantId, async (tx) => {
+      const { config, diff, missing } = await buildPreview(tx, req.ctx.tenantId);
+      return { config, diff, missing, ready: missing.length === 0 };
     }),
   );
 
