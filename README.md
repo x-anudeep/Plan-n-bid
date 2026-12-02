@@ -337,3 +337,40 @@ Customers (sign in at `/customer/signup` → "Sign in"):
 | dana@apexstructural.test | Dana R. | Apex Structural |
 
 Mock mode (`npm run dev:mock`): pick any user in the Dev user menu; customer codes are `123456`.
+
+## 14. Desktop app (.dmg)
+
+The desktop app is the whole product in one Mac app: it starts the API inside the app with its own
+database (PGlite) in `~/Library/Application Support/PLAN N BID`, so no Docker or internet is needed.
+
+```bash
+cd desktop
+npm ci
+npm run dist          # → desktop/dist/PLAN N BID-0.1.0-arm64.dmg (Apple silicon)
+npm run dist:intel    # Intel Macs
+npm start             # run it without packaging
+```
+
+- First launch loads the demo companies and test logins (§13) and opens **Get started**.
+- No email is sent: a **✉ Mailbox** button (bottom right) shows sign-in links, invite links and codes.
+- Data stays on that Mac and survives restarts. Each person who installs it gets their own data.
+- The app isn't signed with an Apple Developer ID, so the first time: right-click the app → **Open** → **Open**.
+  (Signing and notarising needs an Apple Developer account and `mac.identity` in `desktop/package.json`.)
+
+## 15. Host it online (Render)
+
+`render.yaml` describes one web service (API + web app on one address) and a Postgres database.
+
+1. Sign in at https://render.com with GitHub → **New → Blueprint** → choose this repo → **Apply**.
+2. Fill in the variables Render asks for:
+   - `APP_URL`: the service address, e.g. `https://plan-n-bid.onrender.com`
+   - `SMTP_USER` / `SMTP_PASS` / `EMAIL_FROM`: a Gmail address and its App Password
+     (Google Account → Security → 2-Step Verification on → App passwords). Never your normal password.
+   - `DEFAULT_TENANT_SLUG`: leave empty for now.
+3. Open the address → **Get started** with your work email → the link arrives in your inbox → answer the
+   setup questions. Your workspace slug is shown on the Team page URL / `/api/staff/v1/me`; put it in
+   `DEFAULT_TENANT_SLUG` so `/customer/signup` is your company's customer portal.
+
+Notes: the hosted site has no demo data (seed users use `.test` addresses that can't get email).
+Render's free plan sleeps when idle (first request takes ~30 s) and free Postgres expires after 30 days;
+any Postgres works (Neon, Supabase): set `DATABASE_URL` to its connection string.
