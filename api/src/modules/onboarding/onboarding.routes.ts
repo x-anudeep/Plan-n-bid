@@ -5,6 +5,7 @@ import { AppError, notFound } from '../../middleware/errors.js';
 import { GROUPS, QUESTIONS, QUESTIONS_VERSION, answerSchemas, isQuestionKey } from './questions.v1.js';
 import { loadAnswers, loadStatus } from './onboarding.store.js';
 import { buildPreview } from './onboarding.service.js';
+import { applyOnboarding } from './apply.service.js';
 
 const guard = { preHandler: [requireStaff(), requirePermission('team.manage')] };
 
@@ -34,6 +35,9 @@ export const onboardingRoutes: FastifyPluginAsync = async (app) => {
       return { config, diff, missing, ready: missing.length === 0 };
     }),
   );
+
+  // POST /onboarding/apply: write the generated config, then send invites.
+  app.post('/onboarding/apply', guard, async (req) => applyOnboarding(db, req.ctx, app.deps.createInvite));
 
   // PUT /onboarding/answers/{key}: { answer }. Validated per question, saved, status → in_progress.
   app.put<{ Params: { key: string } }>('/onboarding/answers/:key', guard, async (req) => {
