@@ -21,7 +21,11 @@ export const conflict = (msg: string, code = 'conflict', field?: string) => new 
 export const invalid = (field: string, message: string, code = 'invalid') => new AppError(422, code, message, field);
 export const tooManyRequests = (msg = 'Too many attempts. Wait a minute and try again.') => new AppError(429, 'rate_limited', msg);
 
-export function registerErrorHandler(app: FastifyInstance) {
+/**
+ * `spa`: unknown GET pages (not /api, not /health) get the web app's index.html so
+ * client-side routes like /team survive a refresh. Needs @fastify/static registered.
+ */
+export function registerErrorHandler(app: FastifyInstance, opts: { spa?: boolean } = {}) {
   app.setErrorHandler((err: FastifyError | AppError | ZodError, req, reply) => {
     if (err instanceof AppError) {
       return reply.status(err.status).send({ code: err.code, message: err.message, field: err.field ?? null });
@@ -44,5 +48,9 @@ export function registerErrorHandler(app: FastifyInstance) {
       field: null,
     });
   });
-  app.setNotFoundHandler((_req, reply) => reply.status(404).send({ code: 'not_found', message: 'Not found.', field: null }));
+  app.setNotFoundHandler((req, reply) => {
+    const page = req.method === 'GET' && !req.url.startsWith('/api/') && !req.url.startsWith('/health');
+    if (opts.spa && page) return reply.type('text/html').sendFile('index.html');
+    return reply.status(404).send({ code: 'not_found', message: 'Not found.', field: null });
+  });
 }

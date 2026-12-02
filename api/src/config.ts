@@ -14,6 +14,12 @@ export type Config = {
   /** Customer portal tenant when a request doesn't name one. */
   defaultTenantSlug: string;
   uploadDir: string;
+  /** Interface to listen on (0.0.0.0 for servers, 127.0.0.1 for the desktop app). */
+  host: string;
+  /** Built web app (web/dist) to serve from this server, or null when the web app is served separately. */
+  webDist: string | null;
+  /** Local Mailbox (GET /api/dev/mailbox) for the desktop app. Never in production. */
+  mailbox: boolean;
 };
 
 function nodeEnv(v: string | undefined): Config['nodeEnv'] {
@@ -33,5 +39,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     cookieSecure: env.COOKIE_SECURE !== '0',
     defaultTenantSlug: env.DEFAULT_TENANT_SLUG ?? 'us-stair',
     uploadDir: env.UPLOAD_DIR ?? '.data/uploads',
+    host: env.HOST ?? '0.0.0.0',
+    webDist: env.WEB_DIST || null,
+    mailbox: ne !== 'production' && env.MAILBOX === '1',
   };
 }

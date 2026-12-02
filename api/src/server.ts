@@ -1,6 +1,10 @@
 // Fastify app. Staff routes live under /api/staff/v1, customer routes under
 // /api/customer/v1 (README §3). Person B's modules go in `staffModules`.
 import Fastify, { type FastifyPluginAsync, type FastifyRequest } from 'fastify';
+import fastifyStatic from '@fastify/static';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { sentEmails } from './lib/email.js';
 import { loadConfig, type Config } from './config.js';
 import type { Db } from './db/index.js';
 import { registerErrorHandler } from './middleware/errors.js';
@@ -58,7 +62,11 @@ export async function buildApp(deps: AppDeps) {
   app.decorate('deps', full);
   app.decorate('rateLimiter', createRateLimiter());
   app.decorateRequest('ctx', null as never);
-  registerErrorHandler(app);
+  const webDist = config.webDist ? resolve(config.webDist) : null;
+  if (webDist && !existsSync(resolve(webDist, 'index.html'))) throw new Error(`WEB_DIST has no index.html: ${webDist}`);
+  registerErrorHandler(app, { spa: Boolean(webDist) });
+  // One server for everything: the built web app is served next to the API.
+  if (webDist) await app.register(fastifyStatic, { root: webDist, wildcard: false, index: ['index.html'] });
 
   app.get('/health', async () => {
     await deps.db.query('SELECT 1');
@@ -82,6 +90,16 @@ export async function buildApp(deps: AppDeps) {
     },
     { prefix: '/api/customer/v1' },
   );
+
+  // Desktop app only (MAILBOX=1, never in production): the emails this machine "sent",
+  // so people can open sign-in links and codes without a mail server.
+  if (config.mailbox) {
+    app.get('/api/dev/mailbox', async (req, reply) => {
+      const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
+      if (!local) return reply.status(404).send({ code: 'not_found', message: 'Not found.', field: null });
+      return [...sentEmails()].reverse();
+    });
+  }
 
   return app;
 }
