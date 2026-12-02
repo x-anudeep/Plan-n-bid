@@ -81,13 +81,13 @@ describe('route guards', () => {
 
   it('signed out on the customer portal → /customer/signup with next', async () => {
     const r = renderAt('/customer', null);
-    await screen.findByRole('heading', { name: 'Customer sign-in' });
+    await screen.findByRole('heading', { name: /Get stair and rail quotations/ });
     expect(where(r)).toBe('/customer/signup?next=%2Fcustomer');
   });
 
   it('customer on a staff page → /customer', async () => {
     const r = renderAt('/home', customer);
-    await screen.findByRole('heading', { name: 'Your projects' });
+    await screen.findByRole('heading', { name: /Your quotations from/ });
     expect(where(r)).toBe('/customer');
   });
 
@@ -147,7 +147,7 @@ describe('route guards', () => {
 
   it('/accept-invite stays open even when signed in', async () => {
     const r = renderAt('/accept-invite?token=abc', staff(['admin']));
-    await screen.findByRole('heading', { name: 'Accept your invite' });
+    await screen.findByRole('heading', { name: /invite/i });
     expect(where(r)).toBe('/accept-invite?token=abc');
   });
 });
