@@ -28,7 +28,8 @@
       "target": [
         "dmg"
       ],
-      "identity": null
+      "identity": "-",
+      "hardenedRuntime": false
     },
     "dmg": {
       "title": "PLAN N BID"
