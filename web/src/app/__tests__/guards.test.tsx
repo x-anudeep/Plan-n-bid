@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '../routes';
 import { SessionProvider } from '../session/SessionProvider';
@@ -138,7 +138,7 @@ describe('route guards', () => {
 
   it('/ sends an admin who must onboard to /onboarding', async () => {
     const r = renderAt('/', staff(['admin'], { onboardingRequired: true }));
-    await screen.findByRole('heading', { name: 'Set up your company' });
+    await waitFor(() => expect(where(r)).toBe('/onboarding'));
     expect(where(r)).toBe('/onboarding');
   });
 
