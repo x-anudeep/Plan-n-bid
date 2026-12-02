@@ -1,8 +1,9 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { withTenant } from '../../db/index.js';
-import { requireStaff } from '../../middleware/auth.js';
+import { requirePermission, requireStaff } from '../../middleware/auth.js';
 import { notFound } from '../../middleware/errors.js';
-import { getVisibleProject } from './projects.service.js';
+import { projectInputSchema } from './project.dto.js';
+import { getVisibleProject, updateProject } from './projects.service.js';
 import { countProjects, filtersSchema, searchProjects } from './search.js';
 
 /** Staff projects routes, mounted under /api/staff/v1. */
@@ -24,4 +25,16 @@ export const projectsRoutes: FastifyPluginAsync = async (app) => {
     if (!p) throw notFound('Project not found.');
     return p;
   });
+
+  // PATCH /projects/{id}: assign (estimator_id; null unassigns) and edit ProjectInput fields.
+  app.patch<{ Params: { id: string } }>(
+    '/projects/:id',
+    { preHandler: [requireStaff(), requirePermission('projects.manage')] },
+    async (req) => {
+      const input = projectInputSchema.parse(req.body ?? {});
+      const p = await withTenant(db, req.ctx.tenantId, (tx) => updateProject(tx, req.ctx, req.params.id, input));
+      if (!p) throw notFound('Project not found.');
+      return p;
+    },
+  );
 };
