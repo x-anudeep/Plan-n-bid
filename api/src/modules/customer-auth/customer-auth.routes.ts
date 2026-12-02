@@ -30,12 +30,17 @@ const tenantField = z.string().trim().toLowerCase().max(60).optional();
 const codeInvalid = () => new AppError(401, 'code_invalid', "That code didn't work. Check the email or send a new code.", 'code');
 const codeLocked = () => new AppError(401, 'code_locked', 'Too many wrong tries. Send a new code.', 'code');
 
-async function tenantFor(db: Queryable, slug: string) {
-  const { rows } = await db.query<{ id: string; name: string; email_domain: string | null }>(
-    `SELECT id, name, email_domain FROM tenants WHERE slug = $1`,
+async function tenantFor(db: Queryable, slug: string, opts: { allowClosed?: boolean } = {}) {
+  const { rows } = await db.query<{ id: string; name: string; email_domain: string | null; customer_portal: boolean }>(
+    `SELECT id, name, email_domain, coalesce((settings #>> '{portals,customer}')::boolean, true) AS customer_portal
+       FROM tenants WHERE slug = $1`,
     [slug],
   );
   if (!rows[0]) throw notFound('We couldn’t find that fabricator.');
+  // Onboarding can turn the customer portal off (settings.portals.customer = false).
+  if (!rows[0].customer_portal && !opts.allowClosed) {
+    throw new AppError(403, 'portal_off', `${rows[0].name} doesn’t use the customer portal. Contact them directly for a quotation.`);
+  }
   return rows[0];
 }
 
@@ -78,8 +83,8 @@ export const customerAuthRoutes: FastifyPluginAsync = async (app) => {
 
   app.get('/auth/tenant', async (req) => {
     const q = z.object({ tenant: tenantField }).parse(req.query);
-    const t = await tenantFor(db, q.tenant ?? config.defaultTenantSlug);
-    return { name: t.name, slug: q.tenant ?? config.defaultTenantSlug };
+    const t = await tenantFor(db, q.tenant ?? config.defaultTenantSlug, { allowClosed: true });
+    return { name: t.name, slug: q.tenant ?? config.defaultTenantSlug, customer_portal: t.customer_portal };
   });
 
   app.post('/auth/signup', async (req, reply) => {

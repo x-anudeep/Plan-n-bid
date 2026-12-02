@@ -36,17 +36,17 @@ export function initials(name: string | null | undefined): string {
     .toUpperCase();
 }
 
-/** The fabricator's public name for customer pages ("U.S. Stair"); null until loaded. */
-export function useFabricatorName(load: () => Promise<{ name: string }>) {
-  const [name, setName] = useState<string | null>(null);
+/** The fabricator's public info for customer pages ("U.S. Stair", portal on/off); null until loaded. */
+export function useFabricator(load: () => Promise<{ name: string; customer_portal?: boolean }>) {
+  const [info, setInfo] = useState<{ name: string; customer_portal?: boolean } | null>(null);
   useEffect(() => {
     let live = true;
     load()
-      .then((t) => live && setName(t.name))
-      .catch(() => live && setName(null));
+      .then((t) => live && setInfo(t))
+      .catch(() => live && setInfo(null));
     return () => {
       live = false;
     };
   }, [load]);
-  return name;
+  return info;
 }

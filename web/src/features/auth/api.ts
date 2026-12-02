@@ -46,7 +46,7 @@ export const authApi = {
     apiClient.staff.post<unknown>('/auth/accept-invite', name ? { token, name } : { token }, quiet),
 
   // customer
-  fabricator: () => apiClient.customer.get<{ name: string; slug: string }>('/auth/tenant', quiet),
+  fabricator: () => apiClient.customer.get<{ name: string; slug: string; customer_portal?: boolean }>('/auth/tenant', quiet),
   customerSignup: (email: string, persona: Persona) => apiClient.customer.post<void>('/auth/signup', { email, persona }, quiet),
   customerLogin: (email: string) => apiClient.customer.post<void>('/auth/login', { email }, quiet),
   verifyCode: (email: string, code: string) => apiClient.customer.post<VerifyResult>('/auth/verify', { email, code }, quiet),

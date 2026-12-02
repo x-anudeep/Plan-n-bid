@@ -340,8 +340,25 @@ describe('customer sign-up and sign-in with a code', () => {
 
 describe('public fabricator name', () => {
   it('names the default tenant, 404 for an unknown one', async () => {
-    expect((await get('/api/customer/v1/auth/tenant')).json()).toEqual({ name: 'U.S. Stair Corporation', slug: 'us-stair' });
+    expect((await get('/api/customer/v1/auth/tenant')).json()).toEqual({ name: 'U.S. Stair Corporation', slug: 'us-stair', customer_portal: true });
     expect((await get('/api/customer/v1/auth/tenant?tenant=nope')).statusCode).toBe(404);
+  });
+});
+
+describe('customer portal switched off by onboarding', () => {
+  it('refuses customer sign-up, sign-in and codes; the public name still says so', async () => {
+    await t.db.query(`UPDATE tenants SET settings = settings || '{"portals": {"staff": true, "customer": false, "supplier": false}}' WHERE id = $1`, [T1]);
+    expect((await get('/api/customer/v1/auth/tenant')).json()).toMatchObject({ customer_portal: false });
+    for (const [url, body] of [
+      ['/api/customer/v1/auth/signup', { email: 'dana@buildco.test', persona: 'general_contractor' }],
+      ['/api/customer/v1/auth/login', { email: 'casey@buildco.test' }],
+      ['/api/customer/v1/auth/verify', { email: 'casey@buildco.test', code: '123456' }],
+    ] as const) {
+      const r = await post(url, body);
+      expect(r.statusCode).toBe(403);
+      expect(r.json()).toMatchObject({ code: 'portal_off' });
+    }
+    expect(sentEmails()).toHaveLength(0);
   });
 });
 

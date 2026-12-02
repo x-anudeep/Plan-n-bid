@@ -4,7 +4,7 @@ import { isMockMode } from '../../app/api/client';
 import { isApiError } from '../../app/api/errors';
 import { useSession } from '../../app/session/useSession';
 import { authApi, emailHint, PERSONAS, type Persona } from './api';
-import { DevOnly, errorText, useFabricatorName } from './ui';
+import { DevOnly, errorText, useFabricator } from './ui';
 import './auth.css';
 
 type Step = 'email' | 'login' | 'code' | 'done';
@@ -18,8 +18,8 @@ const loadFabricator = () => authApi.fabricator();
  * Sign in: email → code. Customers can never pick a staff role here.
  */
 export default function CustomerSignUpPage() {
-  const fab = useFabricatorName(loadFabricator);
-  const fabName = fab ?? 'your fabricator';
+  const fabInfo = useFabricator(loadFabricator);
+  const fabName = fabInfo?.name ?? 'your fabricator';
   const [step, setStep] = useState<Step>('email');
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
   const [email, setEmail] = useState('');
@@ -84,6 +84,20 @@ export default function CustomerSignUpPage() {
     } catch (err) {
       setError(errorText(err));
     }
+  }
+
+  if (fabInfo?.customer_portal === false) {
+    return (
+      <section className="au" aria-labelledby="cs-title">
+        <h1 id="cs-title" className="disp">
+          {fabName} doesn’t use the customer portal.
+        </h1>
+        <p className="lede muted">Contact them directly to send plans or ask for a quotation.</p>
+        <p className="muted small">
+          Work at {fabName}? <Link to="/signin">Staff sign-in</Link>.
+        </p>
+      </section>
+    );
   }
 
   const stepLabel = step === 'done' ? 'Account created' : mode === 'login' ? 'Sign in' : `Sign up · ${step === 'code' ? 2 : 1} of 2`;

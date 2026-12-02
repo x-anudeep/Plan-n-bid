@@ -71,6 +71,10 @@ export default function SignUpPage() {
       <h1 id="su-title" className="disp">
         Get started with your work email.
       </h1>
+      <p className="muted" style={{ margin: 0 }}>
+        We’ll email you a sign-in link, then ask a few questions about your company (what you do, your team, the portals you need) and set
+        PLAN N BID up to match. You only answer them once.
+      </p>
       <label className="au-field">
         Work email
         <input
