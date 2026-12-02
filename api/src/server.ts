@@ -7,12 +7,14 @@ import { registerErrorHandler } from './middleware/errors.js';
 import type { CreateInvite } from './modules/team/invites.service.js';
 import { makeCreateInvite } from './modules/team/invites.service.js';
 import { customerMeRoutes, staffMeRoutes } from './modules/auth/me.routes.js';
+import { createRateLimiter, type RateLimiter } from './middleware/rateLimit.js';
 
 export type AppDeps = { db: Db; createInvite?: CreateInvite; uploadDir?: string; config?: Partial<Config> };
 
 declare module 'fastify' {
   interface FastifyInstance {
     deps: Required<Omit<AppDeps, 'config'>>;
+    rateLimiter: RateLimiter;
   }
 }
 
@@ -49,6 +51,7 @@ export async function buildApp(deps: AppDeps) {
   app.decorate('db', deps.db);
   app.decorate('config', config);
   app.decorate('deps', full);
+  app.decorate('rateLimiter', createRateLimiter());
   app.decorateRequest('ctx', null as never);
   registerErrorHandler(app);
 

@@ -4,13 +4,18 @@
 //   requireCustomer()       401 unless a customer user is signed in
 //   requirePermission(key)  403 unless the staff user holds `key`
 //
-// Each sets `request.ctx`. This is the development stub: the `X-Dev-User-Id` header
-// names a seeded user. It only works when config.devAuth is on, which is never in
-// production (loadConfig forces it off and buildApp refuses to start with it on).
+// Each sets `request.ctx`. The session comes from the portal's httpOnly cookie
+// (see modules/auth/sessions.ts). A session stops working as soon as it is revoked,
+// expires, or its user is deactivated (checked on every request).
+//
+// Development only: with NODE_ENV=development and DEV_AUTH=1 (config.devAuth), the
+// `X-Dev-User-Id` header names a seeded user when there is no session cookie. It is
+// never on in production: loadConfig forces it off and buildApp refuses to start.
 import type { FastifyRequest, preHandlerHookHandler } from 'fastify';
 import type { Config } from '../config.js';
 import type { Db, Queryable } from '../db/index.js';
 import { forbidden, unauthorized } from './errors.js';
+import { findSession, sessionToken } from '../modules/auth/sessions.js';
 
 export type Ctx = {
   tenantId: string;
@@ -79,11 +84,23 @@ function devUserId(req: FastifyRequest): string | null {
   return isUuid(id) ? id : null;
 }
 
+async function resolve(req: FastifyRequest, subjectType: 'staff' | 'customer'): Promise<Ctx | null> {
+  const db = req.server.db;
+  const load = subjectType === 'staff' ? loadStaffCtx : loadCustomerCtx;
+  const token = sessionToken(req, subjectType);
+  if (token) {
+    const s = await findSession(db, token, subjectType);
+    // A cookie that no longer works never falls back to the dev header.
+    return s ? load(db, s.subject_id, s.tenant_id) : null;
+  }
+  const dev = devUserId(req);
+  return dev ? load(db, dev) : null;
+}
+
 /** 401 if no staff user. */
 export function requireStaff(): preHandlerHookHandler {
   return async function (req: FastifyRequest) {
-    const id = devUserId(req);
-    const ctx = id ? await loadStaffCtx(req.server.db, id) : null;
+    const ctx = await resolve(req, 'staff');
     if (!ctx) throw unauthorized();
     req.ctx = ctx;
   } as preHandlerHookHandler;
@@ -92,8 +109,7 @@ export function requireStaff(): preHandlerHookHandler {
 /** 401 if no customer user. */
 export function requireCustomer(): preHandlerHookHandler {
   return async function (req: FastifyRequest) {
-    const id = devUserId(req);
-    const ctx = id ? await loadCustomerCtx(req.server.db, id) : null;
+    const ctx = await resolve(req, 'customer');
     if (!ctx) throw unauthorized();
     req.ctx = ctx;
   } as preHandlerHookHandler;
