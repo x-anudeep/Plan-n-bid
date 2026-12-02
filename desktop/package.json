@@ -1,0 +1,37 @@
+{
+  "name": "plan-n-bid-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Builds the PLAN N BID desktop app (.dmg)",
+  "scripts": {
+    "stage": "node scripts/stage.mjs",
+    "start": "npm run stage && electron build-app",
+    "dist": "npm run stage && electron-builder --mac dmg --arm64",
+    "dist:intel": "npm run stage && electron-builder --mac dmg --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.qbotica.plannbid",
+    "productName": "PLAN N BID",
+    "directories": {
+      "app": "build-app",
+      "output": "dist",
+      "buildResources": "resources"
+    },
+    "asar": false,
+    "npmRebuild": false,
+    "mac": {
+      "category": "public.app-category.business",
+      "target": [
+        "dmg"
+      ],
+      "identity": null
+    },
+    "dmg": {
+      "title": "PLAN N BID"
+    }
+  }
+}
