@@ -8,6 +8,7 @@ import type { CreateInvite } from './modules/team/invites.service.js';
 import { makeCreateInvite } from './modules/team/invites.service.js';
 import { customerMeRoutes, staffMeRoutes } from './modules/auth/me.routes.js';
 import { staffAuthRoutes } from './modules/auth/staff-auth.routes.js';
+import { customerAuthRoutes } from './modules/customer-auth/customer-auth.routes.js';
 import { createRateLimiter, type RateLimiter } from './middleware/rateLimit.js';
 
 export type AppDeps = { db: Db; createInvite?: CreateInvite; uploadDir?: string; config?: Partial<Config> };
@@ -72,6 +73,7 @@ export async function buildApp(deps: AppDeps) {
 
   await app.register(
     async (customer) => {
+      await customer.register(customerAuthRoutes);
       await customer.register(customerMeRoutes);
     },
     { prefix: '/api/customer/v1' },
