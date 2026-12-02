@@ -2,8 +2,8 @@ import { permissionsForRoles } from '../permissions';
 
 /**
  * Seeded users for mock mode and the dev-only user picker.
- * TODO(b): align ids with Person A's db/seed once PR #1 lands, so the same
- * picker can drive the real backend through the `X-Dev-User-Id` header.
+ * Ids match db/seed/seed.sql, so the same picker drives the dev backend
+ * through the `X-Dev-User-Id` header. Re-check against Person A's seed when PR #1 lands.
  */
 export type SeedStaff = {
   kind: 'staff';
@@ -29,14 +29,16 @@ export type SeedUser = SeedStaff | SeedCustomer;
 export const SEED_TENANTS = {
   usStair: { id: '00000000-0000-4000-a000-000000000001', name: 'U.S. Stair', slug: 'us-stair' },
   other: { id: '00000000-0000-4000-a000-000000000002', name: 'Second Tenant Co.', slug: 'second-tenant' },
+  newco: { id: '00000000-0000-4000-a000-000000000003', name: 'NewCo Metals', slug: 'newco' },
 } as const;
 
 const T1 = SEED_TENANTS.usStair.id;
 const T2 = SEED_TENANTS.other.id;
+const T3 = SEED_TENANTS.newco.id;
 
 export const SEED_USERS: SeedUser[] = [
   { kind: 'staff', id: '00000000-0000-4000-b000-000000000001', name: 'Alex Admin', email: 'admin@usstair.test', roles: ['admin'], tenantId: T1 },
-  { kind: 'staff', id: '00000000-0000-4000-b000-000000000002', name: 'Nora New', email: 'owner@newco.test', roles: ['admin'], tenantId: T1, onboardingRequired: true },
+  { kind: 'staff', id: '00000000-0000-4000-b000-000000000002', name: 'Nora New', email: 'owner@newco.test', roles: ['admin'], tenantId: T3, onboardingRequired: true },
   { kind: 'staff', id: '00000000-0000-4000-b000-000000000003', name: 'Priya PM', email: 'pm@usstair.test', roles: ['pm', 'estimator'], tenantId: T1 },
   { kind: 'staff', id: '00000000-0000-4000-b000-000000000004', name: 'Evan Estimator', email: 'evan@usstair.test', roles: ['estimator'], tenantId: T1 },
   { kind: 'staff', id: '00000000-0000-4000-b000-000000000005', name: 'Erin Estimator', email: 'erin@usstair.test', roles: ['estimator'], tenantId: T1 },
