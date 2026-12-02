@@ -3,7 +3,8 @@ import { withTenant } from '../../db/index.js';
 import { requirePermission, requireStaff } from '../../middleware/auth.js';
 import { notFound } from '../../middleware/errors.js';
 import { getHome, listEstimators } from './home.service.js';
-import { projectInputSchema } from './project.dto.js';
+import { createProject } from './create.service.js';
+import { createProjectSchema, projectInputSchema } from './project.dto.js';
 import { getVisibleProject, updateProject } from './projects.service.js';
 import { countProjects, filtersSchema, searchProjects } from './search.js';
 
@@ -27,6 +28,13 @@ export const projectsRoutes: FastifyPluginAsync = async (app) => {
       // Counts only on the first page (they don't change while paging).
       return filters.cursor ? page : { ...page, counts: await countProjects(tx, req.ctx, filters) };
     });
+  });
+
+  // POST /projects: number generated per tenant (B-####).
+  app.post('/projects', { preHandler: [requireStaff(), requirePermission('projects.manage')] }, async (req, reply) => {
+    const input = createProjectSchema.parse(req.body ?? {});
+    const p = await withTenant(db, req.ctx.tenantId, (tx) => createProject(tx, req.ctx, input));
+    return reply.status(201).send(p);
   });
 
   app.get<{ Params: { id: string } }>('/projects/:id', { preHandler: requireStaff() }, async (req) => {
