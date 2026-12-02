@@ -25,6 +25,7 @@ const patch = (user: string, body: unknown) =>
 
 describe('GET /projects/options', () => {
   it('returns the tenant onboarding config, defaults before onboarding', async () => {
+    await t.db.query(`DELETE FROM tenant_trades WHERE tenant_id = $1`, [T1]);
     await t.db.query(`INSERT INTO tenant_trades (tenant_id, key, label) VALUES ($1, 'stairs', 'Stairs'), ($1, 'railings', 'Railings')`, [T1]);
     await t.db.query(
       `UPDATE tenants SET settings = settings || '{"price_scope_options": {"stairs": ["Fabricate", "Galvanizing"]}, "customer_personas": ["gc"]}' WHERE id = $1`,
