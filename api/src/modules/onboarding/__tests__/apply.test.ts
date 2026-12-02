@@ -59,9 +59,9 @@ describe('onboarding questions and answers', () => {
     t = await setup();
     const first = (await api(U.newAdmin, 'GET', '/onboarding')).json();
     expect(first).toMatchObject({ status: 'not_started', version: 1, next_key: 'company', complete: false });
-    expect(first.questions).toHaveLength(13);
+    expect(first.questions).toHaveLength(15);
     expect(first.groups.map((g: { key: string }) => g.key)).toEqual([
-      'company', 'sign_in', 'trades', 'team', 'people', 'approvals', 'customers', 'policies', 'custom_fields',
+      'company', 'portals', 'sign_in', 'trades', 'team', 'people', 'approvals', 'customers', 'policies', 'custom_fields',
     ]);
 
     const bad = await api(U.newAdmin, 'PUT', '/onboarding/answers/company', { answer: { name: 'NewCo', email_domain: 'not a domain' } });
@@ -72,7 +72,7 @@ describe('onboarding questions and answers', () => {
     const ok = await api(U.newAdmin, 'PUT', '/onboarding/answers/company', { answer: { name: 'NewCo', email_domain: 'NewCo.test' } });
     expect(ok.json()).toMatchObject({ answer: { email_domain: 'newco.test' }, status: 'in_progress' });
     const again = (await api(U.newAdmin, 'GET', '/onboarding')).json();
-    expect(again).toMatchObject({ status: 'in_progress', next_key: 'sign_in' });
+    expect(again).toMatchObject({ status: 'in_progress', next_key: 'business' });
     expect(again.questions[0].answer).toEqual({ name: 'NewCo', email_domain: 'newco.test' });
   });
 
@@ -261,6 +261,28 @@ describe('preview and apply', () => {
     const res = (await api(U.newAdmin, 'POST', '/onboarding/apply')).json();
     expect(res.invites).toMatchObject({ sent: ['eve@newco.test'], linked: ['pat@newco.test'] });
     expect((await q(`SELECT 1 FROM invites WHERE tenant_id = $1 AND email = 'pat@newco.test'`, [T3])).length).toBe(1);
+  });
+
+  it('business and portals answers land in tenant settings; customer portal off closes customer sign-up', async () => {
+    t = await setup();
+    await answerAll(U.newAdmin, {
+      ...E2E_ANSWERS,
+      business: { kind: 'fabricator', manufacturing: 'outside', manufacturer_name: 'Desert Steel Works' },
+      portals: { customer: false },
+    });
+    expect((await api(U.newAdmin, 'PUT', '/onboarding/answers/business', { answer: { kind: 'installer', manufacturing: 'outside' } })).json()).toMatchObject({
+      field: 'answer.manufacturer_name',
+    });
+    expect((await api(U.newAdmin, 'POST', '/onboarding/apply')).statusCode).toBe(200);
+    const [tenant] = await q<{ settings: Record<string, unknown> }>(`SELECT settings FROM tenants WHERE id = $1`, [T3]);
+    expect(tenant!.settings).toMatchObject({
+      business_kind: 'fabricator',
+      manufacturing: 'outside',
+      manufacturer_name: 'Desert Steel Works',
+      portals: { staff: true, customer: false, supplier: false },
+    });
+    const signup = await t.app.inject({ method: 'POST', url: '/api/customer/v1/auth/signup', payload: { email: 'x@gc.test', persona: 'other', tenant: 'newco' } });
+    expect(signup.json()).toMatchObject({ code: 'portal_off' });
   });
 
   it('tenant isolation: applying in one tenant changes nothing in another', async () => {

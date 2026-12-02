@@ -165,6 +165,11 @@ export function buildTenantConfig(a: Answers): TenantConfig {
         }
       : null,
     detailing: a.detailing?.mode ?? null,
+    business_kind: a.business?.kind ?? null,
+    manufacturing: a.business?.manufacturing ?? null,
+    manufacturer_name: a.business?.manufacturing === 'outside' ? (a.business.manufacturer_name ?? null) : null,
+    // Staff app always; customer portal on unless turned off; supplier portal reserved.
+    portals: { staff: true, customer: a.portals?.customer ?? true, supplier: false },
     price_scope_options: Object.fromEntries(
       trades.filter((t) => t.enabled).map((t) => [t.key, [...BASE_SCOPE, ...(TRADE_SCOPE[t.key] ?? [])]]),
     ),

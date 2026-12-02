@@ -30,6 +30,8 @@ const FIELD_TYPE_LABELS: Record<FieldType, string> = { text: 'Text', number: 'Nu
 /** What a question shows before it has been answered. */
 export const DEFAULTS: { [K in QuestionKey]: AnswerMap[K] } = {
   company: { name: '', email_domain: '' },
+  business: { kind: 'fabricator', manufacturing: 'in_house', manufacturer_name: null },
+  portals: { customer: true, supplier: false },
   sign_in: { provider: 'microsoft', email_link: true },
   trades: { keys: [], other: [] },
   team_size: { estimating: 0, project_management: 0, purchasing: 0, detailing: 0, sales: 0 },
@@ -298,6 +300,55 @@ export const QUESTION_FIELDS: { [K in QuestionKey]: (p: Props<K>) => ReactNode }
         <Err msg={errors.limit} />
       </label>
     </>
+  ),
+
+  business: ({ value, onChange, errors }) => (
+    <>
+      <Toggle
+        label="What your company does"
+        value={value.kind}
+        onChange={(kind) => onChange({ ...value, kind })}
+        options={[
+          ['fabricator', 'Fabricator / manufacturer'],
+          ['installer', 'Installer / erector'],
+          ['fabricate_install', 'Fabricate and install'],
+          ['distributor', 'Distributor / supplier'],
+        ]}
+      />
+      <p className="muted" style={{ margin: '14px 0 6px' }}>
+        Who manufactures what you sell?
+      </p>
+      <Toggle
+        label="Who manufactures"
+        value={value.manufacturing}
+        onChange={(manufacturing) => onChange({ ...value, manufacturing, manufacturer_name: manufacturing === 'in_house' ? null : value.manufacturer_name })}
+        options={[
+          ['in_house', 'We do, in our own shop'],
+          ['outside', 'An outside shop'],
+        ]}
+      />
+      {value.manufacturing === 'outside' && (
+        <label className="field" style={{ marginTop: 12, maxWidth: 360 }}>
+          <span>Manufacturer’s name</span>
+          <input className="input" value={value.manufacturer_name ?? ''} onChange={(e) => onChange({ ...value, manufacturer_name: e.target.value || null })} />
+          <Err msg={errors.manufacturer_name} />
+        </label>
+      )}
+    </>
+  ),
+
+  portals: ({ value, onChange }) => (
+    <div className="fields" role="group" aria-label="Portals">
+      <label className="check">
+        <input type="checkbox" checked disabled /> Staff app (always on) — your team’s projects, estimates and quotations
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={value.customer} onChange={(e) => onChange({ ...value, customer: e.target.checked })} /> Customer portal — customers sign up, send plans and see your quotations
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={false} disabled /> Supplier portal — coming later (suppliers will quote through bids)
+      </label>
+    </div>
   ),
 
   detailing: ({ value, onChange }) => (

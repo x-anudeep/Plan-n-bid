@@ -2,6 +2,8 @@ import { apiClient } from '../../app/api/client';
 
 export type QuestionKey =
   | 'company'
+  | 'business'
+  | 'portals'
   | 'sign_in'
   | 'trades'
   | 'team_size'
@@ -17,10 +19,13 @@ export type QuestionKey =
 
 export type Job = 'estimating' | 'project_management' | 'purchasing' | 'detailing' | 'sales';
 export type StaffRole = 'admin' | 'pm' | 'estimator' | 'purchasing' | 'detailer' | 'sales';
+export type BusinessKind = 'fabricator' | 'installer' | 'fabricate_install' | 'distributor';
 export type FieldType = 'text' | 'number' | 'date' | 'select' | 'bool';
 
 export type AnswerMap = {
   company: { name: string; email_domain: string };
+  business: { kind: BusinessKind; manufacturing: 'in_house' | 'outside'; manufacturer_name: string | null };
+  portals: { customer: boolean; supplier: false };
   sign_in: { provider: 'microsoft' | 'google' | 'none'; email_link: boolean };
   trades: { keys: string[]; other: string[] };
   team_size: Record<Job, number>;

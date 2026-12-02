@@ -10,6 +10,8 @@ import type { Answers, ConfigDiff, Group, Job, Preview, Question, QuestionKey, S
 
 const QUESTIONS: Omit<Question, 'answer'>[] = [
   { key: 'company', group: 'company', title: 'Company name and email domain', help: 'Your people sign in with this email domain.' },
+  { key: 'business', group: 'company', title: 'What does your company do, and who manufactures?', help: 'Sets up your workspace for how you work. You can change it later.', optional: true },
+  { key: 'portals', group: 'portals', title: 'Which portals will you use?', help: 'Your staff app is always on. The customer portal lets customers sign up, send plans and see quotations.', optional: true },
   { key: 'sign_in', group: 'sign_in', title: 'Do your staff use Microsoft 365 or Google Workspace?', help: 'They can sign in with it. Email sign-in links work too.' },
   { key: 'trades', group: 'trades', title: 'Which trades do you price?', help: 'Sets the trade list and price-scope options on projects.' },
   { key: 'team_size', group: 'team', title: 'Which jobs exist in your company, and how many people do each?', help: 'Count a person under each job they do.' },
@@ -25,6 +27,7 @@ const QUESTIONS: Omit<Question, 'answer'>[] = [
 ];
 const GROUP_LABELS: [string, string][] = [
   ['company', 'Company'],
+  ['portals', 'Portals'],
   ['sign_in', 'Sign-in'],
   ['trades', 'Trades'],
   ['team', 'Team'],
@@ -98,6 +101,10 @@ function build(a: Answers): TenantConfig {
       po_approval_limit: a.po_approval?.limit ?? null,
       po_approver_role: a.po_approval?.role ?? null,
       customer_personas: a.customer_types?.types ?? null,
+      business_kind: a.business?.kind ?? null,
+      manufacturing: a.business?.manufacturing ?? null,
+      manufacturer_name: a.business?.manufacturing === 'outside' ? (a.business.manufacturer_name ?? null) : null,
+      portals: { staff: true, customer: a.portals?.customer ?? true, supplier: false },
       restricted_projects: a.restricted ? { enabled: a.restricted.takes_restricted, allowed_roles: ['admin', ...a.restricted.allowed_roles] } : null,
     },
     custom_fields: (a.custom_fields?.fields ?? []).map((f) => ({ key: f.label.toLowerCase().replace(/\W+/g, '_'), label: f.label, type: f.type, options: f.options ?? null, required: f.required })),

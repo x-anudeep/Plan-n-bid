@@ -6,6 +6,13 @@ import { ErrorBanner, errorMessage, formatMoney } from '../projects/ui';
 import { onboardingApi, type Group, type Preview, type Seat } from './api';
 import { CUSTOMER_TYPE_LABELS } from './QuestionFields';
 
+const BUSINESS_LABELS: Record<string, string> = {
+  fabricator: 'Fabricator / manufacturer',
+  installer: 'Installer / erector',
+  fabricate_install: 'Fabricate and install',
+  distributor: 'Distributor / supplier',
+};
+
 const PERMISSION_WORDS: Record<string, string> = {
   'projects.manage': 'see all projects and assign them',
   takeoff_estimate: 'do takeoffs and estimates',
@@ -170,6 +177,19 @@ export function Review({ groups, onEdit, onBack }: { groups: Group[]; onEdit: (g
           <dt>Company</dt>
           <dd>
             {config.tenant.name ?? '—'} {config.tenant.email_domain && <span className="muted">({config.tenant.email_domain})</span>}
+          </dd>
+          {typeof s.business_kind === 'string' && (
+            <>
+              <dt>Business</dt>
+              <dd>
+                {BUSINESS_LABELS[s.business_kind] ?? s.business_kind}
+                {s.manufacturing === 'outside' ? `, manufactured by ${String(s.manufacturer_name ?? 'an outside shop')}` : s.manufacturing === 'in_house' ? ', manufactured in-house' : ''}
+              </dd>
+            </>
+          )}
+          <dt>Portals</dt>
+          <dd>
+            Staff app{(s.portals as { customer?: boolean } | undefined)?.customer === false ? ' only (customer portal off)' : ' + customer portal'}
           </dd>
           <dt>Sign-in</dt>
           <dd>

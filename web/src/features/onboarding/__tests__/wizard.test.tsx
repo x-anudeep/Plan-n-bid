@@ -58,6 +58,12 @@ describe('onboarding wizard', () => {
     // Company
     await user.type(screen.getByRole('textbox', { name: 'Company name' }), 'NewCo Metals');
     await user.type(screen.getByRole('textbox', { name: 'Email domain' }), 'newco.test');
+    // What the company does, and who manufactures
+    await user.click(screen.getByRole('radio', { name: 'Fabricate and install' }));
+    await next();
+    // Portals: staff app always on; keep the customer portal
+    expect(await screen.findByRole('checkbox', { name: /Customer portal/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /Supplier portal/ })).toBeDisabled();
     await next();
     // Sign-in (default Microsoft)
     await screen.findByRole('radiogroup', { name: 'Sign-in provider' });
@@ -112,6 +118,8 @@ describe('onboarding wizard', () => {
     await screen.findByRole('heading', { name: 'Set up your company' });
     await user.type(screen.getByRole('textbox', { name: 'Company name' }), 'NewCo');
     await user.type(screen.getByRole('textbox', { name: 'Email domain' }), 'newco.test');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByRole('group', { name: 'Portals' });
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await screen.findByRole('radiogroup', { name: 'Sign-in provider' });
 

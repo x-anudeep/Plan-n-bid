@@ -21,6 +21,7 @@ const staffRole = z.enum(STAFF_ROLE_KEYS);
 export const TRADE_KEYS = ['stairs', 'railings', 'windows', 'ladders', 'misc_metals'] as const;
 export const CUSTOMER_TYPES = ['gc', 'erector', 'owner', 'architect_engineer', 'other'] as const;
 export const FIELD_TYPES = ['text', 'number', 'date', 'select', 'bool'] as const;
+export const BUSINESS_KINDS = ['fabricator', 'installer', 'fabricate_install', 'distributor'] as const;
 
 const personName = z.string().trim().min(1, 'Enter a name.').max(120);
 const email = z.email('Enter a valid work email.').transform((s) => s.toLowerCase());
@@ -34,6 +35,21 @@ export const answerSchemas = {
       .trim()
       .toLowerCase()
       .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/, 'Enter a domain like usstair.com.'),
+  }),
+  business: z
+    .object({
+      kind: z.enum(BUSINESS_KINDS),
+      manufacturing: z.enum(['in_house', 'outside']),
+      manufacturer_name: z.string().trim().max(120).nullable().default(null),
+    })
+    .refine((b) => b.manufacturing !== 'outside' || Boolean(b.manufacturer_name), {
+      message: 'Name the shop that manufactures for you.',
+      path: ['manufacturer_name'],
+    }),
+  portals: z.object({
+    customer: z.boolean(),
+    // Reserved: suppliers only appear through bids (not built yet), so this stays off.
+    supplier: z.literal(false).default(false),
   }),
   sign_in: z.object({
     provider: z.enum(['microsoft', 'google', 'none']),
@@ -91,6 +107,8 @@ export type Question = { key: QuestionKey; group: string; title: string; help: s
 /** In order. `group` is the wizard step. */
 export const QUESTIONS: Question[] = [
   { key: 'company', group: 'company', title: 'Company name and email domain', help: 'Your people sign in with this email domain.' },
+  { key: 'business', group: 'company', title: 'What does your company do, and who manufactures?', help: 'Sets up your workspace for how you work. You can change it later.', optional: true },
+  { key: 'portals', group: 'portals', title: 'Which portals will you use?', help: 'Your staff app is always on. The customer portal lets customers sign up, send plans and see quotations.', optional: true },
   { key: 'sign_in', group: 'sign_in', title: 'Do your staff use Microsoft 365 or Google Workspace?', help: 'They can sign in with it. Email sign-in links work too.' },
   { key: 'trades', group: 'trades', title: 'Which trades do you price?', help: 'Sets the trade list and price-scope options on projects.' },
   { key: 'team_size', group: 'team', title: 'Which jobs exist in your company, and how many people do each?', help: 'Count a person under each job they do.' },
@@ -107,6 +125,7 @@ export const QUESTIONS: Question[] = [
 
 export const GROUPS: { key: string; label: string }[] = [
   { key: 'company', label: 'Company' },
+  { key: 'portals', label: 'Portals' },
   { key: 'sign_in', label: 'Sign-in' },
   { key: 'trades', label: 'Trades' },
   { key: 'team', label: 'Team' },

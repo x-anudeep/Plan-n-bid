@@ -13,6 +13,20 @@ const team = (t: Partial<Record<'estimating' | 'project_management' | 'purchasin
 const enabled = (a: Answers) => buildTenantConfig(a).roles.filter((r) => r.enabled).map((r) => r.key);
 
 describe('buildTenantConfig', () => {
+  it('business and portals: customer portal on by default, supplier portal always reserved', () => {
+    expect(buildTenantConfig({}).settings.portals).toEqual({ staff: true, customer: true, supplier: false });
+    const c = buildTenantConfig({
+      business: { kind: 'fabricate_install', manufacturing: 'in_house', manufacturer_name: 'ignored' },
+      portals: { customer: false, supplier: false },
+    });
+    expect(c.settings).toMatchObject({
+      business_kind: 'fabricate_install',
+      manufacturing: 'in_house',
+      manufacturer_name: null,
+      portals: { staff: true, customer: false, supplier: false },
+    });
+  });
+
   it('2 estimators + 1 PM → 3 seats', () => {
     const c = buildTenantConfig({ team_size: team({ estimating: 2, project_management: 1 }) });
     expect(c.seats).toEqual([
