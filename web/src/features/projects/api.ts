@@ -88,7 +88,24 @@ export type ProjectInput = Partial<{
   custom_fields: Record<string, unknown>;
 }>;
 
-export type ProjectFile = { id: string; kind: string; file_name: string; size_bytes: number; version: number; status: string; created_at: string };
+export type CustomFieldDef = {
+  key: string;
+  label: string;
+  type: 'text' | 'number' | 'date' | 'select' | 'bool';
+  options: string[] | null;
+  required: boolean;
+};
+
+/** GET /projects/options: what the New project screen offers (from onboarding). */
+export type ProjectOptions = {
+  trades: { key: string; label: string }[];
+  price_scope_options: Record<string, string[]>;
+  custom_fields: CustomFieldDef[];
+  customer_personas: string[];
+  upload_limit_mb: number;
+};
+
+export type ProjectFile ={ id: string; kind: string; file_name: string; size_bytes: number; version: number; status: string; created_at: string };
 
 const staff = apiClient.staff;
 
@@ -99,6 +116,7 @@ export const projectsApi = {
   assign: (id: string, estimatorId: string | null) => staff.patch<Project>(`/projects/${id}`, { estimator_id: estimatorId }),
   create: (input: ProjectInput & { name: string }) => staff.post<Project>('/projects', input),
   home: () => staff.get<Home>('/home'),
+  options: () => staff.get<ProjectOptions>('/projects/options'),
   estimators: () => staff.get<Estimator[]>('/estimators'),
   customers: (q: string, signal?: AbortSignal) => staff.get<{ items: Customer[] }>('/customers', { query: { q }, signal }),
   createCustomer: (input: { name: string; email_domain?: string | null; persona?: string | null }) =>

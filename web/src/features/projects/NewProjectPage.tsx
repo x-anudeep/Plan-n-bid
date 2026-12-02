@@ -1,18 +1,72 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { isApiError } from '../../app/api/errors';
-import { projectsApi, type Customer, type Estimator, type Project } from './api';
+import { projectsApi, type Customer, type CustomFieldDef, type Estimator, type Project, type ProjectOptions } from './api';
 import { AssignSelect, ErrorBanner, PageHeader, errorMessage, formatDue, useDebounced } from './ui';
 
-const TRADES = [
-  ['stairs', 'Stairs'],
-  ['railings', 'Railings'],
-  ['windows', 'Windows'],
-  ['ladders', 'Ladders'],
-  ['misc_metals', 'Misc metals'],
-  ['other', 'Other'],
-] as const;
-const SCOPES = ['Fabricate', 'Install', 'Delivery', 'Engineering', 'Galvanizing', 'Paint'];
+/** Until GET /projects/options answers (or if it fails). */
+const FALLBACK_OPTIONS: ProjectOptions = {
+  trades: [
+    { key: 'stairs', label: 'Stairs' },
+    { key: 'railings', label: 'Railings' },
+    { key: 'windows', label: 'Windows' },
+    { key: 'ladders', label: 'Ladders' },
+    { key: 'misc_metals', label: 'Misc metals' },
+  ],
+  price_scope_options: {},
+  custom_fields: [],
+  customer_personas: ['gc', 'erector', 'owner', 'architect_engineer', 'other'],
+  upload_limit_mb: 50,
+};
+const DEFAULT_SCOPE = ['Fabricate', 'Install', 'Delivery', 'Engineering', 'Galvanizing', 'Paint'];
+const PERSONA_LABELS: Record<string, string> = {
+  gc: 'General contractor',
+  erector: 'Erector',
+  owner: 'Owner',
+  architect_engineer: 'Architect / engineer',
+  other: 'Other',
+};
+
+/** Price-scope choices for the chosen trade (or every trade's choices if none is chosen yet). */
+function scopeChoices(o: ProjectOptions, trade: string): string[] {
+  if (trade && o.price_scope_options[trade]) return o.price_scope_options[trade]!;
+  const all = Object.values(o.price_scope_options).flat();
+  return all.length ? [...new Set(all)] : DEFAULT_SCOPE;
+}
+
+function CustomFieldInput({ def, value, onChange }: { def: CustomFieldDef; value: unknown; onChange: (v: unknown) => void }) {
+  const label = `${def.label}${def.required ? ' *' : ''}`;
+  if (def.type === 'bool') {
+    return (
+      <label className="check">
+        <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+        {label}
+      </label>
+    );
+  }
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {def.type === 'select' ? (
+        <select className="select" value={String(value ?? '')} onChange={(e) => onChange(e.target.value || null)}>
+          <option value="">Choose…</option>
+          {(def.options ?? []).map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input
+          className="input"
+          type={def.type === 'number' ? 'number' : def.type === 'date' ? 'date' : 'text'}
+          value={value == null ? '' : String(value)}
+          onChange={(e) => onChange(e.target.value === '' ? null : def.type === 'number' ? Number(e.target.value) : e.target.value)}
+        />
+      )}
+    </label>
+  );
+}
 
 type Form = {
   name: string;
@@ -27,6 +81,7 @@ type Form = {
   estimator_id: string | null;
   notify: boolean;
   message: string;
+  custom: Record<string, unknown>;
 };
 
 const EMPTY: Form = {
@@ -42,6 +97,7 @@ const EMPTY: Form = {
   estimator_id: null,
   notify: true,
   message: '',
+  custom: {},
 };
 
 type Result = { project: Project; uploaded: string[]; failedUploads: string[]; notifiedTo: string | null; notifyError: string | null };
@@ -57,17 +113,25 @@ export default function NewProjectPage() {
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
 
+  const [options, setOptions] = useState<ProjectOptions>(FALLBACK_OPTIONS);
+
   useEffect(() => {
     projectsApi.estimators().then(setEstimators, () => setEstimators([]));
+    projectsApi.options().then(setOptions, () => setOptions(FALLBACK_OPTIONS));
   }, []);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const limitBytes = options.upload_limit_mb * 1024 * 1024;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (!form.name.trim()) errs.name = 'Project name is required.';
     if (form.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email)) errs.contact_email = 'Enter a valid email.';
+    for (const d of options.custom_fields) {
+      const v = form.custom[d.key];
+      if (d.required && (v === undefined || v === null || v === '')) errs[`custom_fields.${d.key}`] = `${d.label} is required.`;
+    }
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
@@ -86,10 +150,19 @@ export default function NewProjectPage() {
         restricted: form.restricted,
         delegated_design: form.delegated_design,
         estimator_id: form.estimator_id,
+        custom_fields: Object.fromEntries(
+          options.custom_fields
+            .filter((d) => form.custom[d.key] !== undefined)
+            .map((d) => [d.key, form.custom[d.key]]),
+        ),
       });
       const uploaded: string[] = [];
       const failedUploads: string[] = [];
       for (const f of files) {
+        if (f.size > limitBytes) {
+          failedUploads.push(`${f.name} (over the ${options.upload_limit_mb} MB limit)`);
+          continue;
+        }
         try {
           await projectsApi.uploadFile(project.id, f);
           uploaded.push(f.name);
@@ -150,7 +223,7 @@ export default function NewProjectPage() {
           <h2 id="s1">
             <span className="step">1</span> Customer
           </h2>
-          <CustomerPicker value={customer} onChange={setCustomer} />
+          <CustomerPicker value={customer} onChange={setCustomer} personas={options.customer_personas} />
           <div className="fields" style={{ marginTop: 12 }}>
             <label className="field">
               <span>Contact name</span>
@@ -227,9 +300,9 @@ export default function NewProjectPage() {
               <span>Trade</span>
               <select className="select" value={form.trade} onChange={(e) => set('trade', e.target.value)}>
                 <option value="">Choose…</option>
-                {TRADES.map(([k, l]) => (
-                  <option key={k} value={k}>
-                    {l}
+                {options.trades.map((t) => (
+                  <option key={t.key} value={t.key}>
+                    {t.label}
                   </option>
                 ))}
               </select>
@@ -246,7 +319,7 @@ export default function NewProjectPage() {
           <div className="field" style={{ marginTop: 12 }}>
             <span>Price scope</span>
             <div className="chips">
-              {SCOPES.map((s) => {
+              {scopeChoices(options, form.trade).map((s) => {
                 const on = form.price_scope.includes(s);
                 return (
                   <button
@@ -266,6 +339,16 @@ export default function NewProjectPage() {
             <input type="checkbox" checked={form.delegated_design} onChange={(e) => set('delegated_design', e.target.checked)} />
             Delegated design (we engineer it)
           </label>
+          {options.custom_fields.length > 0 && (
+            <div className="fields" style={{ marginTop: 12 }} aria-label="Your fields">
+              {options.custom_fields.map((d) => (
+                <div key={d.key}>
+                  <CustomFieldInput def={d} value={form.custom[d.key]} onChange={(v) => set('custom', { ...form.custom, [d.key]: v })} />
+                  {errors[`custom_fields.${d.key}`] && <span className="error-text">{errors[`custom_fields.${d.key}`]}</span>}
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="form-section" aria-labelledby="s4">
@@ -320,12 +403,21 @@ export default function NewProjectPage() {
   );
 }
 
-function CustomerPicker({ value, onChange }: { value: Customer | null; onChange: (c: Customer | null) => void }) {
+function CustomerPicker({
+  value,
+  onChange,
+  personas,
+}: {
+  value: Customer | null;
+  onChange: (c: Customer | null) => void;
+  personas: string[];
+}) {
   const [q, setQ] = useState('');
   const dq = useDebounced(q, 250);
   const [results, setResults] = useState<Customer[]>([]);
   const [adding, setAdding] = useState(false);
   const [domain, setDomain] = useState('');
+  const [persona, setPersona] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -343,7 +435,7 @@ function CustomerPicker({ value, onChange }: { value: Customer | null; onChange:
   async function add() {
     setError(null);
     try {
-      const c = await projectsApi.createCustomer({ name: q.trim(), email_domain: domain.trim() || null });
+      const c = await projectsApi.createCustomer({ name: q.trim(), email_domain: domain.trim() || null, persona: persona || null });
       onChange(c);
       setAdding(false);
     } catch (e) {
@@ -396,6 +488,19 @@ function CustomerPicker({ value, onChange }: { value: Customer | null; onChange:
             <span>Email domain (optional)</span>
             <input className="input" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="buildco.com" />
           </label>
+          {personas.length > 0 && (
+            <label className="field">
+              <span>Customer type (optional)</span>
+              <select className="select" value={persona} onChange={(e) => setPersona(e.target.value)}>
+                <option value="">Choose…</option>
+                {personas.map((p) => (
+                  <option key={p} value={p}>
+                    {PERSONA_LABELS[p] ?? p}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="form-actions">
             <button type="button" className="btn" onClick={() => void add()}>
               Add customer
