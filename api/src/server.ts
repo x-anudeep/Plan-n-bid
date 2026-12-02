@@ -47,7 +47,7 @@ export async function buildApp(deps: AppDeps) {
   });
   const full: Required<Omit<AppDeps, 'config'>> = {
     db: deps.db,
-    createInvite: deps.createInvite ?? makeCreateInvite(deps.db),
+    createInvite: deps.createInvite ?? makeCreateInvite(deps.db, config.appUrl),
     uploadDir: deps.uploadDir ?? config.uploadDir,
   };
   app.decorate('db', deps.db);
