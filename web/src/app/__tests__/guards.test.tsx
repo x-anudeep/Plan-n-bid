@@ -111,7 +111,8 @@ describe('route guards', () => {
 
   it('RequirePermission: admin can open /team', async () => {
     const r = renderAt('/team', staff(['admin']));
-    await screen.findByRole('heading', { name: 'Team' });
+    // The real Team page (loading, or its error without a backend) renders in place.
+    await screen.findByText(/Loading the team|Try again/);
     expect(where(r)).toBe('/team');
   });
 
