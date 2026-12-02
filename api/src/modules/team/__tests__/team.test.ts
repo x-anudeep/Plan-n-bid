@@ -26,7 +26,7 @@ describe('createInvite', () => {
   it('creates an open invite, stores only the token hash, emails the accept link, and audits', async () => {
     const { inviteId } = await invite('Ana@UsStair.test', ['pm', 'estimator']);
     const [row] = await q<{ email: string; role_keys: string[]; token_hash: string }>(`SELECT email, role_keys, token_hash FROM invites WHERE id = $1`, [inviteId]);
-    expect(row).toMatchObject({ email: 'ana@usstair.test', role_keys: ['estimator', 'pm'] });
+    expect(row).toMatchObject({ email: 'ana@usstair.test', role_keys: ['pm', 'estimator'] });
     const mail = sentEmails().at(-1)!;
     expect(mail.to).toBe('ana@usstair.test');
     expect(mail.subject).toBe('Alex Admin invited you to U.S. Stair Corporation on PLAN N BID');

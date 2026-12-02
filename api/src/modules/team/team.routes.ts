@@ -125,7 +125,7 @@ export const teamRoutes: FastifyPluginAsync = async (app) => {
         name: '',
         email: i.email,
         role: primaryRole(i.role_keys),
-        roles: i.role_keys,
+        roles: [...i.role_keys].sort(),
         sign_in_method: 'email_link',
         status: 'invited' as const,
         last_sign_in_at: null,

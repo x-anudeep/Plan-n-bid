@@ -27,7 +27,8 @@ const ROLE_LABELS: Record<string, string> = {
 
 /** Roles that may be given to staff in this tenant: exist, enabled, not supplier. Throws 422 otherwise. */
 export async function checkRoleKeys(db: Queryable, tenantId: string, roleKeys: string[], field = 'roles'): Promise<string[]> {
-  const keys = [...new Set(roleKeys.map((r) => r.trim()).filter(Boolean))].sort();
+  // Keep the caller's order (onboarding lists the main role first); drop duplicates.
+  const keys = [...new Set(roleKeys.map((r) => r.trim()).filter(Boolean))];
   if (!keys.length) throw invalid(field, 'Pick at least one role.');
   const { rows } = await db.query<{ key: string }>(
     `SELECT key FROM tenant_roles WHERE tenant_id = $1 AND enabled AND key <> 'supplier' AND key = ANY($2::text[])`,
