@@ -6,6 +6,7 @@ import { registerErrorHandler } from './middleware/errors.js';
 import { requireStaff } from './middleware/auth.js';
 import type { CreateInvite } from './modules/team/invites.service.js';
 import { makeCreateInvite } from './modules/team/invites.service.js';
+import { projectsModule } from './modules/projects/index.js';
 
 export type AppDeps = { db: Db; createInvite?: CreateInvite; uploadDir?: string };
 
@@ -16,7 +17,7 @@ declare module 'fastify' {
 }
 
 /** Person B's staff modules, mounted under /api/staff/v1. */
-export const staffModules: FastifyPluginAsync[] = [];
+export const staffModules: FastifyPluginAsync[] = [projectsModule];
 
 export async function buildApp(deps: AppDeps) {
   const app = Fastify({ logger: process.env.NODE_ENV === 'test' ? false : { level: 'info' } });

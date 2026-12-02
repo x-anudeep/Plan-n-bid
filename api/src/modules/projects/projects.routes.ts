@@ -1,0 +1,27 @@
+import type { FastifyPluginAsync } from 'fastify';
+import { withTenant } from '../../db/index.js';
+import { requireStaff } from '../../middleware/auth.js';
+import { notFound } from '../../middleware/errors.js';
+import { getVisibleProject } from './projects.service.js';
+import { countProjects, filtersSchema, searchProjects } from './search.js';
+
+/** Staff projects routes, mounted under /api/staff/v1. */
+export const projectsRoutes: FastifyPluginAsync = async (app) => {
+  const db = app.db;
+
+  // GET /projects?q&stage&estimator&cursor&limit
+  app.get('/projects', { preHandler: requireStaff() }, async (req) => {
+    const filters = filtersSchema.parse(req.query);
+    return withTenant(db, req.ctx.tenantId, async (tx) => {
+      const page = await searchProjects(tx, req.ctx, filters);
+      // Counts only on the first page (they don't change while paging).
+      return filters.cursor ? page : { ...page, counts: await countProjects(tx, req.ctx, filters) };
+    });
+  });
+
+  app.get<{ Params: { id: string } }>('/projects/:id', { preHandler: requireStaff() }, async (req) => {
+    const p = await withTenant(db, req.ctx.tenantId, (tx) => getVisibleProject(tx, req.ctx, req.params.id));
+    if (!p) throw notFound('Project not found.');
+    return p;
+  });
+};
