@@ -1,0 +1,118 @@
+.onboarding {
+  max-width: 880px;
+}
+.ob-progress {
+  margin-bottom: 22px;
+}
+.ob-progress__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rule-soft);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.ob-progress__fill {
+  height: 100%;
+  background: var(--green);
+  transition: width 0.3s ease;
+}
+.ob-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ob-steps button {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.ob-steps button .n {
+  font-family: var(--mono);
+  font-size: 11px;
+  margin-right: 2px;
+}
+.ob-steps button.done {
+  color: var(--green);
+}
+.ob-steps button.current {
+  border-color: var(--rule);
+  background: var(--card);
+  color: var(--ink);
+}
+.ob-step {
+  display: grid;
+  gap: 16px;
+}
+.ob-question {
+  margin: 0;
+  min-width: 0;
+}
+.ob-question__title {
+  font-family: var(--disp);
+  font-stretch: 87.5%;
+  font-weight: 640;
+  font-size: 20px;
+  padding: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.ob-question__help {
+  margin: 4px 0 14px;
+  font-size: 14px;
+}
+.person-row {
+  align-items: end;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.ob-nav {
+  margin-top: 6px;
+}
+.ob-saved {
+  font-size: 13px;
+  margin-left: 6px;
+}
+.ob-review {
+  display: grid;
+  gap: 16px;
+}
+.ob-roles {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+.ob-settings {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 18px;
+  margin: 0;
+}
+.ob-settings dt {
+  color: var(--ink-2);
+}
+.ob-settings dd {
+  margin: 0;
+}
+.ob-diff ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.linkish {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  font-weight: 600;
+}
