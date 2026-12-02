@@ -7,6 +7,7 @@ import { App } from './app/App';
 if (import.meta.env.VITE_MOCK === '1') {
   await import('./features/auth/mock');
   await import('./features/team/mock');
+  await import('./features/projects/mock');
 }
 
 createRoot(document.getElementById('root')!).render(

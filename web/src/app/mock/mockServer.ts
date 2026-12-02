@@ -61,7 +61,9 @@ export function hasSampleData(portal: Portal) {
 // ---- built-in handlers ----------------------------------------------------
 
 function json(status: number, body: unknown, headers: Record<string, string> = {}) {
-  return new Response(body === undefined ? null : JSON.stringify(body), {
+  // A string body with its own content-type (e.g. text/csv) is sent as-is.
+  if (typeof body === 'string' && headers['content-type']) return new Response(body, { status, headers });
+  return new Response(body === undefined || status === 204 ? null : JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json', ...headers },
   });
