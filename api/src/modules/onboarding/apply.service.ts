@@ -112,7 +112,11 @@ export async function applyOnboarding(db: Db, ctx: Ctx, createInvite: CreateInvi
     await tx.query(`INSERT INTO onboarding_applies (tenant_id, config, applied_by) VALUES ($1, $2::jsonb, $3)`, [t, JSON.stringify(config), ctx.userId]);
     await writeAudit(tx, ctx, 'onboarding.apply', 'tenant', t, { roles: current.roles, permissions: current.permissions }, { diff });
 
-    return { diff, toInvite: await seatsToInvite(tx, ctx) };
+    // Invite in the order people were entered (timestamps can tie within one transaction).
+    const order = new Map(config.seats.map((s, i) => [s.email?.toLowerCase(), i]));
+    const pending = await seatsToInvite(tx, ctx);
+    pending.sort((a, b) => (order.get(a.email) ?? Infinity) - (order.get(b.email) ?? Infinity));
+    return { diff, toInvite: pending };
   });
 
   // After commit: invites. Link an existing pending invite instead of sending a second one.
