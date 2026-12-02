@@ -1,5 +1,5 @@
 // STAND-IN (dev/test only): in-process Postgres via PGlite, so tests and local dev need no Postgres server.
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Db } from './index.js';
@@ -17,6 +17,7 @@ export function migrationFiles(): string[] {
 
 export async function createPgliteDb(opts: { dataDir?: string; migrate?: boolean; seed?: boolean } = {}): Promise<Db & { close(): Promise<void> }> {
   const { PGlite } = await import('@electric-sql/pglite');
+  if (opts.dataDir) mkdirSync(opts.dataDir, { recursive: true });
   const pg = new PGlite(opts.dataDir);
   await pg.waitReady;
   if (opts.migrate) {
