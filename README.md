@@ -374,3 +374,20 @@ npm start             # run it without packaging
 Notes: the hosted site has no demo data (seed users use `.test` addresses that can't get email).
 Render's free plan sleeps when idle (first request takes ~30 s) and free Postgres expires after 30 days;
 any Postgres works (Neon, Supabase): set `DATABASE_URL` to its connection string.
+
+## 16. Website on Netlify (API on Render)
+
+Netlify serves the web app; every `/api/...` request is forwarded to the backend on Render
+(`netlify.toml` + `web/scripts/netlify-redirects.mjs`). The browser only sees the Netlify address,
+so sign-in cookies work normally.
+
+1. **Backend first:** do §15 (Render Blueprint). Note the service address, e.g. `https://plan-n-bid.onrender.com`.
+2. **Netlify:** sign in with GitHub → **Add new project → Import an existing project** → GitHub →
+   `Plan-n-bid`. Netlify reads `netlify.toml` (base `web`, publish `dist`) — leave those as they are.
+3. Before deploying, add the environment variable **`API_ORIGIN`** = the Render address from step 1. Deploy.
+4. Back on **Render**, set **`APP_URL`** to your Netlify address (e.g. `https://plan-n-bid.netlify.app`)
+   so email links open the Netlify site. Render redeploys by itself.
+5. Open the Netlify address → **Get started**.
+
+The build stops with a clear message if `API_ORIGIN` is missing. Render's free plan sleeps when idle,
+so the first request after a while can take ~30 s.

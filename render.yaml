@@ -22,7 +22,7 @@ services:
         fromDatabase:
           name: plan-n-bid-db
           property: connectionString
-      - key: APP_URL # your site address, e.g. https://plan-n-bid.onrender.com (links in emails point here)
+      - key: APP_URL # the address people use: your Netlify URL if you use Netlify, else https://plan-n-bid.onrender.com (links in emails point here)
         sync: false
       # Real email (sign-in links, invites, codes). Gmail: an App Password from myaccount.google.com/apppasswords
       - key: SMTP_HOST
