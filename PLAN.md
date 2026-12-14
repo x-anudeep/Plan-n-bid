@@ -69,8 +69,8 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
   deploy `extract-plan` with `ANTHROPIC_API_KEY`. The database side and function already exist.
 
 ### Phase 7: Cleanup
-- Delete `app/api`, `app/mock`, `features/*/mock.ts`, old leftovers, `scripts/netlify-redirects.mjs`.
-- `lib/api.mock.ts` behind a Vite alias when `VITE_MOCK=1`; new tests; `netlify.toml` SPA redirect; README marks Fastify legacy.
+- Delete `app/api`, `app/mock`, old leftovers, `scripts/netlify-redirects.mjs`.
+- `lib/api.mock.ts` swapped in when `VITE_MOCK=1`; new tests; `netlify.toml` SPA redirect; README marks Fastify legacy.
 
 ## Progress
 - [x] Phase 1: Auth, session, guards (2026-12-14)
@@ -130,6 +130,17 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
     status tabs with counts; Refresh; "Retry failed (n)"; hint when failures are Resend test-mode 403s.
   - Email links checked: `/admin/users`, `/`, `/projects/:id`, `/bids/:id` all resolve (LinkResolver sends each role to its own page).
   - Deleted the last placeholder (`app/shells/Placeholder.tsx`). Tests: `features/admin/__tests__/emails.test.tsx` (2). `npm test`: green (30).
-- [ ] Phase 7: Cleanup
+- [x] Phase 7: Cleanup (2026-12-14)
+  - Deleted the legacy web client: `app/api`, `app/mock`, `app/permissions.ts`, `features/auth/Mailbox.tsx`, its test,
+    `scripts/netlify-redirects.mjs`, the `/api` dev proxy, `build:desktop`, `VITE_MAILBOX`, password `signUp`/`signIn`,
+    the deprecated `tenant`/`company` session fields, the unused AppLayout `devTools` slot.
+  - `lib/api.shared.ts` (types, errors, `can`) re-exported by `lib/api.ts` (Supabase) and `lib/api.mock.ts` (in-memory, same RPC rules,
+    seeded personas, code 123456, localStorage). A Vite plugin swaps the module when `VITE_MOCK=1`; Supabase isn't bundled then.
+    The mock persona picker (bottom right) replaces the old Dev user menu.
+  - `netlify.toml`: `npm ci && npm run build`, SPA redirect. `web/.env.example` is the single env template.
+  - README: current marketplace section on top; Fastify/Render/desktop text marked legacy. `api/`, `db/`, `desktop/`, `render.yaml`,
+    `docker-compose.yml` kept on disk.
+  - New tests: redirects, routing/guards + email links, error mapping, mock export parity + full deal, sign-in code flow
+    (real pages against the mock). `npm test`: green (10 files, 37 tests). SQL: 99 checks.
 
-**Next step:** Phase 7 cleanup (see the Phase 7 section), then STOP with full end-to-end test steps.
+**Next step:** STOP: the user runs the end-to-end test. Later: AI plan extraction (see "Later" above); verify a Resend domain.

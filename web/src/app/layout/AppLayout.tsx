@@ -15,12 +15,11 @@ type Props = {
   items: NavItem[];
   onSignOut: () => void;
   /** Slot for the dev-only mock user picker. */
-  devTools?: ReactNode;
   children: ReactNode;
 };
 
 /** Signed-in frame: top bar with navigation and user menu. */
-export function AppLayout({ user, companyName, subtitle, items, onSignOut, devTools, children }: Props) {
+export function AppLayout({ user, companyName, subtitle, items, onSignOut, children }: Props) {
   return (
     <div className="frame">
       <header className="topbar">
@@ -37,7 +36,6 @@ export function AppLayout({ user, companyName, subtitle, items, onSignOut, devTo
           ))}
         </nav>
         <div className="topbar__right">
-          {devTools}
           <ThemeToggle />
           <UserMenu name={user.name} email={user.email} subtitle={subtitle} onSignOut={onSignOut} />
         </div>

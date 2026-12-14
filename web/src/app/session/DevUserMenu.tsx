@@ -1,44 +1,57 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { isMockMode } from '../api/client';
-import { getDevUserId, setDevUserId } from '../mock/devUser';
-import { SEED_USERS, SEED_TENANTS } from '../mock/seed';
 import { postLoginPath } from './redirects';
 import { useSession } from './useSession';
 
-/** Shown only in mock mode (the seeded users mean nothing against Supabase). */
+type MockApi = typeof import('../../lib/api.mock');
+
+/** Mock mode only (`VITE_MOCK=1`): the in-memory backend is active. */
 export function devToolsEnabled() {
-  return isMockMode();
+  return import.meta.env.VITE_MOCK === '1';
 }
 
-const tenantName = (id: string) => Object.values(SEED_TENANTS).find((t) => t.id === id)?.name ?? id;
-
 /**
- * Dev-only: pick a seeded user. In mock mode this "signs in" as them; against the
- * dev backend it sends `X-Dev-User-Id` (Person A's stub auth, README §5.4).
+ * Mock mode: pick a seeded persona (signs in as them) or reset the mock data.
+ * The mock module is loaded lazily, so real builds never run it.
  */
-export function DevUserMenu({ compact = false }: { compact?: boolean }) {
-  const { refresh } = useSession();
+export function DevUserMenu() {
+  const { refresh, user } = useSession();
   const navigate = useNavigate();
-  if (!devToolsEnabled()) return null;
+  const [mock, setMock] = useState<MockApi | null>(null);
+  useEffect(() => {
+    // Inline check so production builds drop the mock chunk entirely.
+    if (import.meta.env.VITE_MOCK === '1') void import('../../lib/api.mock').then(setMock);
+  }, []);
+  if (!mock) return null;
 
   async function pick(id: string) {
-    setDevUserId(id || null);
+    mock!.mockSignInAs(id || null);
     const s = await refresh();
     navigate(s ? postLoginPath(s) : '/signin', { replace: true });
   }
 
   return (
-    <label className="dev-user" title="Dev only: act as a seeded user">
-      <span className={compact ? 'vh' : 'tag orange'}>Dev user</span>
-      <select className="select" value={getDevUserId() ?? ''} onChange={(e) => void pick(e.target.value)} aria-label="Dev user">
+    <div className="dev-user" role="group" aria-label="Mock mode">
+      <span className="tag orange">Mock · code {mock.MOCK_CODE}</span>
+      <select className="select" value={user?.id ?? ''} onChange={(e) => void pick(e.target.value)} aria-label="Mock user">
         <option value="">— signed out —</option>
-        {SEED_USERS.map((u) => (
-          <option key={u.id} value={u.id}>
-            {u.name} · {u.kind === 'staff' ? u.roles.join('+') : 'customer'}
-            {u.kind === 'staff' && u.onboardingRequired ? ' (needs onboarding)' : ''} · {tenantName(u.tenantId)}
+        {mock.mockPersonas().map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.full_name || p.email} · {p.role}
+            {p.status !== 'approved' ? ` (${p.status})` : ''}
           </option>
         ))}
       </select>
-    </label>
+      <button
+        type="button"
+        className="btn ghost"
+        onClick={() => {
+          mock.mockReset();
+          void pick('');
+        }}
+      >
+        Reset data
+      </button>
+    </div>
   );
 }

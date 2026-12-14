@@ -1,12 +1,19 @@
-# Netlify: the web app. /api/* is forwarded to the backend on Render (see web/scripts/netlify-redirects.mjs).
-# Set the environment variable API_ORIGIN in Netlify to the Render address, e.g. https://plan-n-bid.onrender.com
+# Netlify: the web app (React SPA). The backend is Supabase; nothing else to proxy.
+# Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (the publishable/anon key, never the secret key)
+# in Netlify → Site configuration → Environment variables. The build refuses secret keys.
 [build]
   base = "web"
-  command = "npm ci && npm run build && node scripts/netlify-redirects.mjs"
+  command = "npm ci && npm run build"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Single-page app: every path (email links like /projects/:id) serves index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
 
 # Long cache for fingerprinted assets; always revalidate the page itself.
 [[headers]]

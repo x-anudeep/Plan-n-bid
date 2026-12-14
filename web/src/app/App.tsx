@@ -1,16 +1,24 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, Outlet, RouterProvider } from 'react-router-dom';
 import { routes } from './routes';
+import { DevUserMenu, devToolsEnabled } from './session/DevUserMenu';
 import { SessionProvider } from './session/SessionProvider';
-import { Mailbox } from '../features/auth/Mailbox';
 
-const router = createBrowserRouter(routes);
+/** Every page, plus the mock persona picker when VITE_MOCK=1. */
+function Root() {
+  return (
+    <>
+      <Outlet />
+      {devToolsEnabled() && <DevUserMenu />}
+    </>
+  );
+}
+
+const router = createBrowserRouter([{ element: <Root />, children: routes }]);
 
 export function App() {
   return (
     <SessionProvider>
       <RouterProvider router={router} />
-      {/* Desktop build only: emails are shown in-app. */}
-      {import.meta.env.VITE_MAILBOX === '1' && <Mailbox />}
     </SessionProvider>
   );
 }

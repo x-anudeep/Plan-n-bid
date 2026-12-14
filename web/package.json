@@ -9,8 +9,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "lint": "eslint .",
-    "build:desktop": "tsc -b && VITE_MAILBOX=1 vite build"
+    "lint": "eslint ."
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

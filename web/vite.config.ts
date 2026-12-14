@@ -1,6 +1,23 @@
 /// <reference types="vitest/config" />
-import { defineConfig, loadEnv } from 'vite';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+
+const REAL_API = fileURLToPath(new URL('./src/lib/api.ts', import.meta.url));
+const MOCK_API = fileURLToPath(new URL('./src/lib/api.mock.ts', import.meta.url));
+
+/** VITE_MOCK=1: every import of src/lib/api.ts gets src/lib/api.mock.ts instead (Supabase is never loaded). */
+function mockApi(): Plugin {
+  return {
+    name: 'plan-n-bid:mock-api',
+    enforce: 'pre',
+    async resolveId(source, importer, options) {
+      if (!importer || importer === MOCK_API) return null;
+      const r = await this.resolve(source, importer, { ...options, skipSelf: true });
+      return r?.id === REAL_API ? MOCK_API : null;
+    },
+  };
+}
 
 /** True for Supabase keys that must never reach a browser: new-style secret keys and service_role JWTs. */
 function isSecretKey(v: string): boolean {
@@ -26,15 +43,10 @@ export default defineConfig(({ mode }) => {
       );
     }
   }
+  const mock = mode !== 'test' && env.VITE_MOCK === '1';
   return {
-    plugins: [react()],
-    server: {
-      port: 5173,
-      // Legacy Fastify server (api/) until Phase 7.
-      proxy: { '/api': { target: process.env.API_URL ?? 'http://localhost:3000', changeOrigin: true } },
-      // Mock mode reads ../handoff/*/docs/sample-data.json.
-      fs: { allow: ['..'] },
-    },
+    plugins: [react(), ...(mock ? [mockApi()] : [])],
+    server: { port: 5173 },
     test: {
       environment: 'jsdom',
       globals: true,

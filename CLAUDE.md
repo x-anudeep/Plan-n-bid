@@ -1,7 +1,7 @@
 # PLAN-N-BID — notes for Claude Code
 
-We are moving this repo from a single-dealer tool (Fastify `api/` + cookie sessions) to the
-**marketplace on Supabase** drawn on the Excalidraw board. Work happens on branch `supabase-marketplace`.
+This repo is the **marketplace on Supabase** drawn on the Excalidraw board (branch `supabase-marketplace`).
+The old single-dealer tool (Fastify `api/` + cookie sessions) is legacy: still on disk, not used by the web app.
 
 ## The product (board)
 - **Clients** submit window/stairs/glass projects with plan documents.
@@ -18,10 +18,12 @@ We are moving this repo from a single-dealer tool (Fastify `api/` + cookie sessi
 |---|---|---|
 | `web/` | React 19 + Vite 8 + React Router 7 frontend | This is where all UI work happens |
 | `web/src/lib/api.ts` | **The only backend client.** One function per action | Components and feature `api.ts` files call this; never `supabase` directly |
+| `web/src/lib/api.shared.ts` | Types, `ApiError`/`toApiError`/`toAuthError`, `can`, `ROLE_PERMISSIONS` | No Supabase import here |
+| `web/src/lib/api.mock.ts` | In-memory backend for `VITE_MOCK=1` (Vite swaps it in for `api.ts`; code 123456) | Every new `api.ts` export needs a mock twin (a test checks) |
 | `web/src/lib/supabase.ts` | Supabase client (anon key) | — |
 | `supabase/migrations/` | Schema, RLS, RPCs, storage bucket (tested) | Changes = a NEW migration file, then run `supabase/tests/run.sh` |
 | `supabase/functions/send-emails`, `extract-plan` | Email sender (Resend; webhook secret or an approved admin's JWT) and AI extraction (Later, not deployed) | Secrets via `supabase secrets set`, never `VITE_*` |
-| `api/`, `db/`, `render.yaml`, `desktop/` | **Legacy Fastify stack** | Do not edit. Removed only in the final cleanup phase |
+| `api/`, `db/`, `render.yaml`, `desktop/` | **Legacy Fastify stack** (README marks it legacy) | Do not edit, do not import from `web/`. Kept on disk; `docker-compose.yml` stays for the SQL tests |
 | `handoff/` | HTML prototypes + specs (PortalRequest, CustQuotes, CustAccept, V3Proposal, BidNew, PACompare…) | Port their layout and CSS when building new screens |
 
 ## Rules — do not break these
@@ -31,7 +33,7 @@ We are moving this repo from a single-dealer tool (Fastify `api/` + cookie sessi
 - Sent proposals and bids are frozen. "Edit" = create a new version.
 - Hide buttons with `can(profile, "perm")`, but remember the database is the real guard.
 - Keep `npm run build` and `npx tsc --noEmit` in `web/` green after every phase. Commit at the end of every phase.
-- Mock mode (`VITE_MOCK`) and its tests are updated in the cleanup phase, not before.
+- Keep `npm test` green too. When `api.ts` changes, change `api.mock.ts` the same way (same exports, same status rules).
 
 ## Roles and permissions (granted by admin on approval)
 | Role | Permissions | Home route |
@@ -66,7 +68,7 @@ Pending or suspended users see only `/pending` (and can finish onboarding).
 | tenant roles (pm, estimator, …) | global roles client / vendor / supplier / admin |
 
 ## Setup
-1. `cd web && npm i @supabase/supabase-js`; copy `web/.env.supabase.example` values into `web/.env.local`.
+1. `cd web && npm ci`; copy `web/.env.example` to `web/.env.local` and fill in the URL and publishable/anon key.
 2. `npx supabase link --project-ref <ref>` then `npx supabase db push` (from the repo root).
 3. Supabase → Auth → Email: enable email OTP; edit the "Magic Link" template to show `{{ .Token }}` (6-digit code).
 4. Sign in once, then in the SQL editor: `update public.profiles set role='admin', status='approved' where email='you@…';`

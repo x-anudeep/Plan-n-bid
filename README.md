@@ -1,4 +1,56 @@
-# PLAN-N-BID · Sprint 1 — Sign-up, Roles, Data Modeling, Projects
+# PLAN-N-BID — marketplace on Supabase
+
+Clients submit window/stairs/glass projects with plan files. Vendors send versioned proposals and ask
+raw-material suppliers for bids. An admin approves every user. Everyone gets emails.
+
+| Path | What |
+|---|---|
+| `web/` | React 19 + Vite + React Router app (the product). Backend calls live only in `web/src/lib/api.ts`. |
+| `supabase/migrations/` | Schema, row-level security, status RPCs, storage bucket. Tests in `supabase/tests/`. |
+| `supabase/functions/send-emails` | Sends the `email_outbox` through Resend (database webhook on INSERT). |
+| `supabase/functions/extract-plan` | AI plan reading. **Later:** not deployed, no UI. |
+| `api/`, `db/`, `desktop/`, `render.yaml` | **Legacy** Fastify stack. Kept on disk for reference; the web app doesn't use it. |
+| `docker-compose.yml` | Local Postgres 16, used to run the SQL tests. |
+
+Project rules for contributors (and Claude Code) are in `CLAUDE.md`; build history in `PLAN.md`.
+
+## Run the web app
+
+```bash
+cd web
+npm ci
+cp .env.example .env.local     # set VITE_SUPABASE_URL and the publishable/anon key
+npm run dev                    # http://localhost:5173
+# or, with no Supabase at all:
+npm run dev:mock               # in-memory data; sign in with any seeded email and code 123456,
+                               # or pick a persona in the "Mock" box at the bottom right
+```
+
+Seeded mock users: `admin@mock.test`, `client@mock.test`, `vendor@mock.test`, `supplier@mock.test`,
+`newvendor@mock.test` (waiting for approval), `newclient@mock.test` (hasn't onboarded).
+
+## Checks
+
+```bash
+cd web && npx tsc --noEmit && npm run build && npm test
+# SQL (row-level security, RPCs, emails) against the compose Postgres:
+docker-compose up -d db
+docker cp supabase newproject-db-1:/tmp/supabase
+docker exec newproject-db-1 sh -c 'PGURL=postgres://plannbid:plannbid@localhost:5432 sh /tmp/supabase/tests/run.sh'
+```
+
+## Supabase setup and deploy
+
+See `CLAUDE.md` → Setup (link, `db push`, email OTP template, first admin, Resend secrets, webhook).
+Netlify builds `web/` (`netlify.toml`); set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` there.
+
+---
+
+> **Everything below describes the legacy Fastify stack** (`api/`, `db/`, `desktop/`, `render.yaml`).
+> It is kept for history only. The web app no longer uses `/api`, the dev proxy, the desktop Mailbox
+> or the Netlify → Render forwarding described below.
+
+# Legacy: Sprint 1 — Sign-up, Roles, Data Modeling, Projects (Fastify stack)
 
 Due: **Wed 12/02/2026**. Two developers: **Person A** and **Person B**.
 Each person builds the **backend and the frontend** for their own cards, so the work is split equally and you rarely edit the same files.

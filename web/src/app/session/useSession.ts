@@ -18,10 +18,6 @@ export function useSession() {
     user: s?.user ?? null,
     role: s?.role ?? null,
     permissions: s?.permissions ?? [],
-    /** @deprecated old dealer screens only */
-    tenant: s?.tenant ?? null,
-    /** @deprecated old dealer screens only */
-    company: s?.company ?? null,
     /** Hides buttons only: the database is the real guard. */
     can: (perm: string) => canDo(s?.profile ?? null, perm),
     refresh: ctx.refresh,

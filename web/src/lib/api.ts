@@ -1,166 +1,15 @@
 // PLAN-N-BID frontend API — one function per action on the board.
 // Reads hit Supabase's auto API (filtered by RLS); state changes call RPCs.
+// In mock mode (VITE_MOCK=1) Vite swaps this file for api.mock.ts; both re-export api.shared.ts.
 import { supabase } from "./supabase";
-
-export type Role = "admin" | "client" | "vendor" | "supplier";
-export type ProjectType = "window" | "stairs" | "glass";
-export const PROJECT_TYPES: ProjectType[] = ["window", "stairs", "glass"];
-
-export interface Profile {
-  id: string; email: string; role: Role; status: "pending" | "approved" | "suspended";
-  permissions: string[]; full_name: string | null; company_name: string | null;
-  phone: string | null; data: Record<string, unknown>; onboarded: boolean;
-  created_at: string; updated_at: string;
-}
-/** What other users may see of a profile (embedded in lists). */
-export type ProfileRef = Pick<Profile, "id" | "full_name" | "company_name">;
-export type ProjectStatus = "draft" | "submitted" | "quoted" | "accepted" | "closed";
-export interface Project {
-  id: string; client_id: string; title: string; type: ProjectType;
-  status: ProjectStatus;
-  description: string | null; address: string | null; data: Record<string, unknown>;
-  submitted_at: string | null; created_at: string; updated_at: string;
-}
-export type ExtractionStatus = "none" | "pending" | "processing" | "done" | "failed";
-export interface ProjectDocument {
-  id: string; project_id: string; uploaded_by: string; kind: "required" | "optional"; name: string; storage_path: string;
-  mime_type: string | null; size_bytes: number | null;
-  extraction_status: ExtractionStatus; extraction_error: string | null;
-  extraction_started_at?: string | null;
-  extracted_data: ExtractedPlan | null; created_at: string;
-}
-/** Shape `extract-plan` asks Claude for. */
-export interface ExtractedItem {
-  tag: string | null; category: string | null; description: string | null;
-  width_in: number | null; height_in: number | null; quantity: number | null;
-  material: string | null; location: string | null; confidence: number | null;
-}
-export interface ExtractedPlan { project_type: ProjectType | null; items: ExtractedItem[]; notes: string[] }
-
-export interface RateCardItem { item: string; unit: string; price: number }
-export interface RateCard {
-  id: string; vendor_id: string; name: string; project_type: ProjectType | null;
-  currency: string; items: RateCardItem[]; is_active: boolean; created_at: string; updated_at: string;
-}
-export interface ProposalLine { description: string; quantity: number; unit: string; unit_price: number }
-/** Stored in `proposals.data`. */
-export interface ProposalData { lines?: ProposalLine[]; scope?: string; notes?: string; terms?: string }
-export type ProposalStatus = "draft" | "sent" | "accepted" | "rejected" | "superseded" | "withdrawn" | "revision_requested";
-export interface Proposal {
-  id: string; project_id: string; vendor_id: string; version_number: number;
-  amount: number | null; currency: string; data: ProposalData; valid_until: string | null;
-  status: ProposalStatus; decision_note?: string | null;
-  sent_at: string | null; decided_at: string | null; created_at: string; updated_at: string;
-}
-export interface BidItem { item: string; quantity: number; unit?: string; spec?: string }
-export type BidRequestStatus = "open" | "closed" | "awarded";
-export interface BidRequest {
-  id: string; project_id: string; vendor_id: string; title: string; items: BidItem[];
-  due_date: string | null; status: BidRequestStatus; created_at: string; updated_at: string;
-}
-/** Stored in `bids.data`: one price per bid-request item (same order). */
-export interface BidData { prices?: { item: string; unit_price: number }[]; lead_time_days?: number | null }
-export type BidStatus = "submitted" | "accepted" | "rejected" | "superseded";
-export interface Bid {
-  id: string; bid_request_id: string; supplier_id: string; version_number: number;
-  amount: number; currency: string; data: BidData; notes: string | null;
-  status: BidStatus; created_at: string;
-}
-export interface EmailOutboxRow {
-  id: number; to_email: string; template: string; payload: Record<string, unknown>;
-  status: "pending" | "sending" | "sent" | "failed"; attempts: number; last_error: string | null;
-  created_at: string; sent_at: string | null;
-}
-
-// Embedded shapes returned by the list/detail reads below.
-export type ProposalWithRefs = Proposal & {
-  vendor: ProfileRef | null; project: Pick<Project, "id" | "title" | "type" | "status" | "client_id"> | null;
-};
-export type ProjectListItem = Project & {
-  client: ProfileRef | null;
-  proposals: Pick<Proposal, "id" | "vendor_id" | "status" | "version_number" | "amount" | "currency">[];
-  project_documents: Pick<ProjectDocument, "id">[];
-};
-export type ProjectDetail = Project & {
-  client: (ProfileRef & Pick<Profile, "email" | "phone">) | null;
-  project_documents: ProjectDocument[];
-  proposals: (Proposal & { vendor: ProfileRef | null })[];
-};
-export type BidWithSupplier = Bid & { supplier: ProfileRef | null };
-export type BidRequestWithRefs = BidRequest & {
-  project: Pick<Project, "id" | "title" | "type"> | null;
-  vendor: ProfileRef | null;
-  bids: BidWithSupplier[];
-  bid_request_suppliers: { supplier_id: string; invited_at: string; supplier: ProfileRef | null }[];
-};
+import {
+  ApiError, toApiError, toAuthError, ROLE_PERMISSIONS,
+  type Role, type ProjectType, type Profile, type Project, type ProjectDocument, type RateCardItem, type RateCard, type ProposalData, type Proposal, type BidItem, type BidRequest, type BidData, type Bid, type EmailOutboxRow, type ProposalWithRefs, type ProjectListItem, type ProjectDetail, type BidRequestWithRefs, type SupplierProject,
+} from "./api.shared";
+export * from "./api.shared";
 
 const BUCKET = "project-documents";
-
-// ---------- errors ----------
-/** Every failure from this module. `code` is the Postgres/PostgREST/Auth code when there is one. */
-export class ApiError extends Error {
-  readonly code: string | null;
-  readonly detail: string;
-  constructor(message: string, code: string | null = null, detail = message) {
-    super(message);
-    this.name = "ApiError";
-    this.code = code;
-    this.detail = detail;
-  }
-}
-export const isApiError = (e: unknown): e is ApiError => e instanceof ApiError;
-
-const NOT_FOUND = "We couldn't find that. It may have been removed, or you don't have access to it.";
-const FRIENDLY: Record<string, string> = {
-  "42501": "You're not allowed to do that. If your account is new, an admin may still need to approve it.",
-  P0002: NOT_FOUND,
-  PGRST116: NOT_FOUND,
-  "22023": "That change isn't allowed right now.",
-  "23505": "That already exists.",
-  "23514": "Some of the values aren't valid. Check the form and try again.",
-  "23503": "That refers to something that no longer exists.",
-  "22P02": "Some of the values aren't valid. Check the form and try again.",
-};
-// Database internals we never show as-is.
-const RAW = /row-level security|permission denied|violates|duplicate key|invalid input syntax|JSON object requested/i;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** Turns any error into an ApiError with a message a person can act on. */
-export function toApiError(e: unknown): ApiError {
-  if (e instanceof ApiError) return e;
-  const err = (e ?? {}) as { message?: string; code?: string; status?: number; name?: string };
-  const raw = typeof err.message === "string" ? err.message : String(e);
-  const code = typeof err.code === "string" && err.code ? err.code : null;
-  if (/failed to fetch|networkerror|load failed/i.test(raw)) {
-    return new ApiError("Can't reach the server. Check your connection and try again.", "network", raw);
-  }
-  // Our RPCs raise readable messages for these codes; keep them unless they are DB internals.
-  if (code && ["42501", "22023", "P0002"].includes(code) && !RAW.test(raw)) return new ApiError(capital(raw), code, raw);
-  if (code && FRIENDLY[code]) return new ApiError(FRIENDLY[code], code, raw);
-  return new ApiError(raw && !RAW.test(raw) ? capital(raw) : "Something went wrong. Try again.", code, raw);
-}
-
-const AUTH_MESSAGES: Record<string, string> = {
-  otp_disabled: "There's no account with this email yet. Sign up first.",
-  signup_disabled: "There's no account with this email yet. Sign up first.",
-  otp_expired: "That code is wrong or has expired. Check the latest email, or send a new code.",
-  over_email_send_rate_limit: "Too many emails sent to this address. Wait a minute, then try again.",
-  over_request_rate_limit: "Too many attempts. Wait a minute, then try again.",
-  email_address_invalid: "Enter a valid email address, like you@company.com.",
-  email_address_not_authorized: "We can't send email to this address. Use a different one.",
-  user_banned: "This account has been blocked. Contact an admin.",
-};
-/** Supabase Auth errors → readable sign-in messages. */
-export function toAuthError(e: unknown): ApiError {
-  const err = (e ?? {}) as { message?: string; code?: string; status?: number };
-  const msg = err.message ?? "";
-  const code = err.code ?? null;
-  if (code && AUTH_MESSAGES[code]) return new ApiError(AUTH_MESSAGES[code], code, msg);
-  if (/signups not allowed/i.test(msg)) return new ApiError(AUTH_MESSAGES.otp_disabled!, "otp_disabled", msg);
-  if (/token has expired|invalid/i.test(msg) && /otp|token/i.test(msg)) return new ApiError(AUTH_MESSAGES.otp_expired!, "otp_expired", msg);
-  if (err.status === 429) return new ApiError(AUTH_MESSAGES.over_request_rate_limit!, "rate_limit", msg);
-  return toApiError(e);
-}
 
 function unwrap<T>({ data, error }: { data: T | null; error: unknown }): T {
   if (error) throw toApiError(error);
@@ -168,11 +17,6 @@ function unwrap<T>({ data, error }: { data: T | null; error: unknown }): T {
 }
 
 // ---------- auth & onboarding ----------
-export async function signUp(email: string, password: string, role: Exclude<Role, "admin">, fullName: string) {
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { role, full_name: fullName } } });
-  if (error) throw toAuthError(error);
-  return data;
-}
 /** Passwordless (matches the existing 6-digit-code screens). `role` is only used the first time an email signs up. */
 export async function sendEmailCode(email: string, signUp?: { role: Exclude<Role, "admin">; fullName?: string }) {
   const { error } = await supabase.auth.signInWithOtp({
@@ -186,11 +30,6 @@ export async function sendEmailCode(email: string, signUp?: { role: Exclude<Role
 }
 export async function verifyEmailCode(email: string, code: string) {
   const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
-  if (error) throw toAuthError(error);
-  return data;
-}
-export async function signIn(email: string, password: string) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw toAuthError(error);
   return data;
 }
@@ -220,15 +59,8 @@ export async function completeOnboarding(fields: {
   if (!id) throw new ApiError("You're signed out. Sign in again.", "not_signed_in");
   return unwrap(await supabase.from("profiles").update({ ...fields, onboarded: true }).eq("id", id).select().single());
 }
-export const can = (p: Profile | null, perm: string) =>
-  !!p && p.status === "approved" && (p.role === "admin" || p.permissions.includes(perm));
 
 // ---------- admin ----------
-export const ROLE_PERMISSIONS: Record<Exclude<Role, "admin">, string[]> = {
-  client: ["project.submit"],
-  vendor: ["proposal.create", "bid_request.create", "ratecard.manage"],
-  supplier: ["bid.submit"],
-};
 export async function listUsers(filter?: { status?: Profile["status"]; role?: Role }): Promise<Profile[]> {
   let q = supabase.from("profiles").select("*").order("created_at", { ascending: false });
   if (filter?.status) q = q.eq("status", filter.status);
@@ -301,7 +133,7 @@ export async function deleteDraftProject(id: string) {
   unwrap(await supabase.from("projects").delete().eq("id", id));
 }
 export async function uploadDocument(projectId: string, file: File, kind: "required" | "optional" = "optional"): Promise<ProjectDocument> {
-  const safe = file.name.replace(/[^\w.\-]+/g, "_");
+  const safe = file.name.replace(/[^\w.-]+/g, "_");
   const path = `${projectId}/${crypto.randomUUID()}-${safe}`;
   unwrap(await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false }));
   return unwrap(await supabase.from("project_documents").insert({
@@ -317,8 +149,6 @@ export async function deleteDocument(doc: Pick<ProjectDocument, "id" | "storage_
 export async function listProjectDocuments(projectId: string): Promise<ProjectDocument[]> {
   return unwrap(await supabase.from("project_documents").select("*").eq("project_id", projectId).order("created_at"));
 }
-/** Supplier: the five project fields they may see, for projects behind bid requests they're invited to. */
-export type SupplierProject = Pick<Project, "id" | "title" | "type" | "address" | "description">;
 export async function supplierProjects(): Promise<SupplierProject[]> {
   return unwrap(await supabase.rpc("supplier_projects"));
 }

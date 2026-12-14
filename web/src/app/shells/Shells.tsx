@@ -4,7 +4,6 @@ import { AppLayout } from '../layout/AppLayout';
 import { MinimalLayout } from '../layout/MinimalLayout';
 import { NAV_BY_ROLE, visibleNav } from '../layout/nav';
 import { UserMenu } from '../layout/UserMenu';
-import { DevUserMenu, devToolsEnabled } from '../session/DevUserMenu';
 import { RedirectIfSignedIn, RequireNotApproved, RequireRole } from '../session/guards';
 import { useSession } from '../session/useSession';
 
@@ -32,7 +31,6 @@ function RoleFrame({ role }: { role: Role }) {
       subtitle={ROLE_LABELS[role]}
       items={visibleNav(NAV_BY_ROLE[role], can)}
       onSignOut={onSignOut}
-      devTools={devToolsEnabled() ? <DevUserMenu compact /> : undefined}
     >
       <Outlet />
     </AppLayout>
