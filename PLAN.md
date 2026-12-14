@@ -7,7 +7,8 @@ Branch `supabase-marketplace`. Rules: see `CLAUDE.md`. After every phase:
 1. Suppliers see plans, read-only, only for projects behind bid requests they're invited to
    (title, type, address, description, documents, storage files). No client contact details, no proposals.
 2. Request revision + withdraw proposal: built now, in one migration before Phase 3.
-3. Extraction starts automatically after upload of **required** documents. Vendors and the client can start it manually for any document.
+3. ~~Extraction auto-start~~ **AI plan extraction: Later** (scope change, 2026-12-14). No extraction UI. `supabase/functions/extract-plan`,
+   the extraction columns, the `extraction_done` email and `extractPlan()` in api.ts stay untouched and unused; the function is not deployed.
 4. Phase 7 keeps `api/`, `db/`, `render.yaml`, `desktop/`, `docker-compose.yml`. The web app stops using them, and README marks them legacy.
 5. Old tests are deleted together with the old screens they cover, in the phase that replaces them. New tests come in Phase 7.
 
@@ -58,9 +59,14 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
 - `features/bids/*` (list, new via `create_bid_request`, compare + award + close), `features/supplier/*` (inbox, bid form with versions, plans).
 - Port BidsList, BidNew, PARfq, PACompare.
 
-### Phase 6: Emails and AI extraction UI (**STOP before**: secrets + function deploy)
-- `features/extraction/*` (poll hook, panel, extracted items table, "use in proposal / bid request"), auto-start for required docs.
-- `features/admin/EmailsPage.tsx` (outbox).
+### Phase 6 (revised): Emails dashboard, extraction out
+- Remove every extraction badge/prop from the UI. `features/admin/EmailsPage.tsx` at `/admin/emails`: outbox table, status filter,
+  "Retry failed" = migration `retry_failed_emails()` (admin only) + invoke `send-emails` (accepts an approved admin's JWT).
+- Check every email link against the routes; redeploy `send-emails`.
+
+### Later: AI plan extraction
+- `features/extraction/*` (poll hook, panel, extracted items table, "use in proposal / bid request"), auto-start for required docs,
+  deploy `extract-plan` with `ANTHROPIC_API_KEY`. The database side and function already exist.
 
 ### Phase 7: Cleanup
 - Delete `app/api`, `app/mock`, `features/*/mock.ts`, old leftovers, `scripts/netlify-redirects.mjs`.
@@ -115,11 +121,15 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
   - Supplier: `/supplier/bids` (KPIs, to bid, sent, won, closed) and `/supplier/bids/:id` (project's five fields + plans,
     unit price per item, lead time, notes, update creates v+1, result banners).
   - Tests: `features/bids/__tests__/bids.test.tsx` (5). `npm test`: green (28).
-- [ ] Phase 6: Emails and AI extraction UI
+- [x] Phase 6 (revised): Emails dashboard, extraction out (2026-12-14)
+  - Extraction UI removed: no StatusTag `extraction` kind, no DocumentList badge. extract-plan, columns and `extractPlan()` untouched; not deployed.
+  - Migration `20261214020000_email_retry.sql`: `retry_failed_emails()` (admin only) sets failed rows to pending and attempts to 0
+    (claim_emails skips rows with 5+ attempts). Pushed. SQL suite: 99 checks pass.
+  - `send-emails`: authorizes the webhook secret **or** the Bearer JWT of an approved admin; CORS + OPTIONS. Redeployed.
+  - `api.ts`: `retryFailedEmails()`, `sendQueuedEmails()`. `/admin/emails`: time, recipient, email type, status, attempts, last error;
+    status tabs with counts; Refresh; "Retry failed (n)"; hint when failures are Resend test-mode 403s.
+  - Email links checked: `/admin/users`, `/`, `/projects/:id`, `/bids/:id` all resolve (LinkResolver sends each role to its own page).
+  - Deleted the last placeholder (`app/shells/Placeholder.tsx`). Tests: `features/admin/__tests__/emails.test.tsx` (2). `npm test`: green (30).
 - [ ] Phase 7: Cleanup
 
-**Next step:** STOP: the user sets secrets, deploys `send-emails` and `extract-plan` (both changed in the migration commit) and adds the webhook.
-Then Phase 6: `features/extraction/` (useExtractionPoll, ExtractionPanel, ExtractedItemsTable). Start extraction automatically after
-uploading **required** docs (NewClientProjectPage, ClientProjectPage upload). Manual start/retry for any doc on VendorProjectPage
-and ClientProjectPage. "Use in proposal" (ProposalEditorPage lines) and "Use in bid request" (NewBidRequestPage items).
-`/admin/emails` (listEmailOutbox).
+**Next step:** Phase 7 cleanup (see the Phase 7 section), then STOP with full end-to-end test steps.

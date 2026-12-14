@@ -9,7 +9,9 @@ We are moving this repo from a single-dealer tool (Fastify `api/` + cookie sessi
 - Vendors send **bid requests** to **raw-material suppliers**, who bid on items; vendors award a bid.
 - Vendors keep private **rate cards**.
 - An **admin** approves every user and assigns permissions before they can submit, propose or bid.
-- Everyone gets relevant **emails**. `POST /project-plan` = AI extracts items from a plan (< 5 min).
+- Everyone gets relevant **emails**; admins watch the outbox at `/admin/emails` and can retry failed ones.
+- `POST /project-plan` (AI extracts items from a plan) is **Later**: no extraction UI. Keep `extract-plan`, the extraction
+  columns and `extractPlan()` untouched, and don't deploy the function until that work is scheduled.
 
 ## Repo layout
 | Path | What | Rule |
@@ -18,7 +20,7 @@ We are moving this repo from a single-dealer tool (Fastify `api/` + cookie sessi
 | `web/src/lib/api.ts` | **The only backend client.** One function per action | Components and feature `api.ts` files call this; never `supabase` directly |
 | `web/src/lib/supabase.ts` | Supabase client (anon key) | — |
 | `supabase/migrations/` | Schema, RLS, RPCs, storage bucket (tested) | Changes = a NEW migration file, then run `supabase/tests/run.sh` |
-| `supabase/functions/send-emails`, `extract-plan` | Email sender (Resend) and AI extraction (Claude) | Secrets via `supabase secrets set`, never `VITE_*` |
+| `supabase/functions/send-emails`, `extract-plan` | Email sender (Resend; webhook secret or an approved admin's JWT) and AI extraction (Later, not deployed) | Secrets via `supabase secrets set`, never `VITE_*` |
 | `api/`, `db/`, `render.yaml`, `desktop/` | **Legacy Fastify stack** | Do not edit. Removed only in the final cleanup phase |
 | `handoff/` | HTML prototypes + specs (PortalRequest, CustQuotes, CustAccept, V3Proposal, BidNew, PACompare…) | Port their layout and CSS when building new screens |
 
@@ -48,7 +50,8 @@ Pending or suspended users see only `/pending` (and can finish onboarding).
 | GET /proposal | `listProposals(projectId)` |
 | GET /bid | `listBidRequests()` (includes bids) |
 | GET /rate-cards | `listRateCards()` |
-| POST /project-plan | `extractPlan(documentId)`, then poll the document's `extraction_status` |
+| POST /project-plan | `extractPlan(documentId)` (Later: unused, function not deployed) |
+| Email outbox (admin) | `listEmailOutbox()`, `retryFailedEmails()` (RPC), `sendQueuedEmails()` (invokes send-emails) |
 | Auth | `sendEmailCode(email, {role})` + `verifyEmailCode(email, code)` (passwordless, 6-digit code) |
 
 ## Field mapping from the old UI
@@ -70,7 +73,11 @@ Pending or suspended users see only `/pending` (and can finish onboarding).
 5. Emails: `npx supabase secrets set RESEND_API_KEY=… EMAIL_FROM="Plan-n-Bid <…>" APP_URL=… WEBHOOK_SECRET=…`,
    `npx supabase functions deploy send-emails --no-verify-jwt`, then Database → Webhooks → INSERT on `email_outbox`
    → POST to the function URL with header `x-webhook-secret`.
-6. AI: `npx supabase secrets set ANTHROPIC_API_KEY=…` and `npx supabase functions deploy extract-plan`.
+6. AI (Later, skip for now): `npx supabase secrets set ANTHROPIC_API_KEY=…` and `npx supabase functions deploy extract-plan`.
+7. Resend in test mode only delivers to the Resend account owner's address; other recipients fail with 403 until a domain is verified.
 
 ## Tests
-`PGURL=postgres://postgres@localhost:5432 sh supabase/tests/run.sh` (local Postgres 16, e.g. the repo's docker-compose).
+- SQL: `PGURL=postgres://postgres@localhost:5432 sh supabase/tests/run.sh` (local Postgres 16). With the repo's compose DB (no local psql):
+  `docker-compose up -d db`, then `docker cp supabase newproject-db-1:/tmp/supabase` and
+  `docker exec newproject-db-1 sh -c 'PGURL=postgres://plannbid:plannbid@localhost:5432 sh /tmp/supabase/tests/run.sh'`.
+- Web: `cd web && npx tsc --noEmit && npm run build && npm test`.

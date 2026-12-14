@@ -2,22 +2,20 @@ import { useState, type ReactNode } from 'react';
 import { getDocumentUrl, type ProjectDocument } from '../../lib/api';
 import { errorMessage } from './components';
 import { formatBytes, formatDate } from './format';
-import { StatusTag } from './StatusTag';
 import './ui.css';
 
 type Props = {
   docs: ProjectDocument[];
   /** Drafts only (the database refuses otherwise). */
   onDelete?: (doc: ProjectDocument) => void;
-  /** Extra controls per document (Phase 6: start/retry the plan reader). */
+  /** Extra controls per document. */
   extra?: (doc: ProjectDocument) => ReactNode;
-  showExtraction?: boolean;
   busyId?: string | null;
   empty?: string;
 };
 
 /** Plan documents with signed download links (valid 5 minutes, made on click). */
-export function DocumentList({ docs, onDelete, extra, showExtraction = true, busyId, empty = 'No files yet.' }: Props) {
+export function DocumentList({ docs, onDelete, extra, busyId, empty = 'No files yet.' }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   async function open(doc: ProjectDocument) {
@@ -48,7 +46,6 @@ export function DocumentList({ docs, onDelete, extra, showExtraction = true, bus
                 {d.kind === 'required' ? 'Main plans' : 'Supporting file'} · {formatBytes(d.size_bytes)} · {formatDate(d.created_at)}
               </span>
             </span>
-            {showExtraction && d.extraction_status !== 'none' && <StatusTag kind="extraction" status={d.extraction_status} />}
             {extra?.(d)}
             {onDelete && (
               <button type="button" className="btn ghost" disabled={busyId === d.id} onClick={() => onDelete(d)} aria-label={`Remove ${d.name}`}>

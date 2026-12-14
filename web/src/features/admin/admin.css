@@ -371,3 +371,7 @@
 .tm .mono {
   font-family: var(--mono);
 }
+.tm-pill.bad {
+  background: var(--danger-tint);
+  color: var(--danger);
+}

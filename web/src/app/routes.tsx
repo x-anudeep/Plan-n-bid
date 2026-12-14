@@ -1,6 +1,5 @@
 import { Link, Navigate, useSearchParams, type RouteObject } from 'react-router-dom';
 import { AuthShell, PendingShell, RoleShell } from './shells/Shells';
-import { Placeholder } from './shells/Placeholder';
 import { FullPageStatus, RequirePermission } from './session/guards';
 import { LinkResolver } from './session/LinkResolver';
 import { homePathFor } from './session/redirects';
@@ -9,6 +8,7 @@ import SignInPage from '../features/auth/SignInPage';
 import SignUpPage from '../features/auth/SignUpPage';
 import PendingPage from '../features/account/PendingPage';
 import UsersPage from '../features/admin/UsersPage';
+import EmailsPage from '../features/admin/EmailsPage';
 import ClientProjectsPage from '../features/client/ClientProjectsPage';
 import NewClientProjectPage from '../features/client/NewClientProjectPage';
 import ClientProjectPage from '../features/client/ClientProjectPage';
@@ -52,7 +52,6 @@ function NotFound() {
   );
 }
 
-const soon = (title: string, phase: number) => <Placeholder title={title} phase={phase} />;
 
 /** Routes (PLAN.md "Route map"). Exported so tests can mount them in a memory router. */
 export const routes: RouteObject[] = [
@@ -79,7 +78,7 @@ export const routes: RouteObject[] = [
     element: <RoleShell role="admin" />,
     children: [
       { path: '/admin/users', element: <UsersPage /> },
-      { path: '/admin/emails', element: soon('Emails', 6) },
+      { path: '/admin/emails', element: <EmailsPage /> },
     ],
   },
   {

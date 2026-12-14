@@ -306,6 +306,31 @@ select pg_temp.check((select extraction_status from public.project_documents whe
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000b2';
 
+-- ===== email retry (admin dashboard)
+reset role;
+update public.email_outbox set status='sent', attempts=1;
+insert into public.email_outbox (to_email, template, status, attempts, last_error) values
+  ('f1@x.com','account_approved','failed',5,'resend 403'),
+  ('f2@x.com','account_approved','failed',2,'resend 500'),
+  ('s1@x.com','account_approved','sending',1,null);
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000b2';
+select pg_temp.expect_error($$select public.retry_failed_emails()$$, 'admins only');
+select pg_temp.expect_error($$update public.email_outbox set status='pending'$$, 'permission denied');
+select pg_temp.check((select count(*) from public.email_outbox) = 0, 'non-admins cannot read the outbox');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check((select count(*) from public.email_outbox where status='failed') = 2, 'admin reads the outbox');
+select pg_temp.check(public.retry_failed_emails() = 2, 'retry_failed_emails resets every failed row');
+reset role;
+select pg_temp.check((select count(*) from public.email_outbox where status='pending' and attempts=0) = 2, 'failed rows are pending with attempts 0');
+select pg_temp.check((select count(*) from public.email_outbox where status='sending') = 1, 'sending rows untouched');
+select pg_temp.check((select count(*) from public.email_outbox where status='sent' and attempts=1) = (select count(*) from public.email_outbox) - 3, 'sent rows untouched');
+select pg_temp.check((select count(*) from public.claim_emails(10) where to_email in ('f1@x.com','f2@x.com')) = 2, 'claim_emails picks retried rows (even after 5 attempts)');
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check(public.retry_failed_emails() = 0, 'retry with nothing failed returns 0');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000b2';
+
 -- ===== anon can do nothing
 reset role; set role anon;
 select pg_temp.expect_error($$select * from public.projects$$, 'permission denied');
@@ -313,6 +338,7 @@ select pg_temp.expect_error($$select public.submit_project('11111111-1111-1111-1
 select pg_temp.expect_error($$select * from public.supplier_projects()$$, 'permission denied');
 select pg_temp.expect_error($$select public.withdraw_proposal('99999999-9999-9999-9999-999999999992')$$, 'permission denied');
 select pg_temp.expect_error($$select public.create_bid_request('55555555-5555-5555-5555-555555555555','x','[]',null,'{}')$$, 'permission denied');
+select pg_temp.expect_error($$select public.retry_failed_emails()$$, 'permission denied');
 reset role;
 select template, to_email from public.email_outbox order by id;
 \echo ALL TESTS PASSED

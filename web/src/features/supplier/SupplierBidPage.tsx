@@ -188,7 +188,7 @@ export default function SupplierBidPage() {
             <h2 className="section-title">
               Plans <span className="count">{docs.length}</span>
             </h2>
-            <DocumentList docs={docs} showExtraction={false} empty="The vendor’s project has no plan files." />
+            <DocumentList docs={docs} empty="The vendor’s project has no plan files." />
           </section>
         </div>
         <aside className="stack">

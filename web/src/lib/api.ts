@@ -257,6 +257,16 @@ export async function setUserRole(userId: string, role: Exclude<Role, "admin">):
 export async function listEmailOutbox(limit = 200): Promise<EmailOutboxRow[]> {
   return unwrap(await supabase.from("email_outbox").select("*").order("created_at", { ascending: false }).limit(limit));
 }
+/** Admin only: failed emails go back to pending (attempts reset). Returns how many. */
+export async function retryFailedEmails(): Promise<number> {
+  return unwrap(await supabase.rpc("retry_failed_emails"));
+}
+/** Admin only: run the email sender now instead of waiting for the next webhook. */
+export async function sendQueuedEmails(): Promise<{ claimed: number; sent: number }> {
+  const { data, error } = await supabase.functions.invoke("send-emails", { body: {} });
+  if (error) throw new ApiError("Couldn't reach the email sender. The emails stay queued; try again.", "function", String(error));
+  return data;
+}
 
 // ---------- projects (clients create; approved vendors see submitted ones) ----------
 const PROFILE_REF = "id, full_name, company_name";

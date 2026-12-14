@@ -1,4 +1,4 @@
-import type { BidRequestStatus, BidStatus, ExtractionStatus, ProjectStatus, ProposalStatus } from '../../lib/api';
+import type { BidRequestStatus, BidStatus, ProjectStatus, ProposalStatus } from '../../lib/api';
 import './ui.css';
 
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
@@ -25,20 +25,12 @@ export const BID_STATUS_LABELS: Record<BidStatus, string> = {
   rejected: 'Not selected',
   superseded: 'Replaced',
 };
-export const EXTRACTION_LABELS: Record<ExtractionStatus, string> = {
-  none: 'Not read',
-  pending: 'Queued',
-  processing: 'Reading…',
-  done: 'Read',
-  failed: 'Read failed',
-};
 
 type Props =
   | { kind: 'project'; status: ProjectStatus }
   | { kind: 'proposal'; status: ProposalStatus; viewer?: 'client' | 'vendor' }
   | { kind: 'bidRequest'; status: BidRequestStatus }
-  | { kind: 'bid'; status: BidStatus }
-  | { kind: 'extraction'; status: ExtractionStatus };
+  | { kind: 'bid'; status: BidStatus };
 
 /** Colored pill for any status in the app (reuses the `.stage` pill; colors in ui.css). */
 export function StatusTag(props: Props) {
@@ -60,9 +52,6 @@ export function StatusTag(props: Props) {
     case 'bid':
       label = BID_STATUS_LABELS[props.status];
       if (props.status === 'submitted') tone = 'quoted';
-      break;
-    case 'extraction':
-      label = EXTRACTION_LABELS[props.status];
       break;
   }
   return <span className={`stage stage--${tone}`}>{label}</span>;

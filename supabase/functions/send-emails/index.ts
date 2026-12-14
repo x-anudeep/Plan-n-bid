@@ -49,12 +49,31 @@ const templates: Record<string, (p: P) => { subject: string; body: string; link:
     body: "The vendor closed this bid request. It no longer takes bids.", link: `/bids/${p.bid_request_id}` }),
 };
 
-Deno.serve(async (req) => {
+// The admin email page calls this from the browser ("Retry failed"), so answer CORS.
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+/** Deployed with --no-verify-jwt, so check the caller here: the webhook secret, or a signed-in approved admin. */
+async function authorized(req: Request): Promise<boolean> {
   const secret = Deno.env.get("WEBHOOK_SECRET");
-  if (secret && req.headers.get("x-webhook-secret") !== secret) return new Response("forbidden", { status: 403 });
+  if (!secret || req.headers.get("x-webhook-secret") === secret) return true;
+  const jwt = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!jwt) return false;
+  const { data: { user } } = await admin.auth.getUser(jwt);
+  if (!user) return false;
+  const { data: me } = await admin.from("profiles").select("role, status").eq("id", user.id).maybeSingle();
+  return me?.role === "admin" && me?.status === "approved";
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (!(await authorized(req))) return new Response("forbidden", { status: 403, headers: CORS });
 
   const { data: batch, error } = await admin.rpc("claim_emails", { p_limit: 20 });
-  if (error) return new Response(error.message, { status: 500 });
+  if (error) return new Response(error.message, { status: 500, headers: CORS });
 
   let sent = 0;
   for (const row of batch ?? []) {
@@ -77,5 +96,5 @@ Deno.serve(async (req) => {
       await admin.from("email_outbox").update({ status: "failed", last_error: String(e).slice(0, 500) }).eq("id", row.id);
     }
   }
-  return Response.json({ claimed: batch?.length ?? 0, sent });
+  return Response.json({ claimed: batch?.length ?? 0, sent }, { headers: CORS });
 });
