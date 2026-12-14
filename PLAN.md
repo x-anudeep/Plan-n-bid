@@ -107,8 +107,19 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
     save, send (with confirm; saves first), delete draft, version list. Sent versions are read-only, with Revise and Withdraw.
   - `/vendor/rate-cards`: list and editor (type, currency, active, items), delete with confirm.
   - Deleted: `features/projects` (all old staff screens, their mock and their tests). `npm test`: green (23).
-- [ ] Phase 5: Bid requests and supplier portal
+- [x] Phase 5: Bid requests and supplier portal (2026-12-14)
+  - `api.ts`: `supplierProjects()` (RPC), `listProjectDocuments()` (suppliers can't embed via projects).
+  - Vendor: `/vendor/bids` (tabs, bids received/invited, lowest), `/vendor/bids/new` (project, items, copy from my proposal,
+    supplier picker with materials; atomic `create_bid_request`), `/vendor/bids/:id` (item-by-item compare of current bids,
+    award or close with confirm, invite more, history). The project page lists its bid requests and has "Ask suppliers for prices".
+  - Supplier: `/supplier/bids` (KPIs, to bid, sent, won, closed) and `/supplier/bids/:id` (project's five fields + plans,
+    unit price per item, lead time, notes, update creates v+1, result banners).
+  - Tests: `features/bids/__tests__/bids.test.tsx` (5). `npm test`: green (28).
 - [ ] Phase 6: Emails and AI extraction UI
 - [ ] Phase 7: Cleanup
 
-**Next step:** Phase 5, bid requests (`features/bids/*` for vendor, `features/supplier/*`, `supplierProjects()` in api.ts, bid section on VendorProjectPage). Then STOP before Phase 6.
+**Next step:** STOP: the user sets secrets, deploys `send-emails` and `extract-plan` (both changed in the migration commit) and adds the webhook.
+Then Phase 6: `features/extraction/` (useExtractionPoll, ExtractionPanel, ExtractedItemsTable). Start extraction automatically after
+uploading **required** docs (NewClientProjectPage, ClientProjectPage upload). Manual start/retry for any doc on VendorProjectPage
+and ClientProjectPage. "Use in proposal" (ProposalEditorPage lines) and "Use in bid request" (NewBidRequestPage items).
+`/admin/emails` (listEmailOutbox).

@@ -17,6 +17,11 @@ import VendorProjectsPage from '../features/vendor/VendorProjectsPage';
 import VendorProjectPage from '../features/vendor/VendorProjectPage';
 import ProposalEditorPage from '../features/vendor/ProposalEditorPage';
 import RateCardsPage from '../features/vendor/RateCardsPage';
+import BidRequestsPage from '../features/bids/BidRequestsPage';
+import NewBidRequestPage from '../features/bids/NewBidRequestPage';
+import BidComparePage from '../features/bids/BidComparePage';
+import SupplierBidsPage from '../features/supplier/SupplierBidsPage';
+import SupplierBidPage from '../features/supplier/SupplierBidPage';
 
 /** `/` → the signed-in user's home; a new visitor goes to sign-in. */
 function RootRedirect() {
@@ -99,19 +104,19 @@ export const routes: RouteObject[] = [
         path: '/vendor/rate-cards',
         element: <RequirePermission perm="ratecard.manage"><RateCardsPage /></RequirePermission>,
       },
-      { path: '/vendor/bids', element: soon('Bid requests', 5) },
+      { path: '/vendor/bids', element: <BidRequestsPage /> },
       {
         path: '/vendor/bids/new',
-        element: <RequirePermission perm="bid_request.create">{soon('New bid request', 5)}</RequirePermission>,
+        element: <RequirePermission perm="bid_request.create"><NewBidRequestPage /></RequirePermission>,
       },
-      { path: '/vendor/bids/:id', element: soon('Bid request', 5) },
+      { path: '/vendor/bids/:id', element: <BidComparePage /> },
     ],
   },
   {
     element: <RoleShell role="supplier" />,
     children: [
-      { path: '/supplier/bids', element: soon('Bid requests', 5) },
-      { path: '/supplier/bids/:id', element: soon('Bid request', 5) },
+      { path: '/supplier/bids', element: <SupplierBidsPage /> },
+      { path: '/supplier/bids/:id', element: <SupplierBidPage /> },
     ],
   },
 

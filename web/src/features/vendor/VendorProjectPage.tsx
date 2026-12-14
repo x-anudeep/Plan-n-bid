@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { createProposal, getProject, type Proposal } from '../../lib/api';
+import { createProposal, getProject, listBidRequests, type Proposal } from '../../lib/api';
 import { useSession } from '../../app/session/useSession';
-import { DocumentList, ErrorBanner, Loading, PageHeader, StatusTag, TYPE_LABELS, errorMessage, formatDate, formatMoney, useLoad } from '../../app/ui';
+import { DocumentList, ErrorBanner, Loading, PageHeader, StatusTag, TYPE_LABELS, errorMessage, formatDate, formatDue, formatMoney, useLoad } from '../../app/ui';
+import { latestBids } from '../bids/bidMath';
 import { defaultValidUntil, nextVersionInput } from './proposalMath';
 import './vendor.css';
 
@@ -11,11 +12,16 @@ export default function VendorProjectPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { can } = useSession();
-  const { data: p, error: loadError, reload } = useLoad(() => getProject(id), [id]);
+  const { data, error: loadError, reload } = useLoad(async () => {
+    const [project, bidRequests] = await Promise.all([getProject(id), listBidRequests(id)]);
+    return { project, bidRequests };
+  }, [id]);
+  const p = data?.project;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!p) return <Loading error={loadError} onRetry={() => void reload()} what="Loading the project…" />;
+  if (!data || !p) return <Loading error={loadError} onRetry={() => void reload()} what="Loading the project…" />;
+  const { bidRequests } = data;
 
   // RLS: a vendor only ever receives their own proposals here.
   const mine: Proposal[] = [...p.proposals].sort((a, b) => b.version_number - a.version_number);
@@ -120,6 +126,37 @@ export default function VendorProjectPage() {
               </ul>
             ) : (
               <p className="muted">{open ? 'You haven’t sent a proposal yet.' : 'You didn’t send a proposal.'}</p>
+            )}
+          </section>
+          <section>
+            <h2 className="section-title">
+              Bid requests <span className="count">{bidRequests.length}</span>
+            </h2>
+            {bidRequests.length > 0 && (
+              <ul className="rows" aria-label="Bid requests">
+                {bidRequests.map((r) => {
+                  const best = latestBids(r.bids)[0];
+                  return (
+                    <li key={r.id}>
+                      <span className="grow">
+                        <Link to={`/vendor/bids/${r.id}`} className="title">
+                          {r.title}
+                        </Link>
+                        <span className="meta small muted">
+                          {r.items.length} item{r.items.length === 1 ? '' : 's'} · due {formatDue(r.due_date)} · {latestBids(r.bids).length}/{r.bid_request_suppliers.length} bids
+                        </span>
+                      </span>
+                      <span className="num">{best ? formatMoney(best.amount, best.currency) : '—'}</span>
+                      <StatusTag kind="bidRequest" status={r.status} />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {can('bid_request.create') && p.status !== 'closed' && (
+              <Link className="btn" to={`/vendor/bids/new?project=${p.id}`} style={{ marginTop: bidRequests.length ? 10 : 0 }}>
+                Ask suppliers for prices
+              </Link>
             )}
           </section>
         </div>

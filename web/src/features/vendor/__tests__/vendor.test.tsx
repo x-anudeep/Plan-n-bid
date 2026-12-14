@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   sendProposal: vi.fn(),
   withdrawProposal: vi.fn(),
   saveRateCard: vi.fn(),
+  listBidRequests: vi.fn(),
 }));
 vi.mock('../../../lib/api', async (orig) => ({ ...(await orig<typeof import('../../../lib/api')>()), ...api, getMyProfile: vi.fn(), onAuthChange: () => () => {} }));
 
@@ -52,7 +53,10 @@ function mount(path: string) {
   return router;
 }
 
-beforeEach(() => Object.values(api).forEach((f) => f.mockReset()));
+beforeEach(() => {
+  Object.values(api).forEach((f) => f.mockReset());
+  api.listBidRequests.mockResolvedValue([]);
+});
 
 test('rate card pricing matches item names regardless of case and spacing', () => {
   const r = applyRateCard([{ description: ' double  HUNG ', quantity: 3, unit: '', unit_price: 0 }, { description: 'Other', quantity: 1, unit: 'ea', unit_price: 5 }], card);

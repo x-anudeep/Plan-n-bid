@@ -303,6 +303,15 @@ export async function deleteDocument(doc: Pick<ProjectDocument, "id" | "storage_
   unwrap(await supabase.storage.from(BUCKET).remove([doc.storage_path]));
   unwrap(await supabase.from("project_documents").delete().eq("id", doc.id));
 }
+/** Documents of one project (suppliers use this: they can't read the project row itself). */
+export async function listProjectDocuments(projectId: string): Promise<ProjectDocument[]> {
+  return unwrap(await supabase.from("project_documents").select("*").eq("project_id", projectId).order("created_at"));
+}
+/** Supplier: the five project fields they may see, for projects behind bid requests they're invited to. */
+export type SupplierProject = Pick<Project, "id" | "title" | "type" | "address" | "description">;
+export async function supplierProjects(): Promise<SupplierProject[]> {
+  return unwrap(await supabase.rpc("supplier_projects"));
+}
 export async function getDocument(id: string): Promise<ProjectDocument> {
   return unwrap(await supabase.from("project_documents").select("*").eq("id", id).single());
 }
