@@ -1,0 +1,13 @@
+// Cloudflare Workers (static assets): serves the Vite build. No server code.
+// Build: `npm run build` (root directory `web`), then `npx wrangler deploy`.
+// VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY must be set as *build* variables (they're baked into the JS).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "plan-n-bid",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Any path that isn't a file (/projects/…, /reset-password) gets index.html; the React router takes it from there.
+    "not_found_handling": "single-page-application"
+  }
+}
