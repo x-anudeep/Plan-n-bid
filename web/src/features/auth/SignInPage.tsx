@@ -10,7 +10,7 @@ type Method = 'code' | 'password';
 
 /**
  * Sign-in for every role (handoff StaffSignIn layout). Two ways in:
- * "Email code" (default; works for everyone) and "Password" (for users who set one).
+ * "Email link" (default; works for everyone) and "Password" (for users who set one).
  * Once signed in, the auth shell sends the user to `?next=` or their home.
  */
 export default function SignInPage() {
@@ -100,13 +100,13 @@ export default function SignInPage() {
           Sign in
         </h1>
         <p className="muted" style={{ marginTop: 10 }}>
-          {method === 'code' ? "We'll email you a 6-digit code. No password needed." : 'Use the password you set in your account menu.'}
+          {method === 'code' ? "We'll email you a sign-in link. No password needed." : 'Use the password you set in your account menu.'}
         </p>
       </div>
 
       <div className="au-tabs" role="tablist" aria-label="Sign-in method">
         <button type="button" role="tab" aria-selected={method === 'code'} onClick={() => choose('code')}>
-          Email code
+          Email link
         </button>
         <button type="button" role="tab" aria-selected={method === 'password'} onClick={() => choose('password')}>
           Password
@@ -170,7 +170,7 @@ export default function SignInPage() {
         </div>
       )}
       <button type="submit" className="au-btn primary" disabled={busy}>
-        {method === 'code' ? (busy ? 'Sending…' : 'Email me a code') : busy ? 'Signing in…' : 'Sign in'}
+        {method === 'code' ? (busy ? 'Sending…' : 'Email me a sign-in link') : busy ? 'Signing in…' : 'Sign in'}
       </button>
       <p className="small muted">
         New to Plan-n-Bid? <Link to="/signup">Create an account</Link>.

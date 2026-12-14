@@ -221,7 +221,7 @@ export async function verifyEmailCode(addr: string, code: string) {
 export async function signIn(addr: string, password: string) {
   await tick();
   const p = db.profiles.find((x) => x.email.toLowerCase() === addr.toLowerCase());
-  if (!p || db.passwords[p.id] !== password) throw new ApiError("Wrong email or password. No password yet? Use “Email code”, then set one from your account menu.", "invalid_credentials");
+  if (!p || db.passwords[p.id] !== password) throw new ApiError("Wrong email or password. No password yet? Use “Email link”, then set one from your account menu.", "invalid_credentials");
   setMe(p.id);
   return { user: { id: p.id, email: p.email }, session: { user: { id: p.id } } };
 }

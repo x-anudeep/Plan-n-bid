@@ -28,7 +28,7 @@ const field = (name: RegExp | string) => screen.getByLabelText(name);
 
 test('Email code is the default tab; the Password tab signs in with email + password', async () => {
   const r = open('/signin');
-  expect(await screen.findByRole('tab', { name: 'Email code' })).toHaveAttribute('aria-selected', 'true');
+  expect(await screen.findByRole('tab', { name: 'Email link' })).toHaveAttribute('aria-selected', 'true');
   expect(screen.queryByLabelText('Password')).toBeNull();
 
   await userEvent.click(screen.getByRole('tab', { name: 'Password' }));

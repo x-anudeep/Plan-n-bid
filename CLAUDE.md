@@ -77,9 +77,12 @@ Pending or suspended users see only `/pending` (and can finish onboarding).
    `npx supabase functions deploy send-emails --no-verify-jwt`, then Database → Webhooks → INSERT on `email_outbox`
    → POST to the function URL with header `x-webhook-secret`.
 6. AI (Later, skip for now): `npx supabase secrets set ANTHROPIC_API_KEY=…` and `npx supabase functions deploy extract-plan`.
-7. Passwords: Auth → Providers → Email → minimum password length **12**. Auth → URL Configuration: add
+7. Sign-in emails: on the free plan with Supabase's built-in mailer, templates can't be edited, so emails carry a sign-in link
+   (the app handles it; `otp_length` is 6). With custom SMTP, set the Magic link / Confirm signup templates from
+   `supabase/templates/` to show `{{ .Token }}`. Auth URLs + password length were set with a minimal `supabase config push`.
+8. Passwords: Auth → Providers → Email → minimum password length **12**. Auth → URL Configuration: add
    `http://localhost:5173/reset-password` and the production `…/reset-password` to Redirect URLs.
-8. Resend in test mode only delivers to the Resend account owner's address; other recipients fail with 403 until a domain is verified.
+9. Resend in test mode only delivers to the Resend account owner's address; other recipients fail with 403 until a domain is verified.
 
 ## Tests
 - SQL: `PGURL=postgres://postgres@localhost:5432 sh supabase/tests/run.sh` (local Postgres 16). With the repo's compose DB (no local psql):

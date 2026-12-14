@@ -23,6 +23,8 @@ export async function sendEmailCode(email: string, signUp?: { role: Exclude<Role
     email,
     options: {
       shouldCreateUser: !!signUp,
+      // The emailed link comes back to this app (local dev or the live site); both are in Auth's redirect list.
+      emailRedirectTo: `${window.location.origin}/`,
       data: signUp ? { role: signUp.role, full_name: signUp.fullName ?? null } : undefined,
     },
   });

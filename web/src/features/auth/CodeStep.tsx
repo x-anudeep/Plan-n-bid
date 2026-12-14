@@ -13,7 +13,10 @@ type Props = {
   lede?: ReactNode;
 };
 
-/** "Check your email" + 6-digit code (handoff CustSignUp code step). */
+/**
+ * "Check your email" (handoff CustSignUp code step). The email holds a sign-in link (Supabase free plan:
+ * default template) or a 6-digit code (custom template): opening the link signs this tab in too.
+ */
 export function CodeStep({ email, resend, onVerified, onChangeEmail, title = 'Check your email.', lede }: Props) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -54,12 +57,13 @@ export function CodeStep({ email, resend, onVerified, onChangeEmail, title = 'Ch
       <p className="lede">
         {lede ?? (
           <>
-            We sent a 6-digit code to <b>{email}</b>.
+            We emailed a sign-in link to <b>{email}</b>. Open it in this browser and you&apos;re in. If the email shows a 6-digit
+            code instead, enter it below.
           </>
         )}
       </p>
       <label className="au-field">
-        Code
+        Code (if your email has one)
         <input
           className="au-input code"
           inputMode="numeric"

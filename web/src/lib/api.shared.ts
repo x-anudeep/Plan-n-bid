@@ -155,7 +155,7 @@ const AUTH_MESSAGES: Record<string, string> = {
   email_address_invalid: "Enter a valid email address, like you@company.com.",
   email_address_not_authorized: "We can't send email to this address. Use a different one.",
   user_banned: "This account has been blocked. Contact an admin.",
-  invalid_credentials: "Wrong email or password. No password yet? Use “Email code”, then set one from your account menu.",
+  invalid_credentials: "Wrong email or password. No password yet? Use “Email link”, then set one from your account menu.",
   weak_password: `Choose a stronger password: at least ${PASSWORD_MIN} characters, and not a common one.`,
   same_password: "That's already your password. Choose a new one.",
   reauthentication_needed: "For security, sign in again with an email code, then set your password.",

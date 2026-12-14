@@ -20,7 +20,7 @@ test('sign in with an emailed code, then land on the role home (or the email lin
   const r = open('/projects/00000000-0000-4000-b000-000000000001');
   await waitFor(() => expect(r.state.location.pathname).toBe('/signin'));
   await userEvent.type(await screen.findByPlaceholderText('name@company.com'), 'client@mock.test');
-  await userEvent.click(screen.getByRole('button', { name: 'Email me a code' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Email me a sign-in link' }));
   await userEvent.type(await screen.findByPlaceholderText('000000'), '111111');
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(/wrong or has expired/);
@@ -34,7 +34,7 @@ test('sign in with an emailed code, then land on the role home (or the email lin
 test('an unknown email is told to sign up', async () => {
   open('/signin');
   await userEvent.type(await screen.findByPlaceholderText('name@company.com'), 'nobody@x.com');
-  await userEvent.click(screen.getByRole('button', { name: 'Email me a code' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Email me a sign-in link' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(/Sign up first/);
   expect(screen.getAllByRole('link', { name: 'Create an account' })[0]).toHaveAttribute('href', '/signup?email=nobody%40x.com');
 });

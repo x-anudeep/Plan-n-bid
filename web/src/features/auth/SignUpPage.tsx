@@ -16,7 +16,7 @@ const ROLES: { value: SignUpRole; label: string; blurb: string }[] = [
 const isRole = (v: string | null): v is SignUpRole => v === 'client' || v === 'vendor' || v === 'supplier';
 
 /**
- * Sign-up (handoff SignUpSimple + CustSignUp): pick a role, name and email → 6-digit code.
+ * Sign-up (handoff SignUpSimple + CustSignUp): pick a role, name and email → emailed link or 6-digit code.
  * New accounts wait for an admin's approval on /pending.
  */
 export default function SignUpPage() {
@@ -59,8 +59,8 @@ export default function SignUpPage() {
         onChangeEmail={() => setStep('form')}
         lede={
           <>
-            We sent a 6-digit code to <b>{addr}</b>. If this email already has an account, you&apos;ll sign in to it with its existing
-            role.
+            We emailed a link to <b>{addr}</b> to finish creating your account. Open it in this browser. If the email shows a 6-digit
+            code instead, enter it below. If this email already has an account, you&apos;ll sign in to it with its existing role.
           </>
         }
       />
@@ -119,7 +119,7 @@ export default function SignUpPage() {
         </div>
       )}
       <button type="submit" className="au-btn primary" aria-disabled={!ok || busy} disabled={busy}>
-        {busy ? 'Sending…' : 'Email me a code'}
+        {busy ? 'Sending…' : 'Email me a sign-in link'}
       </button>
       <p className="muted small">
         Already have an account? <Link to="/signin">Sign in</Link>.
