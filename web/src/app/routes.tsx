@@ -7,6 +7,8 @@ import { homePathFor } from './session/redirects';
 import { useSession } from './session/useSession';
 import SignInPage from '../features/auth/SignInPage';
 import SignUpPage from '../features/auth/SignUpPage';
+import PendingPage from '../features/account/PendingPage';
+import UsersPage from '../features/admin/UsersPage';
 
 /** `/` → the signed-in user's home; a new visitor goes to sign-in. */
 function RootRedirect() {
@@ -54,7 +56,7 @@ export const routes: RouteObject[] = [
   { path: '/accept-invite', element: <Navigate to="/signin" replace /> },
 
   // Signed in, not approved yet (or suspended)
-  { element: <PendingShell />, children: [{ path: '/pending', element: soon('Waiting for approval', 2) }] },
+  { element: <PendingShell />, children: [{ path: '/pending', element: <PendingPage /> }] },
 
   // Email links (role-neutral)
   { path: '/projects/:id', element: <LinkResolver kind="project" /> },
@@ -63,7 +65,7 @@ export const routes: RouteObject[] = [
   {
     element: <RoleShell role="admin" />,
     children: [
-      { path: '/admin/users', element: soon('Users', 2) },
+      { path: '/admin/users', element: <UsersPage /> },
       { path: '/admin/emails', element: soon('Emails', 6) },
     ],
   },

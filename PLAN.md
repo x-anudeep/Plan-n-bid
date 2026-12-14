@@ -85,11 +85,17 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
     Run it with `docker-compose up -d`, then `docker cp supabase newproject-db-1:/tmp/supabase`,
     then `docker exec newproject-db-1 sh -c 'PGURL=postgres://plannbid:plannbid@localhost:5432 sh /tmp/supabase/tests/run.sh'`
     (no local psql; compose user is `plannbid`).
-- [ ] Phase 2: Onboarding and admin approval
+- [x] Phase 2: Onboarding and admin approval (2026-12-14)
+  - `/pending`: onboarding form for each role (`features/account`), then waiting (checks every 30 s, Check now, Edit my details), or the suspended notice.
+  - `/admin/users`: status tabs and role filter; Approve, Approve with… (custom permissions), Permissions popover, role change (with confirm),
+    Suspend (with confirm), Reactivate. Built on the moved `team.css` (now `admin.css`).
+  - The form uses `auth.css` (`au-*`) classes, not `onboarding.css`, which was deleted with the old wizard.
+  - Deleted: `features/team`, `features/onboarding` and their tests and mocks.
+  - Tests: `features/admin/__tests__/approval.test.tsx` (3, mocked lib/api). `npm test`: only the 9 old projects tests fail.
 - [ ] Phase 3: Client flow
 - [ ] Phase 4: Vendor projects, proposals, rate cards
 - [ ] Phase 5: Bid requests and supplier portal
 - [ ] Phase 6: Emails and AI extraction UI
 - [ ] Phase 7: Cleanup
 
-**Next step:** Phase 2 (PendingPage + admin UsersPage; delete old team/onboarding + tests).
+**Next step:** Phase 3, client flow (shared `app/ui.tsx` + `app/ui/*`, `features/client/*`; delete `features/customer` and old `NewProjectPage`).
