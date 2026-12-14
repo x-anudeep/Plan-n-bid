@@ -23,7 +23,7 @@ cp .env.example .env.local     # set VITE_SUPABASE_URL and the publishable/anon 
 npm run dev                    # http://localhost:5173
 # or, with no Supabase at all:
 npm run dev:mock               # in-memory data; sign in with any seeded email and code 123456,
-                               # or pick a persona in the "Mock" box at the bottom right
+                               # (or password mock-password-1), or pick a persona in the "Mock" box
 ```
 
 Seeded mock users: `admin@mock.test`, `client@mock.test`, `vendor@mock.test`, `supplier@mock.test`,

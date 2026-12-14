@@ -137,6 +137,15 @@ export function toApiError(e: unknown): ApiError {
   return new ApiError(raw && !RAW.test(raw) ? capital(raw) : "Something went wrong. Try again.", code, raw);
 }
 
+/** Passwords are optional (email codes always work); when set, at least this long. */
+export const PASSWORD_MIN = 12;
+/** Client-side check before calling Auth; null when fine. */
+export function passwordProblem(password: string, confirm?: string): string | null {
+  if (password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;
+  if (confirm !== undefined && password !== confirm) return "The two passwords don't match.";
+  return null;
+}
+
 const AUTH_MESSAGES: Record<string, string> = {
   otp_disabled: "There's no account with this email yet. Sign up first.",
   signup_disabled: "There's no account with this email yet. Sign up first.",
@@ -146,6 +155,12 @@ const AUTH_MESSAGES: Record<string, string> = {
   email_address_invalid: "Enter a valid email address, like you@company.com.",
   email_address_not_authorized: "We can't send email to this address. Use a different one.",
   user_banned: "This account has been blocked. Contact an admin.",
+  invalid_credentials: "Wrong email or password. No password yet? Use “Email code”, then set one from your account menu.",
+  weak_password: `Choose a stronger password: at least ${PASSWORD_MIN} characters, and not a common one.`,
+  same_password: "That's already your password. Choose a new one.",
+  reauthentication_needed: "For security, sign in again with an email code, then set your password.",
+  email_not_confirmed: "Confirm your email first: sign in with an email code.",
+  session_missing: "This link has expired or was already used. Ask for a new password reset link.",
 };
 /** Supabase Auth errors → readable sign-in messages. */
 export function toAuthError(e: unknown): ApiError {
@@ -155,6 +170,8 @@ export function toAuthError(e: unknown): ApiError {
   if (code && AUTH_MESSAGES[code]) return new ApiError(AUTH_MESSAGES[code], code, msg);
   if (/signups not allowed/i.test(msg)) return new ApiError(AUTH_MESSAGES.otp_disabled!, "otp_disabled", msg);
   if (/token has expired|invalid/i.test(msg) && /otp|token/i.test(msg)) return new ApiError(AUTH_MESSAGES.otp_expired!, "otp_expired", msg);
+  if (/auth session missing/i.test(msg)) return new ApiError(AUTH_MESSAGES.session_missing!, "session_missing", msg);
+  if (/invalid login credentials/i.test(msg)) return new ApiError(AUTH_MESSAGES.invalid_credentials!, "invalid_credentials", msg);
   if (err.status === 429) return new ApiError(AUTH_MESSAGES.over_request_rate_limit!, "rate_limit", msg);
   return toApiError(e);
 }

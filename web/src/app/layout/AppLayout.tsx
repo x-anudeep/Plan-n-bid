@@ -37,7 +37,7 @@ export function AppLayout({ user, companyName, subtitle, items, onSignOut, child
         </nav>
         <div className="topbar__right">
           <ThemeToggle />
-          <UserMenu name={user.name} email={user.email} subtitle={subtitle} onSignOut={onSignOut} />
+          <UserMenu name={user.name} email={user.email} subtitle={subtitle} passwordHref="/account/password" onSignOut={onSignOut} />
         </div>
       </header>
       <main className="page">{children}</main>

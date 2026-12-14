@@ -20,7 +20,7 @@ export function safeNext(next: string | null | undefined): string | null {
   return next;
 }
 
-const AUTH_PAGES = ['/signin', '/signup', '/customer/signup', '/accept-invite'];
+const AUTH_PAGES = ['/signin', '/signup', '/customer/signup', '/accept-invite', '/reset-password'];
 /** Role-neutral paths used in email links; LinkResolver sends them on. */
 const LINK_PATHS = /^\/(projects|bids)\/[^/]+$/;
 
@@ -32,7 +32,7 @@ export function postLoginPath(s: Session, next?: string | null): string {
   if (!n) return home;
   const path = n.split(/[?#]/)[0]!;
   if (AUTH_PAGES.includes(path)) return home;
-  if (LINK_PATHS.test(path)) return n;
+  if (LINK_PATHS.test(path) || path.startsWith('/account/')) return n;
   if (path === `/${s.role}` || path.startsWith(`/${s.role}/`)) return n;
   return home;
 }

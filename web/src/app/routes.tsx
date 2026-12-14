@@ -1,5 +1,5 @@
 import { Link, Navigate, useSearchParams, type RouteObject } from 'react-router-dom';
-import { AuthShell, PendingShell, RoleShell } from './shells/Shells';
+import { AccountShell, AuthShell, PendingShell, RoleShell } from './shells/Shells';
 import { FullPageStatus, RequirePermission } from './session/guards';
 import { LinkResolver } from './session/LinkResolver';
 import { homePathFor } from './session/redirects';
@@ -7,6 +7,8 @@ import { useSession } from './session/useSession';
 import SignInPage from '../features/auth/SignInPage';
 import SignUpPage from '../features/auth/SignUpPage';
 import PendingPage from '../features/account/PendingPage';
+import PasswordPage from '../features/account/PasswordPage';
+import ResetPasswordPage from '../features/auth/ResetPasswordPage';
 import UsersPage from '../features/admin/UsersPage';
 import EmailsPage from '../features/admin/EmailsPage';
 import ClientProjectsPage from '../features/client/ClientProjectsPage';
@@ -64,11 +66,16 @@ export const routes: RouteObject[] = [
       { path: '/signin', element: <SignInPage /> },
     ],
   },
+  // Forgot-password email link: signed in by the link itself, so no redirect for signed-in users.
+  { element: <AuthShell redirectSignedIn={false} />, children: [{ path: '/reset-password', element: <ResetPasswordPage /> }] },
   { path: '/customer/signup', element: <OldCustomerSignUp /> },
   { path: '/accept-invite', element: <Navigate to="/signin" replace /> },
 
   // Signed in, not approved yet (or suspended)
   { element: <PendingShell />, children: [{ path: '/pending', element: <PendingPage /> }] },
+
+  // Any approved user, in their own role's frame
+  { element: <AccountShell />, children: [{ path: '/account/password', element: <PasswordPage /> }] },
 
   // Email links (role-neutral)
   { path: '/projects/:id', element: <LinkResolver kind="project" /> },

@@ -1,10 +1,10 @@
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, useNavigate } from 'react-router-dom';
 import type { Role } from '../../lib/api';
 import { AppLayout } from '../layout/AppLayout';
 import { MinimalLayout } from '../layout/MinimalLayout';
 import { NAV_BY_ROLE, visibleNav } from '../layout/nav';
 import { UserMenu } from '../layout/UserMenu';
-import { RedirectIfSignedIn, RequireNotApproved, RequireRole } from '../session/guards';
+import { RedirectIfSignedIn, RequireAuth, RequireNotApproved, RequireRole } from '../session/guards';
 import { useSession } from '../session/useSession';
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -43,6 +43,21 @@ export function RoleShell({ role }: { role: Role }) {
     <RequireRole role={role}>
       <RoleFrame role={role} />
     </RequireRole>
+  );
+}
+
+/** Account pages (/account/*): any approved user, inside their own role's frame. */
+function AccountFrame() {
+  const { session } = useSession();
+  if (!session) return null;
+  if (session.profile.status !== 'approved') return <Navigate to="/pending" replace />;
+  return <RoleFrame role={session.role} />;
+}
+export function AccountShell() {
+  return (
+    <RequireAuth>
+      <AccountFrame />
+    </RequireAuth>
   );
 }
 

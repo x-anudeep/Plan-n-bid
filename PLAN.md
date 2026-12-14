@@ -143,4 +143,10 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
   - New tests: redirects, routing/guards + email links, error mapping, mock export parity + full deal, sign-in code flow
     (real pages against the mock). `npm test`: green (10 files, 37 tests). SQL: 99 checks.
 
+- [x] Password sign-in (2026-12-14), added after Phase 7 on request
+  - Sign-in tabs "Email code" (default) and "Password" (`?method=password`); "Forgot password?" → `requestPasswordReset`
+    → `/reset-password` (signed in by the link; expired/used links show "Link expired"); user menu → `/account/password`
+    (any approved user, in their role frame). 12+ characters, readable Auth errors. Sign-up stays code-only.
+  - Mock: personas have password `mock-password-1`. Tests: `app/__tests__/password.test.tsx` (6) + error mapping. `npm test`: 44.
+
 **Next step:** STOP: the user runs the end-to-end test. Later: AI plan extraction (see "Later" above); verify a Resend domain.

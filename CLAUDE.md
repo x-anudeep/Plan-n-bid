@@ -54,7 +54,8 @@ Pending or suspended users see only `/pending` (and can finish onboarding).
 | GET /rate-cards | `listRateCards()` |
 | POST /project-plan | `extractPlan(documentId)` (Later: unused, function not deployed) |
 | Email outbox (admin) | `listEmailOutbox()`, `retryFailedEmails()` (RPC), `sendQueuedEmails()` (invokes send-emails) |
-| Auth | `sendEmailCode(email, {role})` + `verifyEmailCode(email, code)` (passwordless, 6-digit code) |
+| Auth | `sendEmailCode(email, {role})` + `verifyEmailCode(email, code)` (6-digit code; the only way to sign up) |
+| Password (optional) | `signIn(email, password)`, `requestPasswordReset(email)` → `/reset-password`, `updatePassword(pw)` (`/account/password`); min `PASSWORD_MIN` = 12 |
 
 ## Field mapping from the old UI
 | Old UI | New |
@@ -76,7 +77,9 @@ Pending or suspended users see only `/pending` (and can finish onboarding).
    `npx supabase functions deploy send-emails --no-verify-jwt`, then Database → Webhooks → INSERT on `email_outbox`
    → POST to the function URL with header `x-webhook-secret`.
 6. AI (Later, skip for now): `npx supabase secrets set ANTHROPIC_API_KEY=…` and `npx supabase functions deploy extract-plan`.
-7. Resend in test mode only delivers to the Resend account owner's address; other recipients fail with 403 until a domain is verified.
+7. Passwords: Auth → Providers → Email → minimum password length **12**. Auth → URL Configuration: add
+   `http://localhost:5173/reset-password` and the production `…/reset-password` to Redirect URLs.
+8. Resend in test mode only delivers to the Resend account owner's address; other recipients fail with 403 until a domain is verified.
 
 ## Tests
 - SQL: `PGURL=postgres://postgres@localhost:5432 sh supabase/tests/run.sh` (local Postgres 16). With the repo's compose DB (no local psql):

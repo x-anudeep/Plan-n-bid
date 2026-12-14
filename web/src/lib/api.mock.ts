@@ -3,7 +3,7 @@
 // Data lives in localStorage so a reload keeps it; uploaded file bytes live only until the reload.
 // Sign in with any seeded email and the code 123456, or pick a persona in the "Mock user" menu.
 import {
-  ApiError, ROLE_PERMISSIONS,
+  ApiError, ROLE_PERMISSIONS, passwordProblem,
   type Bid, type BidData, type BidItem, type BidRequest, type BidRequestWithRefs, type EmailOutboxRow,
   type Profile, type ProfileRef, type Project, type ProjectDetail, type ProjectDocument, type ProjectListItem,
   type ProjectType, type Proposal, type ProposalData, type ProposalWithRefs, type RateCard, type RateCardItem,
@@ -12,6 +12,8 @@ import {
 export * from "./api.shared";
 
 export const MOCK_CODE = "123456";
+/** Every seeded persona starts with this password. */
+export const MOCK_PASSWORD = "mock-password-1";
 const DB_KEY = "pnb-mock-db";
 const USER_KEY = "pnb-mock-user";
 
@@ -19,6 +21,8 @@ type Invite = { bid_request_id: string; supplier_id: string; invited_at: string 
 type Db = {
   profiles: Profile[]; projects: Project[]; documents: ProjectDocument[]; rateCards: RateCard[];
   proposals: Proposal[]; bidRequests: BidRequest[]; invites: Invite[]; bids: Bid[]; outbox: EmailOutboxRow[];
+  /** user id -> password (mock only; real passwords live in Supabase Auth). */
+  passwords: Record<string, string>;
 };
 
 // ---------- seed ----------
@@ -82,6 +86,7 @@ function seed(): Db {
     ],
     invites: [{ bid_request_id: "00000000-0000-4000-f000-000000000001", supplier_id: ID.supplier, invited_at: ago(2) }],
     bids: [],
+    passwords: Object.fromEntries([ID.admin, ID.client, ID.vendor, ID.supplier, ID.pendingVendor].map((id) => [id, MOCK_PASSWORD])),
     outbox: [
       { id: 1, to_email: "admin@mock.test", template: "user_awaiting_approval", payload: {}, status: "sent", attempts: 1, last_error: null, created_at: ago(1), sent_at: ago(1) },
       { id: 2, to_email: "client@mock.test", template: "proposal_received", payload: {}, status: "failed", attempts: 2, last_error: "resend 403: you can only send testing emails to your own address", created_at: ago(3), sent_at: null },
@@ -93,7 +98,10 @@ function seed(): Db {
 function load(): Db {
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw) as Db;
+    if (raw) {
+      const saved = JSON.parse(raw) as Db;
+      return { ...saved, passwords: saved.passwords ?? {} }; // data saved before passwords existed
+    }
   } catch { /* fall through */ }
   return seed();
 }
@@ -209,6 +217,26 @@ export async function verifyEmailCode(addr: string, code: string) {
   pendingSignUp = null;
   setMe(p.id);
   return { user: { id: p.id, email: p.email }, session: { user: { id: p.id } } };
+}
+export async function signIn(addr: string, password: string) {
+  await tick();
+  const p = db.profiles.find((x) => x.email.toLowerCase() === addr.toLowerCase());
+  if (!p || db.passwords[p.id] !== password) throw new ApiError("Wrong email or password. No password yet? Use “Email code”, then set one from your account menu.", "invalid_credentials");
+  setMe(p.id);
+  return { user: { id: p.id, email: p.email }, session: { user: { id: p.id } } };
+}
+/** Mock can't send email: nothing happens (like Supabase, it never reveals whether the account exists). */
+export async function requestPasswordReset(_email: string) {
+  await tick();
+}
+export async function updatePassword(password: string) {
+  await tick();
+  const p = me();
+  const problem = passwordProblem(password);
+  if (problem) throw new ApiError(problem, "weak_password");
+  if (db.passwords[p.id] === password) throw new ApiError("That's already your password. Choose a new one.", "same_password");
+  db.passwords[p.id] = password;
+  save();
 }
 export async function signOut() { setMe(null); return { error: null }; }
 export function onAuthChange(cb: (signedIn: boolean) => void): () => void {

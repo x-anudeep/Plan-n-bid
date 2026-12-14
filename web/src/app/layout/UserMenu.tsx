@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 
 type Props = {
   name: string;
   email: string;
   subtitle?: string;
+  /** Approved users: link to /account/password. */
+  passwordHref?: string;
   onSignOut: () => void;
 };
 
@@ -16,7 +19,7 @@ function initials(name: string) {
     .join('');
 }
 
-export function UserMenu({ name, email, subtitle, onSignOut }: Props) {
+export function UserMenu({ name, email, subtitle, passwordHref, onSignOut }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -55,6 +58,11 @@ export function UserMenu({ name, email, subtitle, onSignOut }: Props) {
             <span className="muted">{email}</span>
             {subtitle && <span className="tag">{subtitle}</span>}
           </div>
+          {passwordHref && (
+            <Link role="menuitem" className="btn ghost" to={passwordHref} onClick={() => setOpen(false)}>
+              Set / change password
+            </Link>
+          )}
           <button type="button" role="menuitem" className="btn ghost" onClick={onSignOut}>
             Sign out
           </button>

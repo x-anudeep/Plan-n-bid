@@ -32,5 +32,7 @@ test('postLoginPath keeps next only inside the user’s area or an email link', 
   expect(postLoginPath(v, '/admin/users')).toBe('/vendor/projects');
   expect(postLoginPath(v, '/client/projects')).toBe('/vendor/projects');
   expect(postLoginPath(v, '/signin')).toBe('/vendor/projects');
+  expect(postLoginPath(v, '/reset-password')).toBe('/vendor/projects');
+  expect(postLoginPath(v, '/account/password')).toBe('/account/password');
   expect(postLoginPath(sessionFromProfile(p({ status: 'pending' })), '/vendor/bids')).toBe('/pending');
 });

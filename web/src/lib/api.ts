@@ -3,7 +3,7 @@
 // In mock mode (VITE_MOCK=1) Vite swaps this file for api.mock.ts; both re-export api.shared.ts.
 import { supabase } from "./supabase";
 import {
-  ApiError, toApiError, toAuthError, ROLE_PERMISSIONS,
+  ApiError, toApiError, toAuthError, ROLE_PERMISSIONS, passwordProblem,
   type Role, type ProjectType, type Profile, type Project, type ProjectDocument, type RateCardItem, type RateCard, type ProposalData, type Proposal, type BidItem, type BidRequest, type BidData, type Bid, type EmailOutboxRow, type ProposalWithRefs, type ProjectListItem, type ProjectDetail, type BidRequestWithRefs, type SupplierProject,
 } from "./api.shared";
 export * from "./api.shared";
@@ -32,6 +32,24 @@ export async function verifyEmailCode(email: string, code: string) {
   const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
   if (error) throw toAuthError(error);
   return data;
+}
+/** Password sign-in (only for users who set a password; email codes always work). */
+export async function signIn(email: string, password: string) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw toAuthError(error);
+  return data;
+}
+/** Emails a reset link that opens /reset-password signed in (Supabase sends it; it never says whether the email exists). */
+export async function requestPasswordReset(email: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+  if (error) throw toAuthError(error);
+}
+/** Sets or changes the signed-in user's password. */
+export async function updatePassword(password: string) {
+  const problem = passwordProblem(password);
+  if (problem) throw new ApiError(problem, "weak_password");
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw toAuthError(error);
 }
 export const signOut = () => supabase.auth.signOut();
 
