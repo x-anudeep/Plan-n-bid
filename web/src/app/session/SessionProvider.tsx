@@ -1,14 +1,12 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { apiClient } from '../api/client';
-import { isApiError } from '../api/errors';
-import { setDevUserId } from '../mock/devUser';
-import { sessionFromCustomerMe, sessionFromStaffMe, type Session, type SessionStatus } from './types';
+import { getMyProfile, onAuthChange, signOut as apiSignOut, toApiError } from '../../lib/api';
+import { sessionFromProfile, type Session, type SessionStatus } from './types';
 
 export type SessionContextValue = {
   status: SessionStatus;
   session: Session | null;
   error: string | null;
-  /** Re-read `/me` (after sign-in, onboarding apply, or switching the dev user). */
+  /** Re-read the profile (after sign-in, onboarding or an admin change). */
   refresh: () => Promise<Session | null>;
   signOut: () => Promise<void>;
 };
@@ -16,22 +14,13 @@ export type SessionContextValue = {
 export const SessionContext = createContext<SessionContextValue | null>(null);
 
 async function loadSession(): Promise<Session | null> {
-  try {
-    return sessionFromStaffMe(await apiClient.staff.get('/me', { redirectOn401: false }));
-  } catch (e) {
-    if (!isApiError(e) || e.status !== 401) throw e;
-  }
-  try {
-    return sessionFromCustomerMe(await apiClient.customer.get('/me', { redirectOn401: false }));
-  } catch (e) {
-    if (isApiError(e) && e.status === 401) return null;
-    throw e;
-  }
+  const profile = await getMyProfile();
+  return profile ? sessionFromProfile(profile) : null;
 }
 
 type Props = {
   children: ReactNode;
-  /** Tests: start from a known session instead of calling `/me`. */
+  /** Tests: start from a known session and skip Supabase. */
   initial?: Session | null;
 };
 
@@ -54,28 +43,34 @@ export function SessionProvider({ children, initial }: Props) {
     } catch (e) {
       if (id === seq.current) {
         setStatus('error');
-        setError(isApiError(e) ? e.message : 'Could not load your session.');
+        setError(toApiError(e).message);
       }
       return null;
     }
   }, []);
 
   const signOut = useCallback(async () => {
-    const portal = session?.portal === 'customer' ? 'customer' : 'staff';
     try {
-      await apiClient[portal].post('/auth/logout', undefined, { redirectOn401: false });
+      await apiSignOut();
     } catch {
       /* already signed out */
     }
-    if (import.meta.env.DEV) setDevUserId(null);
     seq.current++;
     setSession(null);
     setStatus('signedOut');
-  }, [session?.portal]);
+  }, []);
 
   useEffect(() => {
-    // Loading `/me` on mount; setState happens after the await, not synchronously.
-    if (initial === undefined) void refresh();
+    if (initial !== undefined) return;
+    void refresh();
+    // Sign-in in another tab, token expiry, sign-out. Supabase advises not to await
+    // other Supabase calls inside this callback, so the reload is deferred.
+    let last: boolean | null = null;
+    return onAuthChange((signedIn) => {
+      if (signedIn === last) return;
+      last = signedIn;
+      setTimeout(() => void refresh(), 0);
+    });
   }, [initial, refresh]);
 
   const value = useMemo(() => ({ status, session, error, refresh, signOut }), [status, session, error, refresh, signOut]);

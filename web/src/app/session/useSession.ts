@@ -1,8 +1,9 @@
 import { useContext } from 'react';
+import { can as canDo } from '../../lib/api';
 import { SessionContext } from './SessionProvider';
 
 /**
- * `useSession()` → `{ user, roles, permissions, tenant, portal, onboardingRequired }` from `GET /me`,
+ * `useSession()` → `{ profile, user, role, permissions }` for the signed-in user,
  * plus `status`, `can(perm)`, `refresh()` and `signOut()`.
  */
 export function useSession() {
@@ -13,14 +14,16 @@ export function useSession() {
     status: ctx.status,
     error: ctx.error,
     session: s,
+    profile: s?.profile ?? null,
     user: s?.user ?? null,
-    roles: s?.roles ?? [],
+    role: s?.role ?? null,
     permissions: s?.permissions ?? [],
+    /** @deprecated old dealer screens only */
     tenant: s?.tenant ?? null,
+    /** @deprecated old dealer screens only */
     company: s?.company ?? null,
-    portal: s?.portal ?? null,
-    onboardingRequired: s?.onboardingRequired ?? false,
-    can: (perm: string) => Boolean(s?.permissions.includes(perm)),
+    /** Hides buttons only: the database is the real guard. */
+    can: (perm: string) => canDo(s?.profile ?? null, perm),
     refresh: ctx.refresh,
     signOut: ctx.signOut,
   };

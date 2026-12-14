@@ -1,31 +1,48 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { authApi, emailHint } from './api';
-import { mockLinkHelper } from './mockHelpers';
-import { DevOnly, errorText } from './ui';
+import { Link, useSearchParams } from 'react-router-dom';
+import { sendEmailCode, type Role } from '../../lib/api';
+import { useSession } from '../../app/session/useSession';
+import { CodeStep } from './CodeStep';
+import { emailHint, errorText } from './ui';
 import './auth.css';
 
-/** Workspace sign-up (handoff SignUpSimple): work email → "Check your email". */
+type SignUpRole = Exclude<Role, 'admin'>;
+
+const ROLES: { value: SignUpRole; label: string; blurb: string }[] = [
+  { value: 'client', label: 'Client', blurb: 'I have a window, stairs or glass project and want proposals.' },
+  { value: 'vendor', label: 'Vendor (dealer)', blurb: 'I review projects and send proposals to clients.' },
+  { value: 'supplier', label: 'Supplier', blurb: 'I sell raw materials and bid on vendors’ requests.' },
+];
+const isRole = (v: string | null): v is SignUpRole => v === 'client' || v === 'vendor' || v === 'supplier';
+
+/**
+ * Sign-up (handoff SignUpSimple + CustSignUp): pick a role, name and email → 6-digit code.
+ * New accounts wait for an admin's approval on /pending.
+ */
 export default function SignUpPage() {
-  const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
+  const [params] = useSearchParams();
+  const fromUrl = params.get('role');
+  const [role, setRole] = useState<SignUpRole | ''>(isRole(fromUrl) ? fromUrl : '');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState(params.get('email') ?? '');
+  const [step, setStep] = useState<'form' | 'code'>('form');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [resent, setResent] = useState(false);
-  const navigate = useNavigate();
+  const { refresh } = useSession();
+  const addr = email.trim().toLowerCase();
+  const hint = emailHint(email);
+  const ok = Boolean(role) && name.trim().length > 1 && addr.length > 0 && !hint;
 
-  const hint = error ?? emailHint(email, 'Use your company email, not a personal one.');
-  const ok = email.length > 0 && !emailHint(email, 'x');
+  const send = () => sendEmailCode(addr, { role: role as SignUpRole, fullName: name.trim() });
 
-  async function send(e?: FormEvent) {
-    e?.preventDefault();
+  async function start(e: FormEvent) {
+    e.preventDefault();
     if (!ok || busy) return;
     setBusy(true);
     setError(null);
     try {
-      await authApi.sendLink(email.trim(), true);
-      if (sent) setResent(true);
-      setSent(true);
+      await send();
+      setStep('code');
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -33,50 +50,55 @@ export default function SignUpPage() {
     }
   }
 
-  if (sent) {
+  if (step === 'code') {
     return (
-      <section className="au" aria-labelledby="su-title">
-        <h1 id="su-title" className="disp">
-          Check your email.
-        </h1>
-        <p className="lede">
-          We sent a sign-in link to <b>{email.trim()}</b>. Open it on this device to continue.
-        </p>
-        <p className="muted small">
-          Nothing yet? Check spam, or{' '}
-          <button type="button" className="au-link inline" onClick={() => void send()} disabled={busy}>
-            send it again
-          </button>
-          .
-        </p>
-        {resent && <div className="au-toast" role="status">Sent a new link. It works once and expires in 15 minutes.</div>}
-        {error && <div className="au-err" role="alert">{error}</div>}
-        <DevOnly>{mockLinkHelper(navigate)}</DevOnly>
-        <button
-          type="button"
-          className="au-link"
-          onClick={() => {
-            setSent(false);
-            setResent(false);
-          }}
-        >
-          Use a different email
-        </button>
-      </section>
+      <CodeStep
+        email={addr}
+        resend={send}
+        onVerified={() => refresh().then(() => undefined)}
+        onChangeEmail={() => setStep('form')}
+        lede={
+          <>
+            We sent a 6-digit code to <b>{addr}</b>. If this email already has an account, you&apos;ll sign in to it with its existing
+            role.
+          </>
+        }
+      />
     );
   }
 
   return (
-    <form className="au" aria-labelledby="su-title" onSubmit={send} noValidate>
-      <h1 id="su-title" className="disp">
-        Get started with your work email.
-      </h1>
-      <p className="muted" style={{ margin: 0 }}>
-        We’ll email you a sign-in link, then ask a few questions about your company (what you do, your team, the portals you need) and set
-        PLAN N BID up to match. You only answer them once.
-      </p>
+    <form className="au" onSubmit={start} aria-labelledby="su-title" noValidate>
+      <div>
+        <div className="kicker">Create an account</div>
+        <h1 id="su-title" className="disp" style={{ fontSize: 40, marginTop: 8 }}>
+          Join Plan-n-Bid
+        </h1>
+        <p className="muted" style={{ marginTop: 10 }}>
+          An admin approves every new account before you can submit, propose or bid.
+        </p>
+      </div>
+      <fieldset>
+        <legend>I am a…</legend>
+        <div className="au-opts">
+          {ROLES.map((r) => (
+            <label key={r.value} className={`au-opt${role === r.value ? ' on' : ''}`}>
+              <input type="radio" name="role" value={r.value} checked={role === r.value} onChange={() => setRole(r.value)} />
+              <span>
+                <b>{r.label}</b>
+                <br />
+                <span className="muted small">{r.blurb}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <label className="au-field">
-        Work email
+        Your name
+        <input className="au-input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Jane Smith" />
+      </label>
+      <label className="au-field">
+        Email
         <input
           className={`au-input${hint ? ' bad' : ''}`}
           type="email"
@@ -85,22 +107,22 @@ export default function SignUpPage() {
             setEmail(e.target.value);
             setError(null);
           }}
-          placeholder="you@company.com"
+          placeholder="name@company.com"
           autoComplete="email"
           aria-invalid={Boolean(hint)}
-          aria-describedby={hint ? 'su-hint' : undefined}
         />
-        {hint && (
-          <span id="su-hint" className="au-hint">
-            {hint}
-          </span>
-        )}
+        {hint && <span className="au-hint">{hint}</span>}
       </label>
+      {error && (
+        <div className="au-err" role="alert">
+          {error}
+        </div>
+      )}
       <button type="submit" className="au-btn primary" aria-disabled={!ok || busy} disabled={busy}>
-        {busy ? 'Sending…' : 'Continue'}
+        {busy ? 'Sending…' : 'Email me a code'}
       </button>
-      <p className="muted small" style={{ textAlign: 'center' }}>
-        Already have a workspace? <Link to="/signin">Sign in</Link>
+      <p className="muted small">
+        Already have an account? <Link to="/signin">Sign in</Link>.
       </p>
     </form>
   );

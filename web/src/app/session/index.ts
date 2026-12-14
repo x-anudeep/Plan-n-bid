@@ -1,6 +1,6 @@
 export { SessionProvider } from './SessionProvider';
 export { useSession } from './useSession';
-export { RequireStaff, RequireCustomer, RequirePermission, RedirectIfSignedIn, FullPageStatus } from './guards';
-export { homePathFor, postLoginPath, safeNext } from './redirects';
+export { RequireAuth, RequireRole, RequireNotApproved, RequirePermission, RedirectIfSignedIn, FullPageStatus } from './guards';
+export { homePathFor, postLoginPath, safeNext, HOME_BY_ROLE } from './redirects';
 export { DevUserMenu, devToolsEnabled } from './DevUserMenu';
-export type { Session, SessionStatus, PortalKind } from './types';
+export type { Session, SessionStatus } from './types';

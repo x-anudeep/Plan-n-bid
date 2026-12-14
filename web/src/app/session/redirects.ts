@@ -1,15 +1,17 @@
+import type { Role } from '../../lib/api';
 import type { Session } from './types';
 
-/**
- * Where a signed-in user lands (README §5.4):
- * admin with onboarding_required → /onboarding; projects.manage → /home;
- * other staff → /my-projects; customer → /customer.
- */
+export const HOME_BY_ROLE: Record<Role, string> = {
+  admin: '/admin/users',
+  client: '/client/projects',
+  vendor: '/vendor/projects',
+  supplier: '/supplier/bids',
+};
+
+/** Where a signed-in user lands: pending or suspended → /pending; otherwise their role's home. */
 export function homePathFor(s: Session): string {
-  if (s.portal === 'customer') return '/customer';
-  if (s.onboardingRequired && (s.portal === 'admin' || s.roles.includes('admin'))) return '/onboarding';
-  if (s.permissions.includes('projects.manage')) return '/home';
-  return '/my-projects';
+  if (s.profile.status !== 'approved') return '/pending';
+  return HOME_BY_ROLE[s.role];
 }
 
 /** Only same-origin paths; never protocol-relative (`//evil.com`) or back-slash tricks. */
@@ -18,17 +20,19 @@ export function safeNext(next: string | null | undefined): string | null {
   return next;
 }
 
-const AUTH_PAGES = ['/signin', '/signup', '/accept-invite', '/customer/signup'];
+const AUTH_PAGES = ['/signin', '/signup', '/customer/signup', '/accept-invite'];
+/** Role-neutral paths used in email links; LinkResolver sends them on. */
+const LINK_PATHS = /^\/(projects|bids)\/[^/]+$/;
 
-/** Path after sign-in: a safe `next` that belongs to this user's portal, else `homePathFor`. Onboarding wins. */
+/** Path after sign-in: a safe `next` inside this user's area (or an email link), else `homePathFor`. */
 export function postLoginPath(s: Session, next?: string | null): string {
   const home = homePathFor(s);
-  if (home === '/onboarding') return home;
+  if (home === '/pending') return home;
   const n = safeNext(next);
   if (!n) return home;
   const path = n.split(/[?#]/)[0]!;
   if (AUTH_PAGES.includes(path)) return home;
-  const isCustomerPath = path === '/customer' || path.startsWith('/customer/');
-  if ((s.portal === 'customer') !== isCustomerPath) return home;
-  return n;
+  if (LINK_PATHS.test(path)) return n;
+  if (path === `/${s.role}` || path.startsWith(`/${s.role}/`)) return n;
+  return home;
 }

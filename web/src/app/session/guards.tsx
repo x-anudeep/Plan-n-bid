@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import type { Role } from '../../lib/api';
 import { useSession } from './useSession';
 import { homePathFor, postLoginPath } from './redirects';
 
@@ -30,26 +31,38 @@ function useNextParam() {
   return encodeURIComponent(loc.pathname + loc.search);
 }
 
-/** Staff only. Signed out → /signin?next=…; customer → /customer. */
-export function RequireStaff({ children }: { children: ReactNode }) {
+/** Any signed-in user. Signed out → /signin?next=…. */
+export function RequireAuth({ children }: { children: ReactNode }) {
   const { status, session } = useSession();
   const next = useNextParam();
   if (status === 'loading') return <FullPageStatus>Loading…</FullPageStatus>;
   if (status === 'error') return <SessionError />;
   if (!session) return <Navigate to={`/signin?next=${next}`} replace />;
-  if (session.portal === 'customer') return <Navigate to="/customer" replace />;
   return <>{children}</>;
 }
 
-/** Customer portal only. Signed out → /customer/signup?next=…; staff → their home. */
-export function RequireCustomer({ children }: { children: ReactNode }) {
-  const { status, session } = useSession();
-  const next = useNextParam();
-  if (status === 'loading') return <FullPageStatus>Loading…</FullPageStatus>;
-  if (status === 'error') return <SessionError />;
-  if (!session) return <Navigate to={`/customer/signup?next=${next}`} replace />;
-  if (session.portal !== 'customer') return <Navigate to={homePathFor(session)} replace />;
-  return <>{children}</>;
+/** Approved users with this role. Pending or suspended → /pending; another role → their home. */
+export function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
+  const { session } = useSession();
+  return (
+    <RequireAuth>
+      {session && session.profile.status !== 'approved' ? (
+        <Navigate to="/pending" replace />
+      ) : session && session.role !== role ? (
+        <Navigate to={homePathFor(session)} replace />
+      ) : (
+        children
+      )}
+    </RequireAuth>
+  );
+}
+
+/** /pending: signed-in users who are not approved yet (or suspended). Approved users go home. */
+export function RequireNotApproved({ children }: { children: ReactNode }) {
+  const { session } = useSession();
+  return (
+    <RequireAuth>{session && session.profile.status === 'approved' ? <Navigate to={homePathFor(session)} replace /> : children}</RequireAuth>
+  );
 }
 
 type PermProps = {
@@ -58,16 +71,16 @@ type PermProps = {
   /**
    * What to show without the permission. Default: redirect to the user's home
    * (or a "no access" message if that is where they already are).
-   * Pass `null` to hide the content in place (e.g. an Assign button).
+   * Pass `null` to hide the content in place (e.g. a button).
    */
   fallback?: ReactNode;
 };
 
-/** Shows `children` only if the signed-in user holds `perm`. Use inside <RequireStaff> for routes. */
+/** Shows `children` only if the signed-in user holds `perm` (admins hold all). The database is the real guard. */
 export function RequirePermission({ perm, children, fallback }: PermProps) {
-  const { status, session } = useSession();
+  const { status, session, can } = useSession();
   const loc = useLocation();
-  if (session?.permissions.includes(perm)) return <>{children}</>;
+  if (can(perm)) return <>{children}</>;
   if (fallback !== undefined) return <>{fallback}</>;
   if (status === 'loading') return <FullPageStatus>Loading…</FullPageStatus>;
   if (!session) return <Navigate to={`/signin?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
@@ -75,12 +88,12 @@ export function RequirePermission({ perm, children, fallback }: PermProps) {
   if (home !== loc.pathname) return <Navigate to={home} replace />;
   return (
     <FullPageStatus>
-      <p>You don&apos;t have access to this page. Ask an admin to give you the right role.</p>
+      <p>You don&apos;t have access to this page. Ask an admin for the permission.</p>
     </FullPageStatus>
   );
 }
 
-/** Auth pages (/signin, /signup, …): a signed-in user goes to `?next=` (if it fits their portal) or their home. */
+/** Auth pages (/signin, /signup): a signed-in user goes to `?next=` (if it fits their role) or their home. */
 export function RedirectIfSignedIn({ children }: { children: ReactNode }) {
   const { status, session } = useSession();
   const loc = useLocation();

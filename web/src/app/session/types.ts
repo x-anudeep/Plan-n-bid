@@ -1,66 +1,29 @@
-export type PortalKind = 'admin' | 'staff' | 'customer';
+import type { Profile, Role } from '../../lib/api';
 
-export type SessionUser = { id: string; name: string; email: string; persona?: string };
-export type SessionTenant = { id: string; name: string; slug?: string };
+export type SessionUser = { id: string; name: string; email: string };
 
+/** The signed-in user: their Supabase profile plus a few derived fields. */
 export type Session = {
-  portal: PortalKind;
+  profile: Profile;
   user: SessionUser;
-  roles: string[];
+  role: Role;
+  /** Effective permissions (admins hold every permission; see `can`). */
   permissions: string[];
-  tenant: SessionTenant | null;
-  /** Customer portal only. */
-  company?: { id: string; name: string } | null;
-  onboardingRequired: boolean;
+  /** @deprecated Old dealer screens only; removed in Phase 7. */
+  tenant: { id: string; name: string } | null;
+  /** @deprecated Old dealer screens only; removed in Phase 7. */
+  company: { id: string; name: string } | null;
 };
 
 export type SessionStatus = 'loading' | 'signedIn' | 'signedOut' | 'error';
 
-type Raw = Record<string, unknown>;
-const obj = (v: unknown): Raw | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : null);
-const str = (v: unknown) => (typeof v === 'string' ? v : '');
-const strArr = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
-
-function toUser(v: unknown): SessionUser {
-  const u = obj(v) ?? {};
+export function sessionFromProfile(p: Profile): Session {
   return {
-    id: str(u.id),
-    name: str(u.name) || str(u.full_name),
-    email: str(u.email),
-    ...(typeof u.persona === 'string' ? { persona: u.persona } : {}),
-  };
-}
-
-function toTenant(v: unknown): SessionTenant | null {
-  const t = obj(v);
-  return t ? { id: str(t.id), name: str(t.name), ...(t.slug ? { slug: str(t.slug) } : {}) } : null;
-}
-
-/** Normalise `GET /api/staff/v1/me` (handoff shape + roles, portal, onboarding_required). */
-export function sessionFromStaffMe(raw: unknown): Session {
-  const r = obj(raw) ?? {};
-  const roles = strArr(r.roles ?? obj(r.user)?.roles);
-  return {
-    portal: r.portal === 'admin' || (r.portal !== 'staff' && roles.includes('admin')) ? 'admin' : 'staff',
-    user: toUser(r.user ?? r),
-    roles,
-    permissions: strArr(r.permissions ?? obj(r.user)?.permissions),
-    tenant: toTenant(r.tenant ?? r.workspace),
-    onboardingRequired: Boolean(r.onboarding_required ?? r.onboardingRequired),
-  };
-}
-
-/** Normalise `GET /api/customer/v1/me` (customer handoff shape + portal). */
-export function sessionFromCustomerMe(raw: unknown): Session {
-  const r = obj(raw) ?? {};
-  const company = obj(r.company ?? r.customer_company);
-  return {
-    portal: 'customer',
-    user: toUser(r.user ?? r.customer ?? r),
-    roles: [],
-    permissions: [],
-    tenant: toTenant(r.tenant),
-    company: company ? { id: str(company.id), name: str(company.name) } : null,
-    onboardingRequired: false,
+    profile: p,
+    user: { id: p.id, name: p.full_name || p.email, email: p.email },
+    role: p.role,
+    permissions: p.status === 'approved' ? p.permissions : [],
+    tenant: null,
+    company: p.company_name ? { id: p.id, name: p.company_name } : null,
   };
 }

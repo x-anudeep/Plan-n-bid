@@ -1,27 +1,25 @@
-import { Link, Navigate, type RouteObject } from 'react-router-dom';
-import { AuthShell, CustomerShell, StaffShell } from './shells/Shells';
-import {
-  AcceptInvitePage,
-  CustomerLandingPage,
-  CustomerSignUpPage,
-  SignInPage,
-  SignUpPage,
-  TeamPage,
-} from './shells/aPlaceholders';
+import { Link, Navigate, useSearchParams, type RouteObject } from 'react-router-dom';
+import { AuthShell, PendingShell, RoleShell } from './shells/Shells';
+import { Placeholder } from './shells/Placeholder';
 import { FullPageStatus, RequirePermission } from './session/guards';
+import { LinkResolver } from './session/LinkResolver';
 import { homePathFor } from './session/redirects';
 import { useSession } from './session/useSession';
-import HomePage from '../features/projects/HomePage';
-import ProjectsPage from '../features/projects/ProjectsPage';
-import MyProjectsPage from '../features/projects/MyProjectsPage';
-import NewProjectPage from '../features/projects/NewProjectPage';
-import OnboardingPage from '../features/onboarding/OnboardingPage';
+import SignInPage from '../features/auth/SignInPage';
+import SignUpPage from '../features/auth/SignUpPage';
 
-/** `/` → the signed-in user's home (README §5.4); a new visitor gets "Get started" (sign-up → setup questions). */
+/** `/` → the signed-in user's home; a new visitor goes to sign-in. */
 function RootRedirect() {
   const { status, session } = useSession();
   if (status === 'loading') return <FullPageStatus>Loading…</FullPageStatus>;
-  return <Navigate to={session ? homePathFor(session) : '/signup'} replace />;
+  return <Navigate to={session ? homePathFor(session) : '/signin'} replace />;
+}
+
+/** Old customer portal sign-up links → client sign-up. */
+function OldCustomerSignUp() {
+  const [params] = useSearchParams();
+  const email = params.get('email');
+  return <Navigate to={`/signup?role=client${email ? `&email=${encodeURIComponent(email)}` : ''}`} replace />;
 }
 
 function NotFound() {
@@ -39,56 +37,71 @@ function NotFound() {
   );
 }
 
-/** Routes from README §5.4. Exported so tests can mount them in a memory router. */
+const soon = (title: string, phase: number) => <Placeholder title={title} phase={phase} />;
+
+/** Routes (PLAN.md "Route map"). Exported so tests can mount them in a memory router. */
 export const routes: RouteObject[] = [
   { path: '/', element: <RootRedirect /> },
 
-  // Auth pages (Person A): minimal layout, signed-in users are sent on.
   {
     element: <AuthShell />,
     children: [
       { path: '/signup', element: <SignUpPage /> },
       { path: '/signin', element: <SignInPage /> },
-      { path: '/customer/signup', element: <CustomerSignUpPage /> },
     ],
   },
-  // Accepting an invite works even if someone else is signed in on this browser.
-  { element: <AuthShell redirectSignedIn={false} />, children: [{ path: '/accept-invite', element: <AcceptInvitePage /> }] },
+  { path: '/customer/signup', element: <OldCustomerSignUp /> },
+  { path: '/accept-invite', element: <Navigate to="/signin" replace /> },
 
-  // Customer portal
-  { element: <CustomerShell />, children: [{ path: '/customer', element: <CustomerLandingPage /> }] },
+  // Signed in, not approved yet (or suspended)
+  { element: <PendingShell />, children: [{ path: '/pending', element: soon('Waiting for approval', 2) }] },
 
-  // Staff app
+  // Email links (role-neutral)
+  { path: '/projects/:id', element: <LinkResolver kind="project" /> },
+  { path: '/bids/:id', element: <LinkResolver kind="bid" /> },
+
   {
-    element: <StaffShell />,
+    element: <RoleShell role="admin" />,
     children: [
+      { path: '/admin/users', element: soon('Users', 2) },
+      { path: '/admin/emails', element: soon('Emails', 6) },
+    ],
+  },
+  {
+    element: <RoleShell role="client" />,
+    children: [
+      { path: '/client/projects', element: soon('My projects', 3) },
       {
-        path: '/onboarding',
-        element: (
-          <RequirePermission perm="team.manage">
-            <OnboardingPage />
-          </RequirePermission>
-        ),
+        path: '/client/projects/new',
+        element: <RequirePermission perm="project.submit">{soon('New project', 3)}</RequirePermission>,
       },
-      { path: '/home', element: <HomePage /> },
-      { path: '/projects', element: <ProjectsPage /> },
+      { path: '/client/projects/:id', element: soon('Project', 3) },
+      { path: '/client/proposals/:id', element: soon('Proposal', 3) },
+    ],
+  },
+  {
+    element: <RoleShell role="vendor" />,
+    children: [
+      { path: '/vendor/projects', element: soon('Projects', 4) },
+      { path: '/vendor/projects/:id', element: soon('Project', 4) },
+      { path: '/vendor/proposals/:id', element: soon('Proposal', 4) },
       {
-        path: '/projects/new',
-        element: (
-          <RequirePermission perm="projects.manage">
-            <NewProjectPage />
-          </RequirePermission>
-        ),
+        path: '/vendor/rate-cards',
+        element: <RequirePermission perm="ratecard.manage">{soon('Rate cards', 4)}</RequirePermission>,
       },
-      { path: '/my-projects', element: <MyProjectsPage /> },
+      { path: '/vendor/bids', element: soon('Bid requests', 5) },
       {
-        path: '/team',
-        element: (
-          <RequirePermission perm="team.manage">
-            <TeamPage />
-          </RequirePermission>
-        ),
+        path: '/vendor/bids/new',
+        element: <RequirePermission perm="bid_request.create">{soon('New bid request', 5)}</RequirePermission>,
       },
+      { path: '/vendor/bids/:id', element: soon('Bid request', 5) },
+    ],
+  },
+  {
+    element: <RoleShell role="supplier" />,
+    children: [
+      { path: '/supplier/bids', element: soon('Bid requests', 5) },
+      { path: '/supplier/bids/:id', element: soon('Bid request', 5) },
     ],
   },
 

@@ -5,9 +5,9 @@ import { SEED_USERS, SEED_TENANTS } from '../mock/seed';
 import { postLoginPath } from './redirects';
 import { useSession } from './useSession';
 
-/** Shown only in development or mock mode. Never in a production build without VITE_MOCK. */
+/** Shown only in mock mode (the seeded users mean nothing against Supabase). */
 export function devToolsEnabled() {
-  return import.meta.env.DEV || isMockMode();
+  return isMockMode();
 }
 
 const tenantName = (id: string) => Object.values(SEED_TENANTS).find((t) => t.id === id)?.name ?? id;

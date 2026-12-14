@@ -1,22 +1,37 @@
 import { Outlet, useNavigate } from 'react-router-dom';
+import type { Role } from '../../lib/api';
 import { AppLayout } from '../layout/AppLayout';
 import { MinimalLayout } from '../layout/MinimalLayout';
+import { NAV_BY_ROLE, visibleNav } from '../layout/nav';
 import { UserMenu } from '../layout/UserMenu';
 import { DevUserMenu, devToolsEnabled } from '../session/DevUserMenu';
-import { RedirectIfSignedIn, RequireCustomer, RequireStaff } from '../session/guards';
+import { RedirectIfSignedIn, RequireNotApproved, RequireRole } from '../session/guards';
 import { useSession } from '../session/useSession';
 
-function StaffFrame() {
-  const { session, signOut } = useSession();
+export const ROLE_LABELS: Record<Role, string> = {
+  admin: 'Admin',
+  client: 'Client',
+  vendor: 'Vendor',
+  supplier: 'Supplier',
+};
+
+function useSignOutTo(path: string) {
+  const { signOut } = useSession();
   const navigate = useNavigate();
+  return () => void signOut().then(() => navigate(path, { replace: true }));
+}
+
+function RoleFrame({ role }: { role: Role }) {
+  const { session, can } = useSession();
+  const onSignOut = useSignOutTo('/signin');
   if (!session) return null;
   return (
     <AppLayout
       user={session.user}
-      tenantName={session.tenant?.name}
-      roles={session.roles}
-      permissions={session.permissions}
-      onSignOut={() => void signOut().then(() => navigate('/signin', { replace: true }))}
+      companyName={session.profile.company_name ?? undefined}
+      subtitle={ROLE_LABELS[role]}
+      items={visibleNav(NAV_BY_ROLE[role], can)}
+      onSignOut={onSignOut}
       devTools={devToolsEnabled() ? <DevUserMenu compact /> : undefined}
     >
       <Outlet />
@@ -24,45 +39,35 @@ function StaffFrame() {
   );
 }
 
-/** Signed-in staff pages: guard + app frame with navigation. */
-export function StaffShell() {
+/** Approved users of one role: guard + app frame with that role's navigation. */
+export function RoleShell({ role }: { role: Role }) {
   return (
-    <RequireStaff>
-      <StaffFrame />
-    </RequireStaff>
+    <RequireRole role={role}>
+      <RoleFrame role={role} />
+    </RequireRole>
   );
 }
 
-function CustomerFrame() {
-  const { session, signOut } = useSession();
-  const navigate = useNavigate();
+function PendingFrame() {
+  const { session } = useSession();
+  const onSignOut = useSignOutTo('/signin');
   if (!session) return null;
   return (
     <MinimalLayout
       width="wide"
-      right={
-        <>
-          {devToolsEnabled() && <DevUserMenu compact />}
-          <UserMenu
-            name={session.user.name}
-            email={session.user.email}
-            subtitle={session.company?.name}
-            onSignOut={() => void signOut().then(() => navigate('/customer/signup', { replace: true }))}
-          />
-        </>
-      }
+      right={<UserMenu name={session.user.name} email={session.user.email} subtitle={ROLE_LABELS[session.role]} onSignOut={onSignOut} />}
     >
       <Outlet />
     </MinimalLayout>
   );
 }
 
-/** Customer portal: guard + minimal frame. */
-export function CustomerShell() {
+/** Signed in but not approved yet (or suspended): onboarding and the waiting page. */
+export function PendingShell() {
   return (
-    <RequireCustomer>
-      <CustomerFrame />
-    </RequireCustomer>
+    <RequireNotApproved>
+      <PendingFrame />
+    </RequireNotApproved>
   );
 }
 

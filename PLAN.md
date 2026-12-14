@@ -1,0 +1,85 @@
+# PLAN-N-BID marketplace build plan
+
+Branch `supabase-marketplace`. Rules: see `CLAUDE.md`. After every phase:
+`cd web && npx tsc --noEmit && npm run build && npm test`, update **Progress**, commit `Phase N: <name>`.
+
+## Decisions (approved 2026-12-14)
+1. Suppliers see plans, read-only, only for projects behind bid requests they're invited to
+   (title, type, address, description, documents, storage files). No client contact details, no proposals.
+2. Request revision + withdraw proposal: built now, in one migration before Phase 3.
+3. Extraction starts automatically after upload of **required** documents. Vendors and the client can start it manually for any document.
+4. Phase 7 keeps `api/`, `db/`, `render.yaml`, `desktop/`, `docker-compose.yml`. The web app stops using them, and README marks them legacy.
+5. Old tests are deleted together with the old screens they cover, in the phase that replaces them. New tests come in Phase 7.
+
+## Route map
+| Who | Routes |
+|---|---|
+| Public | `/signin`, `/signup?role=` (`/customer/signup` → `/signup?role=client`) |
+| Pending / suspended | `/pending` |
+| Admin | `/admin/users`, `/admin/emails` |
+| Client | `/client/projects`, `/client/projects/new`, `/client/projects/:id`, `/client/proposals/:id` |
+| Vendor | `/vendor/projects`, `/vendor/projects/:id`, `/vendor/proposals/:id`, `/vendor/rate-cards`, `/vendor/bids`, `/vendor/bids/new`, `/vendor/bids/:id` |
+| Supplier | `/supplier/bids`, `/supplier/bids/:id` |
+| Email links | `/projects/:id`, `/bids/:id` → resolved by role |
+
+## Phases
+
+### Phase 1: Auth, session, guards
+- Session = Supabase auth plus `profiles` row (`SessionProvider`, `types`, `useSession`, `redirects`, `guards`).
+- Guards: `RequireAuth`, `RequireApproved` (pending/suspended → `/pending`), `RequireRole`, `RequirePermission` (uses `can`).
+- Role shells and nav (`Shells.tsx`, `nav.ts`, `AppLayout` takes `items`).
+- Passwordless sign-in and sign-up with a 6-digit code (`SignInPage`, `SignUpPage`, `CodeStep`).
+- `LinkResolver` for email links. Placeholder pages for routes not built yet.
+- `lib/api.ts`: `ApiError` with Postgres code and friendly messages, readable sign-in errors, missing types.
+- Old auth screens and their tests deleted (AcceptInvite, CustomerSignUp, guards/auth/mock tests).
+
+### Migration `20261214010000_marketplace_gaps.sql` (before Phase 3)
+a) supplier read access (projects, project_documents, storage) · b) `withdraw_proposal` ·
+c) `decide_proposal` + `revision_requested` + `decision_note` · d) atomic `create_bid_request`, items frozen once bid ·
+e) `set_user_permissions`, `reactivate_user` · f) `extraction_started_at`, retry after 10 min in `extract-plan` ·
+g) emails: account_suspended, project_closed, bid_rejected, bid_request_closed, proposal_withdrawn, revision_requested, extraction_done ·
+h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
+
+### Phase 2: Onboarding and admin approval
+- `features/account/PendingPage.tsx` (per-role onboarding form, waiting/suspended states)
+- `features/admin/UsersPage.tsx` (approve, suspend, reactivate, permissions, role). Port `Team.dc.html`.
+- Delete old `features/team`, `features/onboarding` and their tests.
+
+### Phase 3: Client flow
+- `app/ui.tsx` (shared helpers moved from `features/projects/ui.tsx`), `app/ui/StatusTag`, `DocumentList`, `FileDrop`, `ProposalView`.
+- `features/client/*`: projects list, new project + upload + submit, project page (draft edit / status + proposals), proposal page (accept / decline / request revision).
+- Port PortalRequest, PortalUpload, PortalStatus, CustQuotes, CustAccept. Delete `features/customer`, old `NewProjectPage`.
+
+### Phase 4: Vendor projects, proposals, rate cards
+- `features/vendor/*`: projects list (+KPIs), project detail, proposal editor (versions, rate cards, send, withdraw), rate cards.
+- Port Projects, Home, V2Review, V3Estimate, V3Proposal. Delete old `features/projects` pages + tests.
+
+### Phase 5: Bid requests and supplier portal
+- `features/bids/*` (list, new via `create_bid_request`, compare + award + close), `features/supplier/*` (inbox, bid form with versions, plans).
+- Port BidsList, BidNew, PARfq, PACompare.
+
+### Phase 6: Emails and AI extraction UI (**STOP before**: secrets + function deploy)
+- `features/extraction/*` (poll hook, panel, extracted items table, "use in proposal / bid request"), auto-start for required docs.
+- `features/admin/EmailsPage.tsx` (outbox).
+
+### Phase 7: Cleanup
+- Delete `app/api`, `app/mock`, `features/*/mock.ts`, old leftovers, `scripts/netlify-redirects.mjs`.
+- `lib/api.mock.ts` behind a Vite alias when `VITE_MOCK=1`; new tests; `netlify.toml` SPA redirect; README marks Fastify legacy.
+
+## Progress
+- [x] Phase 1: Auth, session, guards (2026-12-14)
+  - Supabase session plus profile, role guards, `/pending` gate, role shells and nav, email-link resolver, passwordless sign-in and sign-up.
+  - `lib/api.ts`: `ApiError` (Postgres code plus friendly message), readable auth errors, types, deletes, embeds, single reads.
+    RPC wrappers for the gaps migration (`withdrawProposal`, `reactivateUser`, `setUserPermissions`, `createBidRequest` RPC, `decideProposal` note) are written ahead of it.
+  - Build refuses `VITE_*` secret keys; `lib/supabase.ts` refuses `sb_secret_` keys.
+  - Deleted: AcceptInvite, CustomerSignUp, old auth api/mock, guards/auth/mock tests.
+  - `npm test`: 22 failures, all in old onboarding/team/projects tests (removed in Phases 2–4).
+- [ ] Migration: marketplace gaps
+- [ ] Phase 2: Onboarding and admin approval
+- [ ] Phase 3: Client flow
+- [ ] Phase 4: Vendor projects, proposals, rate cards
+- [ ] Phase 5: Bid requests and supplier portal
+- [ ] Phase 6: Emails and AI extraction UI
+- [ ] Phase 7: Cleanup
+
+**Next step:** STOP for user test of Phase 1. Then write `supabase/migrations/20261214010000_marketplace_gaps.sql` (+ tests, `db push`), then Phase 2.
