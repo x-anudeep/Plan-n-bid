@@ -42,7 +42,10 @@ docker exec newproject-db-1 sh -c 'PGURL=postgres://plannbid:plannbid@localhost:
 ## Supabase setup and deploy
 
 See `CLAUDE.md` → Setup (link, `db push`, email OTP template, first admin, Resend secrets, webhook).
-Netlify builds `web/` (`netlify.toml`); set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` there.
+Hosting: any static host. **Cloudflare Pages**: root directory `web`, build `npm run build`, output `dist`,
+env `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (Node from `web/.nvmrc`; `web/public/_headers` sets caching;
+no `404.html`, so Pages serves `index.html` for every route). Netlify still works via `netlify.toml`.
+After moving domains, update Supabase Auth Site URL + Redirect URLs (`…/reset-password`) and the `APP_URL` secret.
 
 ---
 
