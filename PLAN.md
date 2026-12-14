@@ -92,10 +92,17 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
   - The form uses `auth.css` (`au-*`) classes, not `onboarding.css`, which was deleted with the old wizard.
   - Deleted: `features/team`, `features/onboarding` and their tests and mocks.
   - Tests: `features/admin/__tests__/approval.test.tsx` (3, mocked lib/api). `npm test`: only the 9 old projects tests fail.
-- [ ] Phase 3: Client flow
+- [x] Phase 3: Client flow (2026-12-14)
+  - Shared UI in `app/ui/`: `projects.css` became `ui.css`; `format.ts`; `components.tsx` (PageHeader, Kpi, ErrorBanner, useToast,
+    useLoad, Loading, ConfirmBar); StatusTag, FileDrop (type and 50 MB check), DocumentList (signed links), ProposalView.
+    It is a folder with `index.ts`, not `app/ui.tsx`, so the file and folder names don't clash.
+  - `features/client`: projects list (KPIs, tabs, next action); new project (drop zone, main plans or supporting, save draft or upload and submit);
+    project page (draft edit, upload, delete, submit; after submit: timeline, proposals per vendor, addenda, close);
+    proposal page (accept with confirmation, request revision with required note, decline with optional note, version list).
+  - Deleted: `features/customer`, old `NewProjectPage` and its tests. Tests: `features/client/__tests__/client.test.tsx` (5).
 - [ ] Phase 4: Vendor projects, proposals, rate cards
 - [ ] Phase 5: Bid requests and supplier portal
 - [ ] Phase 6: Emails and AI extraction UI
 - [ ] Phase 7: Cleanup
 
-**Next step:** Phase 3, client flow (shared `app/ui.tsx` + `app/ui/*`, `features/client/*`; delete `features/customer` and old `NewProjectPage`).
+**Next step:** Phase 4, vendor (`features/vendor/*`: projects list, project detail, proposal editor, rate cards; delete old `features/projects` + screens.test).

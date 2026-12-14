@@ -101,30 +101,3 @@ describe('My projects', () => {
     expect(within(open as HTMLElement).getByText('2')).toBeInTheDocument();
   });
 });
-
-describe('New project', () => {
-  it('creates a project and shows the summary', async () => {
-    const user = userEvent.setup();
-    renderAs('Alex Admin', '/projects/new');
-    await screen.findByRole('heading', { name: 'New project' });
-    expect(screen.getByRole('textbox', { name: 'Paste an email (coming later)' })).toBeDisabled();
-
-    await user.click(await screen.findByRole('button', { name: /BuildCo General Contractors/ }));
-    await user.type(screen.getByRole('textbox', { name: 'Contact email' }), 'jordan@buildco.test');
-    await user.type(screen.getByRole('textbox', { name: 'Project name *' }), 'Airport Stair 9');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Leave unassigned' }), '00000000-0000-4000-b000-000000000005');
-    await user.click(screen.getByRole('button', { name: 'Create project' }));
-
-    expect(await screen.findByRole('heading', { name: 'Created B-2613' })).toBeInTheDocument();
-    const summary = screen.getByLabelText('Created summary');
-    expect(within(summary).getByText('Erin Estimator')).toBeInTheDocument();
-    expect(within(summary).getByText('Yes, emailed jordan@buildco.test')).toBeInTheDocument();
-  });
-
-  it('requires a name', async () => {
-    const user = userEvent.setup();
-    renderAs('Alex Admin', '/projects/new');
-    await user.click(await screen.findByRole('button', { name: 'Create project' }));
-    expect(await screen.findByText('Project name is required.')).toBeInTheDocument();
-  });
-});

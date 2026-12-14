@@ -403,3 +403,63 @@ table.data .right {
 .summary dd {
   margin: 0;
 }
+
+/* ---- shared marketplace UI (app/ui) ---------------------------------------- */
+.stage--draft { background: var(--rule-soft); color: var(--ink-2); }
+.stage--submitted, .stage--open, .stage--processing, .stage--pending { background: var(--sel-tint); color: var(--sel-ink); }
+.stage--quoted, .stage--sent { background: var(--orange-tint); color: var(--orange-ink); }
+.stage--accepted, .stage--done, .stage--awarded-win { background: var(--green-tint); color: var(--green); }
+.stage--rejected, .stage--failed { background: var(--danger-tint); color: var(--danger); }
+.stage--closed, .stage--superseded, .stage--withdrawn, .stage--none { background: var(--rule-soft); color: var(--ink-3); }
+
+.banner--ok { background: var(--green-tint); color: var(--ink); }
+.banner--info { background: var(--sel-tint); color: var(--ink); }
+.banner--warn { background: var(--orange-tint); color: var(--ink); }
+
+.stack { display: flex; flex-direction: column; gap: 18px; }
+.row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+.kicker { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.small { font-size: 13px; }
+.back-link { font-size: 13px; color: var(--ink-2); }
+
+/* file drop (handoff PortalRequest "Drawings") */
+.drop {
+  border: 1.5px dashed var(--rule-2);
+  border-radius: var(--radius);
+  padding: 22px;
+  text-align: center;
+  color: var(--ink-2);
+  background: var(--paper-2);
+}
+.drop.over { border-color: var(--sel); background: var(--sel-tint); }
+.drop .linkish { color: var(--sel-ink); text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+
+/* document list */
+.docs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.docs li {
+  display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  padding: 10px 12px; border: 1px solid var(--rule-soft); border-radius: var(--radius-sm); background: var(--card);
+}
+.docs .grow { flex: 1 1 220px; min-width: 0; }
+.docs .name { font-weight: 600; overflow-wrap: anywhere; }
+
+/* timeline (handoff PortalStatus "Progress") */
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.timeline li { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: baseline; }
+.timeline .mark { font-family: var(--mono); color: var(--ink-3); }
+.timeline li.done .mark { color: var(--green); }
+.timeline .when { font-size: 13px; color: var(--ink-3); }
+
+/* proposal document (handoff CustAccept / V3Proposal) */
+.doc-sheet { background: var(--card); border: 1px solid var(--rule-soft); border-radius: var(--radius); padding: 28px; display: grid; gap: 20px; }
+.doc-sheet h2 { font-family: var(--disp); font-size: 28px; margin: 0; }
+.doc-sheet .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0; }
+.doc-sheet .meta dt { font-size: 12px; color: var(--ink-3); font-family: var(--mono); }
+.doc-sheet .meta dd { margin: 2px 0 0; }
+.doc-sheet .right, table.data .right { text-align: right; }
+.doc-sheet .total { display: flex; justify-content: space-between; font-weight: 700; font-size: 18px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.doc-sheet .notes { white-space: pre-wrap; color: var(--ink-2); margin: 0; }
+.decision { border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px; display: grid; gap: 12px; background: var(--paper-2); }
+textarea.input { min-height: 90px; resize: vertical; font: inherit; }

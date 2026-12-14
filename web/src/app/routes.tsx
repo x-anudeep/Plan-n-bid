@@ -9,6 +9,10 @@ import SignInPage from '../features/auth/SignInPage';
 import SignUpPage from '../features/auth/SignUpPage';
 import PendingPage from '../features/account/PendingPage';
 import UsersPage from '../features/admin/UsersPage';
+import ClientProjectsPage from '../features/client/ClientProjectsPage';
+import NewClientProjectPage from '../features/client/NewClientProjectPage';
+import ClientProjectPage from '../features/client/ClientProjectPage';
+import ClientProposalPage from '../features/client/ClientProposalPage';
 
 /** `/` → the signed-in user's home; a new visitor goes to sign-in. */
 function RootRedirect() {
@@ -72,13 +76,13 @@ export const routes: RouteObject[] = [
   {
     element: <RoleShell role="client" />,
     children: [
-      { path: '/client/projects', element: soon('My projects', 3) },
+      { path: '/client/projects', element: <ClientProjectsPage /> },
       {
         path: '/client/projects/new',
-        element: <RequirePermission perm="project.submit">{soon('New project', 3)}</RequirePermission>,
+        element: <RequirePermission perm="project.submit"><NewClientProjectPage /></RequirePermission>,
       },
-      { path: '/client/projects/:id', element: soon('Project', 3) },
-      { path: '/client/proposals/:id', element: soon('Proposal', 3) },
+      { path: '/client/projects/:id', element: <ClientProjectPage /> },
+      { path: '/client/proposals/:id', element: <ClientProposalPage /> },
     ],
   },
   {

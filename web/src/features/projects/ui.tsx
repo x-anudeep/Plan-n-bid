@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { isApiError } from '../../app/api/errors';
 import { STAGE_LABELS, type Estimator, type Stage } from './api';
-import './projects.css';
+import '../../app/ui/ui.css';
 
 // ---- formatting ---------------------------------------------------------------
 
