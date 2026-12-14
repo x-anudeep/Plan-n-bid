@@ -5,6 +5,7 @@ import { notFound } from '../../middleware/errors.js';
 import { getHome, listEstimators } from './home.service.js';
 import { createProject } from './create.service.js';
 import { projectsCsv } from './export.js';
+import { projectOptions } from './options.service.js';
 import { createProjectSchema, projectInputSchema } from './project.dto.js';
 import { getVisibleProject, updateProject } from './projects.service.js';
 import { countProjects, filtersSchema, searchProjects } from './search.js';
@@ -30,6 +31,11 @@ export const projectsRoutes: FastifyPluginAsync = async (app) => {
       return filters.cursor ? page : { ...page, counts: await countProjects(tx, req.ctx, filters) };
     });
   });
+
+  // GET /projects/options: trades, price scope, custom fields, customer types from onboarding.
+  app.get('/projects/options', { preHandler: requireStaff() }, async (req) =>
+    withTenant(db, req.ctx.tenantId, (tx) => projectOptions(tx, req.ctx)),
+  );
 
   // GET /projects/export: CSV with the same filters and visibility as the list (no paging).
   app.get('/projects/export', { preHandler: requireStaff() }, async (req, reply) => {

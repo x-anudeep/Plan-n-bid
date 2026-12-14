@@ -231,6 +231,29 @@ registerMock('staff', 'POST', '/projects', (req) => {
   return { status: 201, body: strip(p) };
 });
 
+// Registered after /projects/:id: later registrations match first.
+// Mirrors api GET /projects/options with defaults (as before onboarding) plus one example field.
+registerMock('staff', 'GET', '/projects/options', (req) => {
+  if (!ctx(req)) return unauthorized;
+  const common = ['Fabricate', 'Install', 'Delivery', 'Engineering', 'Galvanizing', 'Paint'];
+  const trades = [
+    { key: 'stairs', label: 'Stairs' },
+    { key: 'railings', label: 'Railings' },
+    { key: 'windows', label: 'Windows' },
+    { key: 'ladders', label: 'Ladders' },
+    { key: 'misc_metals', label: 'Misc metals' },
+  ];
+  return {
+    body: {
+      trades,
+      price_scope_options: Object.fromEntries(trades.map((t) => [t.key, common])),
+      custom_fields: [{ key: 'wage_type', label: 'Wage type', type: 'select', options: ['Prevailing', 'Open shop'], required: false }],
+      customer_personas: ['gc', 'erector', 'owner', 'architect_engineer', 'other'],
+      upload_limit_mb: 50,
+    },
+  };
+});
+
 registerMock('staff', 'GET', '/home', (req) => {
   const c = ctx(req);
   if (!c) return unauthorized;

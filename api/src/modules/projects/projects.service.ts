@@ -1,6 +1,7 @@
 import type { Queryable } from '../../db/index.js';
 import type { Ctx } from '../../middleware/auth.js';
 import { invalid } from '../../middleware/errors.js';
+import { customFieldDefs, validateCustomFields } from './options.service.js';
 import {
   ASSIGNABLE_ROLES,
   PROJECT_FROM,
@@ -120,6 +121,11 @@ export async function updateProject(tx: Queryable, ctx: Ctx, id: string, input: 
 
   if (input.estimator_id) await assertAssignableEstimator(tx, ctx, input.estimator_id);
   if (input.customer_company_id) await assertCustomerInTenant(tx, ctx, input.customer_company_id);
+  if (input.custom_fields) {
+    // A patch merges into the existing values; each value is checked against the tenant's definitions.
+    const checked = validateCustomFields(await customFieldDefs(tx, ctx), input.custom_fields, false);
+    input = { ...input, custom_fields: { ...before.custom_fields, ...checked } };
+  }
 
   const cols = columnValues(input);
   if (!cols.length) return before;

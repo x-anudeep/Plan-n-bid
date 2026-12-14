@@ -78,6 +78,9 @@ describe('PATCH /projects/{id}', () => {
   });
 
   it('edits ProjectInput fields and rejects unknown ones', async () => {
+    await t.db.query(
+      `INSERT INTO custom_field_definitions (tenant_id, entity, key, label, type) VALUES ('00000000-0000-4000-a000-000000000001', 'project', 'po_ref', 'PO ref', 'text')`,
+    );
     const ok = await patch(U.admin, B2611, { name: 'Renamed', due_at: '2027-01-15', price_scope: ['stairs', 'railings'], custom_fields: { po_ref: 'X1' } });
     expect(ok.statusCode).toBe(200);
     expect(ok.json()).toMatchObject({ name: 'Renamed', price_scope: ['stairs', 'railings'], custom_fields: { po_ref: 'X1' } });

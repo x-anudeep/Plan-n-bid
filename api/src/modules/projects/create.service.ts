@@ -12,6 +12,7 @@ import {
   writeAudit,
 } from './projects.service.js';
 import type { z } from 'zod';
+import { customFieldDefs, validateCustomFields } from './options.service.js';
 
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 
@@ -45,6 +46,7 @@ export async function createProject(tx: Queryable, ctx: Ctx, input: CreateProjec
   const { source, ...fields } = input;
   if (fields.estimator_id) await assertAssignableEstimator(tx, ctx, fields.estimator_id);
   if (fields.customer_company_id) await assertCustomerInTenant(tx, ctx, fields.customer_company_id);
+  fields.custom_fields = validateCustomFields(await customFieldDefs(tx, ctx), fields.custom_fields ?? {}, true);
 
   const number = await nextProjectNumber(tx, ctx.tenantId);
   const id = randomUUID();
