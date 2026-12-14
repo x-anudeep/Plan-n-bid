@@ -1,0 +1,76 @@
+# PLAN-N-BID — notes for Claude Code
+
+We are moving this repo from a single-dealer tool (Fastify `api/` + cookie sessions) to the
+**marketplace on Supabase** drawn on the Excalidraw board. Work happens on branch `supabase-marketplace`.
+
+## The product (board)
+- **Clients** submit window/stairs/glass projects with plan documents.
+- **Vendors** (dealers) review submitted projects and send **versioned proposals** (quotations) to clients.
+- Vendors send **bid requests** to **raw-material suppliers**, who bid on items; vendors award a bid.
+- Vendors keep private **rate cards**.
+- An **admin** approves every user and assigns permissions before they can submit, propose or bid.
+- Everyone gets relevant **emails**. `POST /project-plan` = AI extracts items from a plan (< 5 min).
+
+## Repo layout
+| Path | What | Rule |
+|---|---|---|
+| `web/` | React 19 + Vite 8 + React Router 7 frontend | This is where all UI work happens |
+| `web/src/lib/api.ts` | **The only backend client.** One function per action | Components and feature `api.ts` files call this; never `supabase` directly |
+| `web/src/lib/supabase.ts` | Supabase client (anon key) | — |
+| `supabase/migrations/` | Schema, RLS, RPCs, storage bucket (tested) | Changes = a NEW migration file, then run `supabase/tests/run.sh` |
+| `supabase/functions/send-emails`, `extract-plan` | Email sender (Resend) and AI extraction (Claude) | Secrets via `supabase secrets set`, never `VITE_*` |
+| `api/`, `db/`, `render.yaml`, `desktop/` | **Legacy Fastify stack** | Do not edit. Removed only in the final cleanup phase |
+| `handoff/` | HTML prototypes + specs (PortalRequest, CustQuotes, CustAccept, V3Proposal, BidNew, PACompare…) | Port their layout and CSS when building new screens |
+
+## Rules — do not break these
+- Reuse existing components, CSS (`web/src/app/theme.css`) and patterns (guards, shells, session context). No UI library.
+- Never put the service_role key anywhere in `web/` or the repo.
+- Never change a `status` with `.update()` — the database rejects it. Use the RPC functions in `api.ts`.
+- Sent proposals and bids are frozen. "Edit" = create a new version.
+- Hide buttons with `can(profile, "perm")`, but remember the database is the real guard.
+- Keep `npm run build` and `npx tsc --noEmit` in `web/` green after every phase. Commit at the end of every phase.
+- Mock mode (`VITE_MOCK`) and its tests are updated in the cleanup phase, not before.
+
+## Roles and permissions (granted by admin on approval)
+| Role | Permissions | Home route |
+|---|---|---|
+| admin | everything | `/admin/users` |
+| client | `project.submit` | `/client/projects` |
+| vendor | `proposal.create`, `bid_request.create`, `ratecard.manage` | `/vendor/projects` |
+| supplier | `bid.submit` | `/supplier/bids` |
+Pending or suspended users see only `/pending` (and can finish onboarding).
+
+## Board endpoint → api.ts
+| Board | Function |
+|---|---|
+| GET /users, /clients, /vendors, /supplier | `listUsers()`, `listSuppliers()`, `getMyProfile()` |
+| GET /projects | `listProjects()`, `getProject(id)` (includes documents + proposals) |
+| GET /proposal | `listProposals(projectId)` |
+| GET /bid | `listBidRequests()` (includes bids) |
+| GET /rate-cards | `listRateCards()` |
+| POST /project-plan | `extractPlan(documentId)`, then poll the document's `extraction_status` |
+| Auth | `sendEmailCode(email, {role})` + `verifyEmailCode(email, code)` (passwordless, 6-digit code) |
+
+## Field mapping from the old UI
+| Old UI | New |
+|---|---|
+| `Project.name` | `title` |
+| `Project.trade` (stairs, railings, windows…) | `type`: `window` \| `stairs` \| `glass` |
+| `stage` pipeline | `status`: draft → submitted → quoted → accepted / closed (via RPCs) |
+| `customer_company_id`, contact fields | `client_id` = the client who submitted |
+| `Project.value` / `quoted_value` | the accepted proposal's `amount` |
+| `project_files` | `project_documents` + Storage bucket `project-documents` |
+| tenant roles (pm, estimator, …) | global roles client / vendor / supplier / admin |
+
+## Setup
+1. `cd web && npm i @supabase/supabase-js`; copy `web/.env.supabase.example` values into `web/.env.local`.
+2. `npx supabase link --project-ref <ref>` then `npx supabase db push` (from the repo root).
+3. Supabase → Auth → Email: enable email OTP; edit the "Magic Link" template to show `{{ .Token }}` (6-digit code).
+4. Sign in once, then in the SQL editor: `update public.profiles set role='admin', status='approved' where email='you@…';`
+5. Emails: `npx supabase secrets set RESEND_API_KEY=… EMAIL_FROM="Plan-n-Bid <…>" APP_URL=… WEBHOOK_SECRET=…`,
+   `npx supabase functions deploy send-emails --no-verify-jwt`, then Database → Webhooks → INSERT on `email_outbox`
+   → POST to the function URL with header `x-webhook-secret`.
+6. AI: `npx supabase secrets set ANTHROPIC_API_KEY=…` and `npx supabase functions deploy extract-plan`.
+
+## Tests
+`PGURL=postgres://postgres@localhost:5432 sh supabase/tests/run.sh` (local Postgres 16, e.g. the repo's docker-compose).

@@ -1,0 +1,65 @@
+// Sends queued emails from public.email_outbox via Resend.
+// Trigger it with a Database Webhook (INSERT on email_outbox) and/or a pg_cron schedule for retries.
+// Secrets: RESEND_API_KEY, EMAIL_FROM ("Plan-n-Bid <noreply@yourdomain.com>"), APP_URL, WEBHOOK_SECRET
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const APP_URL = Deno.env.get("APP_URL") ?? "http://localhost:5173";
+const FROM = Deno.env.get("EMAIL_FROM") ?? "Plan-n-Bid <onboarding@resend.dev>";
+
+type P = Record<string, unknown>;
+const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const money = (p: P) => (p.amount != null ? `${esc(p.currency ?? "USD")} ${Number(p.amount).toLocaleString()}` : "");
+
+// Emails carry links, not documents. Keep amounts out if you prefer clients to sign in to see prices.
+const templates: Record<string, (p: P) => { subject: string; body: string; link: string }> = {
+  user_awaiting_approval: (p) => ({ subject: `New ${esc(p.role)} waiting for approval`,
+    body: `${esc(p.name || p.email)} finished onboarding as a ${esc(p.role)}.`, link: "/admin/users" }),
+  account_approved: () => ({ subject: "Your Plan-n-Bid account is approved",
+    body: "You can now use all the features for your account type.", link: "/" }),
+  project_submitted: (p) => ({ subject: `New ${esc(p.type)} project: ${esc(p.title)}`,
+    body: "A client submitted a new project for proposals.", link: `/projects/${p.project_id}` }),
+  proposal_received: (p) => ({ subject: `New proposal for ${esc(p.title)}`,
+    body: `You received proposal v${esc(p.version)} ${money(p)}.`, link: `/projects/${p.project_id}` }),
+  proposal_accepted: (p) => ({ subject: `Proposal accepted: ${esc(p.title)}`,
+    body: `The client accepted proposal v${esc(p.version)}.`, link: `/projects/${p.project_id}` }),
+  proposal_rejected: (p) => ({ subject: `Proposal declined: ${esc(p.title)}`,
+    body: `The client declined proposal v${esc(p.version)}.`, link: `/projects/${p.project_id}` }),
+  bid_request_invited: (p) => ({ subject: `Bid request: ${esc(p.title)}`,
+    body: `You were invited to bid${p.due_date ? ` (due ${esc(p.due_date)})` : ""}.`, link: `/bids/${p.bid_request_id}` }),
+  bid_received: (p) => ({ subject: `New bid on ${esc(p.title)}`,
+    body: `A supplier submitted bid v${esc(p.version)} ${money(p)}.`, link: `/bids/${p.bid_request_id}` }),
+  bid_awarded: (p) => ({ subject: `Your bid was selected: ${esc(p.title)}`,
+    body: "The vendor selected your bid.", link: `/bids/${p.bid_request_id}` }),
+};
+
+Deno.serve(async (req) => {
+  const secret = Deno.env.get("WEBHOOK_SECRET");
+  if (secret && req.headers.get("x-webhook-secret") !== secret) return new Response("forbidden", { status: 403 });
+
+  const { data: batch, error } = await admin.rpc("claim_emails", { p_limit: 20 });
+  if (error) return new Response(error.message, { status: 500 });
+
+  let sent = 0;
+  for (const row of batch ?? []) {
+    const t = templates[row.template];
+    try {
+      if (!t) throw new Error(`unknown template ${row.template}`);
+      const { subject, body, link } = t(row.payload);
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: FROM, to: row.to_email, subject,
+          html: `<p>${body}</p><p><a href="${APP_URL}${link}">Open Plan-n-Bid</a></p>`,
+        }),
+      });
+      if (!res.ok) throw new Error(`resend ${res.status}: ${await res.text()}`);
+      await admin.from("email_outbox").update({ status: "sent", sent_at: new Date().toISOString(), last_error: null }).eq("id", row.id);
+      sent++;
+    } catch (e) {
+      await admin.from("email_outbox").update({ status: "failed", last_error: String(e).slice(0, 500) }).eq("id", row.id);
+    }
+  }
+  return Response.json({ claimed: batch?.length ?? 0, sent });
+});
