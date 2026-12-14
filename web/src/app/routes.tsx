@@ -13,6 +13,10 @@ import ClientProjectsPage from '../features/client/ClientProjectsPage';
 import NewClientProjectPage from '../features/client/NewClientProjectPage';
 import ClientProjectPage from '../features/client/ClientProjectPage';
 import ClientProposalPage from '../features/client/ClientProposalPage';
+import VendorProjectsPage from '../features/vendor/VendorProjectsPage';
+import VendorProjectPage from '../features/vendor/VendorProjectPage';
+import ProposalEditorPage from '../features/vendor/ProposalEditorPage';
+import RateCardsPage from '../features/vendor/RateCardsPage';
 
 /** `/` → the signed-in user's home; a new visitor goes to sign-in. */
 function RootRedirect() {
@@ -88,12 +92,12 @@ export const routes: RouteObject[] = [
   {
     element: <RoleShell role="vendor" />,
     children: [
-      { path: '/vendor/projects', element: soon('Projects', 4) },
-      { path: '/vendor/projects/:id', element: soon('Project', 4) },
-      { path: '/vendor/proposals/:id', element: soon('Proposal', 4) },
+      { path: '/vendor/projects', element: <VendorProjectsPage /> },
+      { path: '/vendor/projects/:id', element: <VendorProjectPage /> },
+      { path: '/vendor/proposals/:id', element: <ProposalEditorPage /> },
       {
         path: '/vendor/rate-cards',
-        element: <RequirePermission perm="ratecard.manage">{soon('Rate cards', 4)}</RequirePermission>,
+        element: <RequirePermission perm="ratecard.manage"><RateCardsPage /></RequirePermission>,
       },
       { path: '/vendor/bids', element: soon('Bid requests', 5) },
       {

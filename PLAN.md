@@ -100,9 +100,15 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
     project page (draft edit, upload, delete, submit; after submit: timeline, proposals per vendor, addenda, close);
     proposal page (accept with confirmation, request revision with required note, decline with optional note, version list).
   - Deleted: `features/customer`, old `NewProjectPage` and its tests. Tests: `features/client/__tests__/client.test.tsx` (5).
-- [ ] Phase 4: Vendor projects, proposals, rate cards
+- [x] Phase 4: Vendor projects, proposals, rate cards (2026-12-14)
+  - `/vendor/projects`: KPIs, search, type chips, tabs (needs a proposal, in progress, won, closed or lost) kept in the URL, next action.
+  - `/vendor/projects/:id`: plans, client contact, my versions with client notes, Start, Continue draft, Revise or New version.
+  - `/vendor/proposals/:id`: line-item grid, apply rate card prices or add card items, terms, preview as the client,
+    save, send (with confirm; saves first), delete draft, version list. Sent versions are read-only, with Revise and Withdraw.
+  - `/vendor/rate-cards`: list and editor (type, currency, active, items), delete with confirm.
+  - Deleted: `features/projects` (all old staff screens, their mock and their tests). `npm test`: green (23).
 - [ ] Phase 5: Bid requests and supplier portal
 - [ ] Phase 6: Emails and AI extraction UI
 - [ ] Phase 7: Cleanup
 
-**Next step:** Phase 4, vendor (`features/vendor/*`: projects list, project detail, proposal editor, rate cards; delete old `features/projects` + screens.test).
+**Next step:** Phase 5, bid requests (`features/bids/*` for vendor, `features/supplier/*`, `supplierProjects()` in api.ts, bid section on VendorProjectPage). Then STOP before Phase 6.
