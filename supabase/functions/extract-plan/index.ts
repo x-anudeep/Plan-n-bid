@@ -2,6 +2,8 @@
 // Reads the plan (PDF or image) with Claude and stores a draft takeoff in project_documents.extracted_data.
 // Secrets: ANTHROPIC_API_KEY. Note: Edge Functions stop at 150 s wall clock (Free) / 400 s (paid);
 // big plan sets need a worker (e.g. on App Runner) instead — same code, longer limit.
+// If the runtime is killed mid-run the row stays "processing"; after STALE_MS anyone allowed
+// to see the document may start it again (extraction_started_at tells how old the run is).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 
@@ -11,6 +13,8 @@ const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+const STALE_MS = 10 * 60 * 1000;
 
 const PROMPT = `You are a construction estimator. Read this plan and list every window, door, stair and glass
 component you can find. Respond with JSON only, no prose, in this shape:
@@ -44,10 +48,12 @@ async function extract(doc: { id: string; storage_path: string; mime_type: strin
     const text: string = out.content?.find((c: { type: string }) => c.type === "text")?.text ?? "";
     const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
     await admin.from("project_documents")
-      .update({ extraction_status: "done", extracted_data: json, extraction_error: null }).eq("id", doc.id);
+      .update({ extraction_status: "done", extracted_data: json, extraction_error: null, extraction_started_at: null })
+      .eq("id", doc.id);
   } catch (e) {
     await admin.from("project_documents")
-      .update({ extraction_status: "failed", extraction_error: String(e).slice(0, 1000) }).eq("id", doc.id);
+      .update({ extraction_status: "failed", extraction_error: String(e).slice(0, 1000), extraction_started_at: null })
+      .eq("id", doc.id);
   }
 }
 
@@ -64,13 +70,25 @@ Deno.serve(async (req) => {
     return Response.json({ error: "document_id is required" }, { status: 422, headers: cors });
   }
   const { data: doc } = await asUser.from("project_documents")
-    .select("id, storage_path, mime_type, extraction_status").eq("id", document_id).maybeSingle();
+    .select("id, storage_path, mime_type, extraction_status, extraction_started_at").eq("id", document_id).maybeSingle();
   if (!doc) return Response.json({ error: "document not found" }, { status: 404, headers: cors });
-  if (doc.extraction_status === "processing") {
-    return Response.json({ status: "processing" }, { status: 202, headers: cors });
+  const started = doc.extraction_started_at ? Date.parse(doc.extraction_started_at) : 0;
+  if (doc.extraction_status === "processing" && Date.now() - started < STALE_MS) {
+    return Response.json({ status: "processing", document_id: doc.id }, { status: 202, headers: cors });
   }
 
-  await admin.from("project_documents").update({ extraction_status: "processing" }).eq("id", doc.id);
+  // Claim the run; the filter makes two simultaneous starts produce one run.
+  const now = new Date().toISOString();
+  let claim = admin.from("project_documents")
+    .update({ extraction_status: "processing", extraction_started_at: now, extraction_error: null })
+    .eq("id", doc.id);
+  claim = doc.extraction_status === "processing"
+    ? (doc.extraction_started_at
+      ? claim.eq("extraction_status", "processing").eq("extraction_started_at", doc.extraction_started_at)
+      : claim.eq("extraction_status", "processing").is("extraction_started_at", null)) // runs from before this column
+    : claim.neq("extraction_status", "processing");
+  const { data: claimed } = await claim.select("id");
+  if (!claimed?.length) return Response.json({ status: "processing", document_id: doc.id }, { status: 202, headers: cors });
   // @ts-ignore EdgeRuntime is provided by Supabase
   EdgeRuntime.waitUntil(extract(doc));
   return Response.json({ status: "processing", document_id: doc.id }, { status: 202, headers: cors });

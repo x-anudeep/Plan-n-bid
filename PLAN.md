@@ -74,7 +74,17 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
   - Build refuses `VITE_*` secret keys; `lib/supabase.ts` refuses `sb_secret_` keys.
   - Deleted: AcceptInvite, CustomerSignUp, old auth api/mock, guards/auth/mock tests.
   - `npm test`: 22 failures, all in old onboarding/team/projects tests (removed in Phases 2–4).
-- [ ] Migration: marketplace gaps
+- [x] Migration: marketplace gaps (2026-12-14). `20261214010000_marketplace_gaps.sql` pushed to plan-n-bid.
+  - Suppliers read the project through `supplier_projects()` (five fields), plus documents and storage.
+    They get no row access to `projects`, which would expose client_id, status and data.
+  - `revision_requested` counts as live: a new version supersedes it, accepting another proposal rejects it, closing the project withdraws it.
+    Withdrawing the last live proposal puts the project back to `submitted`.
+  - `extract-plan` retries after 10 minutes and claims runs atomically. **Function changes are not deployed yet** (Phase 6 STOP).
+  - `send-emails`: 7 new templates; declines now include the note.
+  - Tests: `run.sh` applies every migration; the stub can run twice; 88 checks pass.
+    Run it with `docker-compose up -d`, then `docker cp supabase newproject-db-1:/tmp/supabase`,
+    then `docker exec newproject-db-1 sh -c 'PGURL=postgres://plannbid:plannbid@localhost:5432 sh /tmp/supabase/tests/run.sh'`
+    (no local psql; compose user is `plannbid`).
 - [ ] Phase 2: Onboarding and admin approval
 - [ ] Phase 3: Client flow
 - [ ] Phase 4: Vendor projects, proposals, rate cards
@@ -82,4 +92,4 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
 - [ ] Phase 6: Emails and AI extraction UI
 - [ ] Phase 7: Cleanup
 
-**Next step:** STOP for user test of Phase 1. Then write `supabase/migrations/20261214010000_marketplace_gaps.sql` (+ tests, `db push`), then Phase 2.
+**Next step:** Phase 2 (PendingPage + admin UsersPage; delete old team/onboarding + tests).

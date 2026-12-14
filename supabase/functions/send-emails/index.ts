@@ -9,6 +9,7 @@ const FROM = Deno.env.get("EMAIL_FROM") ?? "Plan-n-Bid <onboarding@resend.dev>";
 
 type P = Record<string, unknown>;
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const note = (p: P) => (p.note ? ` Their note: “${esc(p.note)}”` : "");
 const money = (p: P) => (p.amount != null ? `${esc(p.currency ?? "USD")} ${Number(p.amount).toLocaleString()}` : "");
 
 // Emails carry links, not documents. Keep amounts out if you prefer clients to sign in to see prices.
@@ -24,13 +25,28 @@ const templates: Record<string, (p: P) => { subject: string; body: string; link:
   proposal_accepted: (p) => ({ subject: `Proposal accepted: ${esc(p.title)}`,
     body: `The client accepted proposal v${esc(p.version)}.`, link: `/projects/${p.project_id}` }),
   proposal_rejected: (p) => ({ subject: `Proposal declined: ${esc(p.title)}`,
-    body: `The client declined proposal v${esc(p.version)}.`, link: `/projects/${p.project_id}` }),
+    body: `The client declined proposal v${esc(p.version)}.${note(p)}`, link: `/projects/${p.project_id}` }),
+  revision_requested: (p) => ({ subject: `Revision requested: ${esc(p.title)}`,
+    body: `The client asked for a new version of proposal v${esc(p.version)}.${note(p)}`, link: `/projects/${p.project_id}` }),
+  proposal_withdrawn: (p) => ({ subject: `Proposal withdrawn: ${esc(p.title)}`,
+    body: `The vendor withdrew proposal v${esc(p.version)}.`, link: `/projects/${p.project_id}` }),
+  project_closed: (p) => ({ subject: `Project closed: ${esc(p.title)}`,
+    body: "The client closed this project. It no longer takes proposals.", link: `/projects/${p.project_id}` }),
+  account_suspended: () => ({ subject: "Your Plan-n-Bid account is suspended",
+    body: "An admin suspended your account. Contact them if you think this is a mistake.", link: "/" }),
+  extraction_done: (p) => ({ subject: `Plan read: ${esc(p.name)}`,
+    body: `We finished reading ${esc(p.name)} for ${esc(p.title)} and found ${esc(p.items)} item(s).`,
+    link: `/projects/${p.project_id}` }),
   bid_request_invited: (p) => ({ subject: `Bid request: ${esc(p.title)}`,
     body: `You were invited to bid${p.due_date ? ` (due ${esc(p.due_date)})` : ""}.`, link: `/bids/${p.bid_request_id}` }),
   bid_received: (p) => ({ subject: `New bid on ${esc(p.title)}`,
     body: `A supplier submitted bid v${esc(p.version)} ${money(p)}.`, link: `/bids/${p.bid_request_id}` }),
   bid_awarded: (p) => ({ subject: `Your bid was selected: ${esc(p.title)}`,
     body: "The vendor selected your bid.", link: `/bids/${p.bid_request_id}` }),
+  bid_rejected: (p) => ({ subject: `Bid not selected: ${esc(p.title)}`,
+    body: "The vendor chose another bid for this request. Thank you for bidding.", link: `/bids/${p.bid_request_id}` }),
+  bid_request_closed: (p) => ({ subject: `Bid request closed: ${esc(p.title)}`,
+    body: "The vendor closed this bid request. It no longer takes bids.", link: `/bids/${p.bid_request_id}` }),
 };
 
 Deno.serve(async (req) => {
