@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listProjects, type ProjectListItem } from '../../lib/api';
+import { listProjects, quoteKey, type ProjectListItem } from '../../lib/api';
 import { useSession } from '../../app/session/useSession';
 import { Kpi, Loading, PageHeader, StatusTag, TYPE_LABELS, formatDate, formatMoney, useLoad } from '../../app/ui';
 
@@ -95,7 +95,7 @@ export default function ClientProjectsPage() {
                     <StatusTag kind="project" status={p.status} />
                   </td>
                   <td className="small muted">{formatDate(p.submitted_at)}</td>
-                  <td className="right num">{acc ? formatMoney(acc.amount, acc.currency) : new Set(p.proposals.map((x) => x.vendor_id)).size || '—'}</td>
+                  <td className="right num">{acc ? formatMoney(acc.amount, acc.currency) : new Set(p.proposals.map(quoteKey)).size || '—'}</td>
                   <td className="right">
                     <Link className={`btn${a.primary ? ' primary' : ''}`} to={`/client/projects/${p.id}`}>
                       {a.label}

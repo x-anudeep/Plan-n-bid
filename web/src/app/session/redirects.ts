@@ -32,7 +32,7 @@ export function postLoginPath(s: Session, next?: string | null): string {
   if (!n) return home;
   const path = n.split(/[?#]/)[0]!;
   if (AUTH_PAGES.includes(path)) return home;
-  if (LINK_PATHS.test(path) || path.startsWith('/account/')) return n;
+  if (LINK_PATHS.test(path) || path.startsWith('/account/') || path === '/join') return n;
   if (path === `/${s.role}` || path.startsWith(`/${s.role}/`)) return n;
   return home;
 }

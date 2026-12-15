@@ -60,7 +60,9 @@ test('admin approval and email retry; non-admins are refused', async () => {
   await expect(mock.retryFailedEmails()).rejects.toThrow(/Admins only/);
   as('admin@mock.test');
   const pending = (await mock.listUsers({ status: 'pending' })).find((u) => u.onboarded)!;
-  expect((await mock.approveUser(pending.id)).permissions).toEqual(['proposal.create', 'bid_request.create', 'ratecard.manage']);
+  const approved = await mock.approveUser(pending.id);
+  expect(approved.permissions).toEqual(mock.ORG_ROLE_DEFAULTS.admin); // a new vendor is the admin of their own company
+  expect(approved.org_id).toBeTruthy();
   expect(await mock.retryFailedEmails()).toBe(1);
   expect(await mock.sendQueuedEmails()).toEqual({ claimed: 1, sent: 1 });
   expect((await mock.listEmailOutbox()).some((r) => r.status === 'failed')).toBe(false);
@@ -74,4 +76,40 @@ test('sign-up by code creates a pending account that must onboard', async () => 
   const p = (await mock.getMyProfile())!;
   expect(p).toMatchObject({ role: 'supplier', status: 'pending', onboarded: false, permissions: [] });
   await expect(mock.submitBid({ bid_request_id: 'x', amount: 1 })).rejects.toThrow(/not allowed/);
+});
+
+test('vendor teams: invite, join on sign-up, shared work, last admin, permission matrix', async () => {
+  as('vendor@mock.test');
+  await mock.inviteTeamMembers(['Buyer@Team.test', 'buyer@team.test'], 'purchasing');
+  expect((await mock.listOrgInvites()).map((i) => i.email)).toEqual(['buyer@team.test']);
+  await expect(mock.inviteTeamMembers(['pm@mock.test'], 'pm')).rejects.toThrow(/already on your team/);
+
+  // signing up with the invited email joins the team, approved
+  mock.mockSignInAs(null);
+  await mock.sendEmailCode('buyer@team.test', { role: 'client' });
+  await mock.verifyEmailCode('buyer@team.test', mock.MOCK_CODE);
+  const buyer = (await mock.getMyProfile())!;
+  expect([buyer.role, buyer.status, buyer.org_role, buyer.org?.name]).toEqual(['vendor', 'approved', 'purchasing', 'Vera Glass Co.']);
+  expect(buyer.permissions).toContain('po.manage');
+  expect(buyer.permissions).not.toContain('proposal.create');
+  await expect(mock.inviteTeamMembers(['x@y.test'], 'pm')).rejects.toThrow(/team admin/);
+  expect((await mock.listRateCards()).map((c) => c.name)).toEqual(['Glass 2026']); // shared inside the company
+
+  // a teammate's proposal is the next version of the company's quotation
+  as('pm@mock.test');
+  const v2 = await mock.createProposal({ project_id: '00000000-0000-4000-b000-000000000001', amount: 3000 });
+  expect(v2.version_number).toBe(2);
+  as('vendor@mock.test');
+  await mock.updateDraftProposal(v2.id, { amount: 3100 });
+
+  // last admin can't step down; deactivated people lose access; the matrix reaches members
+  await expect(mock.setMemberRole(mock.mockCurrentUserId()!, 'pm')).rejects.toThrow(/at least one admin/);
+  await mock.deactivateMember(buyer.id);
+  mock.mockSignInAs(buyer.id);
+  expect(await mock.listRateCards()).toEqual([]);
+  as('vendor@mock.test');
+  await mock.reactivateMember(buyer.id);
+  await mock.setRolePermissions({ purchasing: ['po.manage'] });
+  expect((await mock.listTeam()).find((m) => m.id === buyer.id)!.permissions).toEqual(['po.manage']);
+  await expect(mock.setRolePermissions({ pm: ['team.manage'] })).rejects.toThrow(/cannot be given/);
 });

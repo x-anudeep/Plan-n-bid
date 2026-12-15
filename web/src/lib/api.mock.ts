@@ -8,19 +8,21 @@ import {
   type Profile, type ProfileRef, type Project, type ProjectDetail, type ProjectDocument, type ProjectListItem,
   type ProjectType, type Proposal, type ProposalData, type ProposalWithRefs, type RateCard, type RateCardItem,
   type Role, type SupplierProject,
+  type MyOrgInvite, type Org, type OrgInvite, type OrgProfile, type OrgRole, type TeamMember, ORG_ROLES, rolePerms,
 } from "./api.shared";
 export * from "./api.shared";
 
 export const MOCK_CODE = "123456";
 /** Every seeded persona starts with this password. */
 export const MOCK_PASSWORD = "mock-password-1";
-const DB_KEY = "pnb-mock-db";
+const DB_KEY = "pnb-mock-db-v2"; // v2: vendor teams (older saved data is ignored)
 const USER_KEY = "pnb-mock-user";
 
 type Invite = { bid_request_id: string; supplier_id: string; invited_at: string };
 type Db = {
   profiles: Profile[]; projects: Project[]; documents: ProjectDocument[]; rateCards: RateCard[];
   proposals: Proposal[]; bidRequests: BidRequest[]; invites: Invite[]; bids: Bid[]; outbox: EmailOutboxRow[];
+  orgs: Org[]; orgInvites: OrgInvite[];
   /** user id -> password (mock only; real passwords live in Supabase Auth). */
   passwords: Record<string, string>;
 };
@@ -33,6 +35,8 @@ const ID = {
   supplier: "00000000-0000-4000-a000-000000000004",
   pendingVendor: "00000000-0000-4000-a000-000000000005",
   newClient: "00000000-0000-4000-a000-000000000006",
+  pm: "00000000-0000-4000-a000-000000000007",
+  org: "00000000-0000-4000-9000-000000000001",
   project: "00000000-0000-4000-b000-000000000001",
   draft: "00000000-0000-4000-b000-000000000002",
 };
@@ -52,7 +56,8 @@ function seed(): Db {
     profiles: [
       person(ID.admin, "admin", "admin@mock.test", "Ada Admin", null),
       person(ID.client, "client", "client@mock.test", "Cal Client", "Cal Homes", { phone: "555-0100" }),
-      person(ID.vendor, "vendor", "vendor@mock.test", "Vera Vendor", "Vera Glass Co.", { data: { project_types: ["glass", "window"], service_area: "Phoenix" } }),
+      person(ID.vendor, "vendor", "vendor@mock.test", "Vera Vendor", "Vera Glass Co.", { org_id: ID.org, org_role: "admin", data: { project_types: ["glass", "window"], service_area: "Phoenix" } }),
+      person(ID.pm, "vendor", "pm@mock.test", "Paul Pm", "Vera Glass Co.", { org_id: ID.org, org_role: "pm", permissions: rolePerms(null, "pm") }),
       person(ID.supplier, "supplier", "supplier@mock.test", "Sam Supplier", "Sam's Glass Supply", { data: { materials: "Tempered glass, hardware" } }),
       person(ID.pendingVendor, "vendor", "newvendor@mock.test", "Nia Newvendor", "Nia Stairs", { status: "pending", permissions: [], created_at: ago(1), data: { project_types: ["stairs"], service_area: "Tempe" } }),
       person(ID.newClient, "client", "newclient@mock.test", "", null, { status: "pending", permissions: [], onboarded: false, created_at: ago(0) }),
@@ -70,23 +75,36 @@ function seed(): Db {
         extraction_status: "none", extraction_error: null, extracted_data: null, created_at: ago(6) },
     ],
     rateCards: [
-      { id: "00000000-0000-4000-d000-000000000001", vendor_id: ID.vendor, name: "Glass 2026", project_type: "glass", currency: "USD",
+      { id: "00000000-0000-4000-d000-000000000001", vendor_id: ID.vendor, org_id: ID.org, name: "Glass 2026", project_type: "glass", currency: "USD",
         items: [{ item: "Tempered glass panel", unit: "sqft", price: 38 }, { item: "Standoff", unit: "ea", price: 18 }],
         is_active: true, created_at: ago(20), updated_at: ago(20) },
     ],
     proposals: [
-      { id: "00000000-0000-4000-e000-000000000001", project_id: ID.project, vendor_id: ID.vendor, version_number: 1,
+      { id: "00000000-0000-4000-e000-000000000001", project_id: ID.project, vendor_id: ID.vendor, org_id: ID.org, version_number: 1,
         amount: 2952, currency: "USD", data: { lines, scope: "Supply and install.", terms: "50% deposit." }, valid_until: null,
         status: "sent", decision_note: null, sent_at: ago(3), decided_at: null, created_at: ago(4), updated_at: ago(3) },
     ],
     bidRequests: [
-      { id: "00000000-0000-4000-f000-000000000001", project_id: ID.project, vendor_id: ID.vendor, title: "Glass panels for deck railing",
+      { id: "00000000-0000-4000-f000-000000000001", project_id: ID.project, vendor_id: ID.vendor, org_id: ID.org, title: "Glass panels for deck railing",
         items: [{ item: "Tempered glass panel 36×72", quantity: 6, unit: "ea" }, { item: "Stainless standoffs", quantity: 24, unit: "ea" }],
         due_date: ago(-7).slice(0, 10), status: "open", created_at: ago(2), updated_at: ago(2) },
     ],
     invites: [{ bid_request_id: "00000000-0000-4000-f000-000000000001", supplier_id: ID.supplier, invited_at: ago(2) }],
     bids: [],
-    passwords: Object.fromEntries([ID.admin, ID.client, ID.vendor, ID.supplier, ID.pendingVendor].map((id) => [id, MOCK_PASSWORD])),
+    passwords: Object.fromEntries([ID.admin, ID.client, ID.vendor, ID.pm, ID.supplier, ID.pendingVendor].map((id) => [id, MOCK_PASSWORD])),
+    orgs: [{
+      id: ID.org, name: "Vera Glass Co.", city: "Phoenix, Arizona", role_permissions: {}, created_at: ago(30), updated_at: ago(30),
+      profile: {
+        about: "Vera Glass Co. supplies and installs windows, doors and glass across the Phoenix metro. One team takes your job from quotation to the last installed unit.",
+        stats: [{ value: "1,200+", label: "openings installed" }, { value: "96%", label: "on the promised date" }, { value: "18", label: "years in business" }],
+        certifications: ["AAMA certified installers", "Licensed and insured"],
+        products: ["Aluminum and vinyl windows", "Storefront and entrances", "Interior doors and hardware", "Glass railings"],
+        differentiators: [{ title: "One contact", text: "Your estimator stays your contact until the job is done." }],
+        projects: [{ name: "Desert Ridge Clinic", year: "2025", scope: "62 windows, storefront, 41 doors" }],
+        warranty: "2 years on installation, plus the manufacturer's warranty.",
+      },
+    }],
+    orgInvites: [],
     outbox: [
       { id: 1, to_email: "admin@mock.test", template: "user_awaiting_approval", payload: {}, status: "sent", attempts: 1, last_error: null, created_at: ago(1), sent_at: ago(1) },
       { id: 2, to_email: "client@mock.test", template: "proposal_received", payload: {}, status: "failed", attempts: 2, last_error: "resend 403: you can only send testing emails to your own address", created_at: ago(3), sent_at: null },
@@ -100,7 +118,7 @@ function load(): Db {
     const raw = localStorage.getItem(DB_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as Db;
-      return { ...saved, passwords: saved.passwords ?? {} }; // data saved before passwords existed
+      return { ...saved, passwords: saved.passwords ?? {}, orgs: saved.orgs ?? [], orgInvites: saved.orgInvites ?? [] };
     }
   } catch { /* fall through */ }
   return seed();
@@ -168,6 +186,15 @@ function email(to: string | undefined, template: string, payload: Record<string,
   db.outbox.push({ id, to_email: to, template, payload, status: "sent", attempts: 1, last_error: null, created_at: now(), sent_at: now() });
 }
 const emailOf = (id: string) => db.profiles.find((p) => p.id === id)?.email;
+/** The vendor's company, only while they're an approved vendor (deactivated members lose access at once). */
+const myOrg = (p: Profile) => (p.role === "vendor" && p.status === "approved" ? p.org_id ?? null : null);
+const sameOrg = (p: Profile, orgId: string | null | undefined) => !!orgId && myOrg(p) === orgId;
+const orgOfUser = (id: string) => db.profiles.find((x) => x.id === id)?.org_id ?? null;
+function orgFor(p: Profile): Org {
+  const o: Org = { id: uuid(), name: p.company_name || p.full_name || p.email.split("@")[0]!, city: null, profile: {}, role_permissions: {}, created_at: now(), updated_at: now() };
+  db.orgs.push(o);
+  return o;
+}
 const admins = () => db.profiles.filter((p) => p.role === "admin" && p.status === "approved");
 
 function canSeeProject(p: Profile, pr: Project) {
@@ -175,13 +202,13 @@ function canSeeProject(p: Profile, pr: Project) {
   return p.role === "vendor" && p.status === "approved" && pr.status !== "draft";
 }
 function canSeeProposal(p: Profile, x: Proposal) {
-  if (isAdmin(p) || x.vendor_id === p.id) return true;
+  if (isAdmin(p) || sameOrg(p, x.org_id)) return true;
   const pr = db.projects.find((y) => y.id === x.project_id);
   return !!pr && pr.client_id === p.id && x.status !== "draft";
 }
 const invited = (brId: string, supplierId: string) => db.invites.some((i) => i.bid_request_id === brId && i.supplier_id === supplierId);
 function canSeeBidRequest(p: Profile, br: BidRequest) {
-  return isAdmin(p) || br.vendor_id === p.id || invited(br.id, p.id);
+  return isAdmin(p) || sameOrg(p, br.org_id) || invited(br.id, p.id);
 }
 function project(id: string) {
   const pr = db.projects.find((x) => x.id === id);
@@ -201,6 +228,8 @@ function done<T>(v: T): T { save(); return clone(v); }
 export async function sendEmailCode(addr: string, signUp?: { role: Exclude<Role, "admin">; fullName?: string }) {
   await tick();
   const exists = db.profiles.some((p) => p.email.toLowerCase() === addr.toLowerCase());
+  // An invited email may sign up from the email's link even without picking a role.
+  if (!exists && !signUp && openInvitesFor(addr).length) signUp = { role: "vendor" };
   if (!exists && !signUp) throw new ApiError("There's no account with this email yet. Sign up first.", "otp_disabled");
   pendingSignUp = !exists && signUp ? { email: addr, ...signUp } : null;
 }
@@ -211,6 +240,8 @@ export async function verifyEmailCode(addr: string, code: string) {
   if (!p && pendingSignUp?.email === addr) {
     p = { ...person(uuid(), pendingSignUp.role, addr, pendingSignUp.fullName ?? "", null), status: "pending", permissions: [], onboarded: false, created_at: now() };
     db.profiles.push(p);
+    const inv = openInvitesFor(addr)[0];
+    if (inv) joinTeam(p, inv);
     save();
   }
   if (!p) throw new ApiError("There's no account with this email yet. Sign up first.", "otp_disabled");
@@ -245,7 +276,9 @@ export function onAuthChange(cb: (signedIn: boolean) => void): () => void {
 }
 export async function getMyProfile(): Promise<Profile | null> {
   const p = db.profiles.find((x) => x.id === meId);
-  return p ? clone(p) : null;
+  if (!p) return null;
+  const o = p.org_id ? db.orgs.find((x) => x.id === p.org_id) : null;
+  return clone({ ...p, org: o ? { id: o.id, name: o.name, city: o.city } : null });
 }
 export async function completeOnboarding(fields: { full_name: string; company_name?: string; phone?: string; data?: Record<string, unknown> }): Promise<Profile> {
   await tick();
@@ -271,7 +304,9 @@ export async function approveUser(userId: string, permissions?: string[]): Promi
   await tick(); admin();
   const u = user(userId);
   if (u.status !== "pending") fail("Only pending users can be approved", "22023");
-  Object.assign(u, { status: "approved", permissions: permissions ?? (u.role === "admin" ? [] : ROLE_PERMISSIONS[u.role]), updated_at: now() });
+  if (u.role === "vendor" && !u.org_id) Object.assign(u, { org_id: orgFor(u).id, org_role: "admin" });
+  const defaults = u.role === "admin" ? [] : u.role === "vendor" ? rolePerms(db.orgs.find((o) => o.id === u.org_id), u.org_role ?? "admin") : ROLE_PERMISSIONS[u.role];
+  Object.assign(u, { status: "approved", permissions: permissions ?? defaults, updated_at: now() });
   email(u.email, "account_approved");
   return done(u);
 }
@@ -300,6 +335,8 @@ export async function setUserRole(userId: string, role: Exclude<Role, "admin">):
   await tick(); admin();
   const u = user(userId);
   Object.assign(u, { role, permissions: ROLE_PERMISSIONS[role], updated_at: now() });
+  if (role === "vendor" && !u.org_id && u.status === "approved") Object.assign(u, { org_id: orgFor(u).id, org_role: "admin" });
+  if (role !== "vendor") Object.assign(u, { org_id: null, org_role: null });
   return done(u);
 }
 export async function listEmailOutbox(limit = 200): Promise<EmailOutboxRow[]> {
@@ -331,7 +368,7 @@ export async function listProjects(status?: Project["status"]): Promise<ProjectL
       ...pr,
       client: ref(pr.client_id),
       proposals: db.proposals.filter((x) => x.project_id === pr.id && canSeeProposal(p, x))
-        .map(({ id, vendor_id, status: s, version_number, amount, currency }) => ({ id, vendor_id, status: s, version_number, amount, currency })),
+        .map(({ id, vendor_id, org_id, status: s, version_number, amount, currency }) => ({ id, vendor_id, org_id, status: s, version_number, amount, currency })),
       project_documents: db.documents.filter((d) => d.project_id === pr.id).map((d) => ({ id: d.id })),
     })));
 }
@@ -457,26 +494,27 @@ export async function extractPlan(): Promise<{ status: string; document_id?: str
 export async function listRateCards(): Promise<RateCard[]> {
   await tick();
   const p = me();
-  return clone(db.rateCards.filter((c) => c.vendor_id === p.id).sort((a, b) => a.name.localeCompare(b.name)));
+  return clone(db.rateCards.filter((c) => isAdmin(p) || sameOrg(p, c.org_id)).sort((a, b) => a.name.localeCompare(b.name)));
 }
 export async function saveRateCard(card: Partial<RateCard> & { name: string; items: RateCardItem[] }): Promise<RateCard> {
   await tick();
   const p = need("ratecard.manage");
   const { id, vendor_id: _v, created_at: _c, updated_at: _u, ...fields } = card;
   if (id) {
-    const c = db.rateCards.find((x) => x.id === id && x.vendor_id === p.id);
+    const c = db.rateCards.find((x) => x.id === id && sameOrg(p, x.org_id));
     if (!c) throw NOT_FOUND("rate card");
     Object.assign(c, fields, { updated_at: now() });
     return done(c);
   }
-  const c: RateCard = { id: uuid(), vendor_id: p.id, project_type: null, currency: "USD", is_active: true, created_at: now(), updated_at: now(), ...fields };
+  const c: RateCard = { id: uuid(), vendor_id: p.id, org_id: myOrg(p), project_type: null, currency: "USD", is_active: true, created_at: now(), updated_at: now(), ...fields };
   db.rateCards.push(c);
   return done(c);
 }
 export async function deleteRateCard(id: string) {
   await tick();
   const p = me();
-  db.rateCards = db.rateCards.filter((c) => !(c.id === id && c.vendor_id === p.id));
+  if (!hasPerm(p, "ratecard.manage")) return;
+  db.rateCards = db.rateCards.filter((c) => !(c.id === id && sameOrg(p, c.org_id)));
   save();
 }
 
@@ -487,7 +525,7 @@ function withRefs(x: Proposal): ProposalWithRefs {
 }
 function ownProposal(id: string) {
   const x = db.proposals.find((y) => y.id === id);
-  if (!x || x.vendor_id !== me().id) throw NOT_FOUND("proposal");
+  if (!x || !sameOrg(me(), x.org_id)) throw NOT_FOUND("proposal");
   return x;
 }
 export async function listProposals(projectId?: string): Promise<ProposalWithRefs[]> {
@@ -507,9 +545,9 @@ export async function createProposal(input: { project_id: string; amount?: numbe
   const p = need("proposal.create");
   const pr = project(input.project_id);
   if (pr.status !== "submitted" && pr.status !== "quoted") fail(`Project is ${pr.status} and no longer takes proposals`, "22023");
-  const mine = db.proposals.filter((x) => x.project_id === pr.id && x.vendor_id === p.id);
+  const mine = db.proposals.filter((x) => x.project_id === pr.id && x.org_id === myOrg(p));
   const x: Proposal = {
-    ...input, id: uuid(), vendor_id: p.id, version_number: mine.reduce((m, y) => Math.max(m, y.version_number), 0) + 1,
+    ...input, id: uuid(), vendor_id: p.id, org_id: myOrg(p), version_number: mine.reduce((m, y) => Math.max(m, y.version_number), 0) + 1,
     status: "draft", decision_note: null, sent_at: null, decided_at: null,
     created_at: now(), updated_at: now(),
     amount: input.amount ?? null, currency: input.currency ?? "USD", data: input.data ?? {}, valid_until: input.valid_until ?? null,
@@ -539,7 +577,7 @@ export async function sendProposal(id: string): Promise<Proposal> {
   if (x.amount == null) fail("Set an amount before sending", "22023");
   const pr = db.projects.find((y) => y.id === x.project_id)!;
   if (pr.status !== "submitted" && pr.status !== "quoted") fail(`Project is ${pr.status} and no longer takes proposals`, "22023");
-  db.proposals.filter((y) => y.project_id === pr.id && y.vendor_id === x.vendor_id && (y.status === "sent" || y.status === "revision_requested"))
+  db.proposals.filter((y) => y.project_id === pr.id && y.org_id === x.org_id && (y.status === "sent" || y.status === "revision_requested"))
     .forEach((y) => { y.status = "superseded"; });
   Object.assign(x, { status: "sent", sent_at: now() });
   if (pr.status === "submitted") pr.status = "quoted";
@@ -589,7 +627,7 @@ export async function listSuppliers(): Promise<Profile[]> {
 }
 function brWithRefs(p: Profile, br: BidRequest): BidRequestWithRefs {
   const pr = db.projects.find((y) => y.id === br.project_id);
-  const own = isAdmin(p) || br.vendor_id === p.id;
+  const own = isAdmin(p) || sameOrg(p, br.org_id);
   return {
     ...br,
     project: pr ? { id: pr.id, title: pr.title, type: pr.type } : null,
@@ -615,7 +653,7 @@ export async function createBidRequest(input: { project_id: string; title: strin
   project(input.project_id);
   if (!input.items.length) fail("Add at least one item", "22023");
   if (!input.supplier_ids.length) fail("Invite at least one supplier", "22023");
-  const br: BidRequest = { id: uuid(), project_id: input.project_id, vendor_id: p.id, title: input.title, items: input.items,
+  const br: BidRequest = { id: uuid(), project_id: input.project_id, vendor_id: p.id, org_id: myOrg(p), title: input.title, items: input.items,
     due_date: input.due_date || null, status: "open", created_at: now(), updated_at: now() };
   db.bidRequests.push(br);
   invite(br, input.supplier_ids);
@@ -623,7 +661,7 @@ export async function createBidRequest(input: { project_id: string; title: strin
 }
 function ownBidRequest(id: string) {
   const br = db.bidRequests.find((x) => x.id === id);
-  if (!br || br.vendor_id !== me().id) throw NOT_FOUND("bid request");
+  if (!br || !sameOrg(me(), br.org_id)) throw NOT_FOUND("bid request");
   return br;
 }
 export async function inviteSuppliers(bidRequestId: string, supplierIds: string[]) {
@@ -664,7 +702,7 @@ export async function awardBid(bidId: string): Promise<Bid> {
   await tick();
   const b = db.bids.find((x) => x.id === bidId);
   const br = b && db.bidRequests.find((x) => x.id === b.bid_request_id);
-  if (!b || !br || br.vendor_id !== me().id) throw NOT_FOUND("bid");
+  if (!b || !br || !sameOrg(me(), br.org_id)) throw NOT_FOUND("bid");
   if (br.status !== "open") fail(`Bid request is ${br.status}`, "22023");
   if (b.status !== "submitted") fail(`Bid is ${b.status} and cannot be awarded`, "22023");
   b.status = "accepted";
@@ -683,4 +721,179 @@ export async function closeBidRequest(id: string): Promise<BidRequest> {
   br.status = "closed";
   db.invites.filter((i) => i.bid_request_id === id).forEach((i) => email(emailOf(i.supplier_id), "bid_request_closed", { title: br.title, bid_request_id: id }));
   return done(br);
+}
+
+// ---------- vendor team & company (Phase 9) ----------
+const isOpen = (i: OrgInvite) => !i.accepted_at && !i.revoked_at && i.expires_at > now();
+function openInvitesFor(addr: string) {
+  return db.orgInvites.filter((i) => i.email.toLowerCase() === addr.toLowerCase() && isOpen(i))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+function joinTeam(p: Profile, inv: OrgInvite) {
+  const o = db.orgs.find((x) => x.id === inv.org_id)!;
+  Object.assign(p, { role: "vendor", status: "approved", org_id: o.id, org_role: inv.org_role, onboarded: true,
+    permissions: rolePerms(o, inv.org_role), company_name: o.name, updated_at: now() });
+  Object.assign(inv, { accepted_at: now(), accepted_by: p.id });
+  email(emailOf(inv.invited_by ?? ""), "team_invite_accepted", { email: p.email, role: inv.org_role });
+}
+function teamAdmin(): { p: Profile; o: Org } {
+  const p = me();
+  const id = myOrg(p);
+  if (!id || !hasPerm(p, "team.manage")) fail("Only your team admin can do that", "42501");
+  return { p, o: db.orgs.find((x) => x.id === id)! };
+}
+function member(o: Org, userId: string) {
+  const u = db.profiles.find((x) => x.id === userId && x.org_id === o.id);
+  if (!u) throw NOT_FOUND("team member");
+  return u;
+}
+const isLastAdmin = (o: Org, userId: string) => {
+  const admins = db.profiles.filter((x) => x.org_id === o.id && x.org_role === "admin" && x.status === "approved");
+  return admins.length === 1 && admins[0]!.id === userId;
+};
+function inviteEmail(o: Org, inv: OrgInvite, by: Profile) {
+  email(inv.email, "team_invite", { org: o.name, role: inv.org_role, by: by.full_name || by.email, email: inv.email, expires_at: inv.expires_at });
+}
+
+export async function getMyOrg(): Promise<Org | null> {
+  await tick();
+  const id = orgOfUser(me().id);
+  const o = id ? db.orgs.find((x) => x.id === id) : null;
+  return o ? clone(o) : null;
+}
+export async function getOrg(id: string): Promise<Org> {
+  await tick();
+  me();
+  const o = db.orgs.find((x) => x.id === id);
+  if (!o) throw NOT_FOUND("company");
+  return clone(o);
+}
+export async function updateMyOrg(patch: { name?: string; city?: string | null; profile?: OrgProfile }): Promise<Org> {
+  await tick();
+  const { o } = teamAdmin();
+  if (patch.name !== undefined && !patch.name.trim()) fail("Give the company a name", "23514");
+  Object.assign(o, patch, { updated_at: now() });
+  if (patch.name) db.profiles.filter((x) => x.org_id === o.id).forEach((x) => { x.company_name = patch.name!; });
+  return done(o);
+}
+export async function listTeam(): Promise<TeamMember[]> {
+  await tick();
+  const id = myOrg(me());
+  if (!id) return [];
+  const order = { approved: 0, pending: 1, suspended: 2 } as const;
+  return clone(db.profiles.filter((x) => x.org_id === id && x.org_role)
+    .sort((a, b) => order[a.status] - order[b.status] || (a.full_name || a.email).localeCompare(b.full_name || b.email))
+    .map((x) => ({ id: x.id, email: x.email, full_name: x.full_name, org_role: x.org_role!, status: x.status,
+      permissions: x.permissions, last_sign_in_at: x.id === meId ? now() : x.updated_at, created_at: x.created_at })));
+}
+export async function listOrgInvites(): Promise<OrgInvite[]> {
+  await tick();
+  const p = me();
+  const id = myOrg(p);
+  if (!id || !hasPerm(p, "team.manage")) return [];
+  return clone(db.orgInvites.filter((i) => i.org_id === id && !i.accepted_at && !i.revoked_at)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at)));
+}
+export async function inviteTeamMembers(emails: string[], role: OrgRole): Promise<OrgInvite[]> {
+  await tick();
+  const { p, o } = teamAdmin();
+  if (!ORG_ROLES.includes(role)) fail(`Unknown role ${role}`, "22023");
+  const list = [...new Set(emails.map((e) => e.trim().toLowerCase()).filter(Boolean))];
+  if (!list.length) fail("Add at least one email", "22023");
+  for (const e of list) {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) fail(`"${e}" is not an email address`, "22023");
+    if (db.profiles.some((x) => x.email.toLowerCase() === e && x.org_id === o.id)) fail(`${e} is already on your team`, "22023");
+  }
+  const out = list.map((e) => {
+    db.orgInvites.filter((i) => i.org_id === o.id && i.email === e && isOpen(i)).forEach((i) => { i.revoked_at = now(); });
+    const inv: OrgInvite = { id: uuid(), org_id: o.id, email: e, org_role: role, invited_by: p.id, created_at: now(),
+      expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null, accepted_by: null, revoked_at: null };
+    db.orgInvites.push(inv);
+    inviteEmail(o, inv, p);
+    return inv;
+  });
+  return done(out);
+}
+function openInvite(o: Org, id: string) {
+  const inv = db.orgInvites.find((i) => i.id === id && i.org_id === o.id && !i.accepted_at && !i.revoked_at);
+  if (!inv) throw NOT_FOUND("invite");
+  return inv;
+}
+export async function resendOrgInvite(id: string): Promise<OrgInvite> {
+  await tick();
+  const { p, o } = teamAdmin();
+  const inv = openInvite(o, id);
+  Object.assign(inv, { expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), invited_by: p.id });
+  inviteEmail(o, inv, p);
+  return done(inv);
+}
+export async function revokeOrgInvite(id: string): Promise<OrgInvite> {
+  await tick();
+  const { o } = teamAdmin();
+  const inv = openInvite(o, id);
+  inv.revoked_at = now();
+  return done(inv);
+}
+export async function setMemberRole(userId: string, role: OrgRole): Promise<Profile> {
+  await tick();
+  const { o } = teamAdmin();
+  if (!ORG_ROLES.includes(role)) fail(`Unknown role ${role}`, "22023");
+  const u = member(o, userId);
+  if (role !== "admin" && isLastAdmin(o, userId)) fail("Make someone else admin first: a team needs at least one admin", "22023");
+  Object.assign(u, { org_role: role, permissions: rolePerms(o, role), updated_at: now() });
+  return done(u);
+}
+export async function deactivateMember(userId: string): Promise<Profile> {
+  await tick();
+  const { p, o } = teamAdmin();
+  if (userId === p.id) fail("You cannot deactivate yourself", "22023");
+  const u = member(o, userId);
+  if (u.status !== "approved") fail("Only active members can be deactivated", "22023");
+  if (isLastAdmin(o, userId)) fail("A team needs at least one admin", "22023");
+  Object.assign(u, { status: "suspended", updated_at: now() });
+  return done(u);
+}
+export async function reactivateMember(userId: string): Promise<Profile> {
+  await tick();
+  const { o } = teamAdmin();
+  const u = member(o, userId);
+  if (u.status !== "suspended") fail("Only deactivated members can be reactivated", "22023");
+  Object.assign(u, { status: "approved", permissions: rolePerms(o, u.org_role ?? "drafter"), updated_at: now() });
+  return done(u);
+}
+export async function setRolePermissions(matrix: Org["role_permissions"]): Promise<Org> {
+  await tick();
+  const { o } = teamAdmin();
+  const allowed = new Set(rolePerms(null, "pm"));
+  for (const [r, perms] of Object.entries(matrix)) {
+    if (!["pm", "purchasing", "drafter"].includes(r)) fail(`Unknown or fixed role ${r}`, "22023");
+    const bad = (perms ?? []).find((x) => !allowed.has(x));
+    if (bad) fail(`Permission ${bad} cannot be given to a team role`, "22023");
+  }
+  o.role_permissions = clone(matrix);
+  db.profiles.filter((x) => x.org_id === o.id && x.org_role && x.org_role !== "admin" && x.status === "approved")
+    .forEach((x) => { x.permissions = rolePerms(o, x.org_role!); });
+  return done(o);
+}
+export async function listMyOrgInvites(): Promise<MyOrgInvite[]> {
+  await tick();
+  const p = me();
+  return clone(openInvitesFor(p.email).map((i) => {
+    const by = db.profiles.find((x) => x.id === i.invited_by);
+    return { id: i.id, org_id: i.org_id, org_name: db.orgs.find((o) => o.id === i.org_id)?.name ?? "", org_role: i.org_role,
+      invited_by_name: by ? by.full_name || by.email : null, created_at: i.created_at, expires_at: i.expires_at };
+  }));
+}
+export async function acceptOrgInvite(id: string): Promise<Profile> {
+  await tick();
+  const p = me();
+  const inv = openInvitesFor(p.email).find((i) => i.id === id);
+  if (!inv) fail("This invite has expired or was withdrawn; ask for a new one", "P0002");
+  if (p.status === "approved" && p.role !== "vendor") fail(`This email already has a ${p.role} account; ask your team admin to invite a different address`, "22023");
+  if (p.status === "suspended") fail("This account is suspended", "42501");
+  const old = p.org_id ? db.orgs.find((o) => o.id === p.org_id) : null;
+  if (old && old.id !== inv!.org_id && isLastAdmin(old, p.id) && db.profiles.some((x) => x.org_id === old.id && x.id !== p.id && x.status === "approved"))
+    fail("You are the only admin of your current company; make someone else admin first", "22023");
+  joinTeam(p, inv!);
+  return done(p);
 }

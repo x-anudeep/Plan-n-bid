@@ -1,5 +1,5 @@
 import { Link, Navigate, useSearchParams, type RouteObject } from 'react-router-dom';
-import { AccountShell, AuthShell, PendingShell, RoleShell } from './shells/Shells';
+import { AccountShell, AuthShell, OpenShell, PendingShell, RoleShell } from './shells/Shells';
 import { FullPageStatus, RequirePermission } from './session/guards';
 import { LinkResolver } from './session/LinkResolver';
 import { homePathFor } from './session/redirects';
@@ -24,6 +24,9 @@ import NewBidRequestPage from '../features/bids/NewBidRequestPage';
 import BidComparePage from '../features/bids/BidComparePage';
 import SupplierBidsPage from '../features/supplier/SupplierBidsPage';
 import SupplierBidPage from '../features/supplier/SupplierBidPage';
+import TeamPage from '../features/team/TeamPage';
+import CompanyPage from '../features/team/CompanyPage';
+import JoinPage from '../features/team/JoinPage';
 
 /** `/` → the signed-in user's home; a new visitor goes to sign-in. */
 function RootRedirect() {
@@ -69,7 +72,9 @@ export const routes: RouteObject[] = [
   // Forgot-password email link: signed in by the link itself, so no redirect for signed-in users.
   { element: <AuthShell redirectSignedIn={false} />, children: [{ path: '/reset-password', element: <ResetPasswordPage /> }] },
   { path: '/customer/signup', element: <OldCustomerSignUp /> },
-  { path: '/accept-invite', element: <Navigate to="/signin" replace /> },
+  { path: '/accept-invite', element: <Navigate to="/join" replace /> },
+  // Team invite links: signed out → sign up / sign in; signed in → join
+  { element: <OpenShell />, children: [{ path: '/join', element: <JoinPage /> }] },
 
   // Signed in, not approved yet (or suspended)
   { element: <PendingShell />, children: [{ path: '/pending', element: <PendingPage /> }] },
@@ -116,6 +121,8 @@ export const routes: RouteObject[] = [
         element: <RequirePermission perm="bid_request.create"><NewBidRequestPage /></RequirePermission>,
       },
       { path: '/vendor/bids/:id', element: <BidComparePage /> },
+      { path: '/vendor/team', element: <TeamPage /> },
+      { path: '/vendor/company', element: <CompanyPage /> },
     ],
   },
   {

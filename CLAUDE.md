@@ -40,9 +40,16 @@ The old single-dealer tool (Fastify `api/` + cookie sessions) is legacy: still o
 |---|---|---|
 | admin | everything | `/admin/users` |
 | client | `project.submit` | `/client/projects` |
-| vendor | `proposal.create`, `bid_request.create`, `ratecard.manage` | `/vendor/projects` |
+| vendor | team role decides (below); a new vendor is the admin of their own company | `/vendor/projects` |
 | supplier | `bid.submit` | `/supplier/bids` |
 Pending or suspended users see only `/pending` (and can finish onboarding).
+
+**Vendor teams (Phase 9).** Every vendor belongs to a company (`orgs`, `profiles.org_id`, `org_role`). Proposals, rate cards and
+bid requests carry `org_id` and are shared by the whole company (RLS uses `my_org()`); new rows take the author's org via trigger.
+Team roles: admin (everything + `team.manage`), pm (`project.assign`, `estimate.manage`, `ratecard.manage`, `proposal.create`,
+`bid_request.create`, `po.manage`, `field.manage`, `prices.view`), purchasing (`bid_request.create`, `po.manage`, `field.manage`,
+`prices.view`), drafter (`field.manage`). Team admins change the matrix on `/vendor/team` (`set_role_permissions`); invites by email
+(`invite_team_members`) join the team approved on sign-up or via `/join`. The company page (`/vendor/company`) is page 2 of quotations.
 
 ## Board endpoint → api.ts
 | Board | Function |

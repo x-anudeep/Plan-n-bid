@@ -27,7 +27,7 @@ function RoleFrame({ role }: { role: Role }) {
   return (
     <AppLayout
       user={session.user}
-      companyName={session.profile.company_name ?? undefined}
+      companyName={session.profile.org?.name ?? session.profile.company_name ?? undefined}
       subtitle={ROLE_LABELS[role]}
       items={visibleNav(NAV_BY_ROLE[role], can)}
       onSignOut={onSignOut}
@@ -81,6 +81,20 @@ export function PendingShell() {
     <RequireNotApproved>
       <PendingFrame />
     </RequireNotApproved>
+  );
+}
+
+/** Pages for anyone (signed in or not), e.g. /join from a team invite. */
+export function OpenShell() {
+  const { session } = useSession();
+  const onSignOut = useSignOutTo('/signin');
+  return (
+    <MinimalLayout
+      width="wide"
+      right={session ? <UserMenu name={session.user.name} email={session.user.email} subtitle={ROLE_LABELS[session.role]} onSignOut={onSignOut} /> : undefined}
+    >
+      <Outlet />
+    </MinimalLayout>
   );
 }
 

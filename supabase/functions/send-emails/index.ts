@@ -10,6 +10,7 @@ const FROM = Deno.env.get("EMAIL_FROM") ?? "Plan-n-Bid <onboarding@resend.dev>";
 type P = Record<string, unknown>;
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const note = (p: P) => (p.note ? ` Their note: “${esc(p.note)}”` : "");
+const ROLE: Record<string, string> = { admin: "an admin", pm: "a PM / estimator", purchasing: "purchasing", drafter: "a drafter" };
 const money = (p: P) => (p.amount != null ? `${esc(p.currency ?? "USD")} ${Number(p.amount).toLocaleString()}` : "");
 
 // Emails carry links, not documents. Keep amounts out if you prefer clients to sign in to see prices.
@@ -47,6 +48,11 @@ const templates: Record<string, (p: P) => { subject: string; body: string; link:
     body: "The vendor chose another bid for this request. Thank you for bidding.", link: `/bids/${p.bid_request_id}` }),
   bid_request_closed: (p) => ({ subject: `Bid request closed: ${esc(p.title)}`,
     body: "The vendor closed this bid request. It no longer takes bids.", link: `/bids/${p.bid_request_id}` }),
+  team_invite: (p) => ({ subject: `${esc(p.by)} invited you to ${esc(p.org)} on Plan-n-Bid`,
+    body: `You're invited to join ${esc(p.org)} as ${esc(ROLE[String(p.role)] ?? p.role)}. The link works for 7 days.`,
+    link: `/join?email=${encodeURIComponent(String(p.email ?? ""))}` }),
+  team_invite_accepted: (p) => ({ subject: `${esc(p.email)} joined your team`,
+    body: `${esc(p.email)} accepted your invite and joined as ${esc(ROLE[String(p.role)] ?? p.role)}.`, link: "/vendor/team" }),
 };
 
 // The admin email page calls this from the browser ("Retry failed"), so answer CORS.

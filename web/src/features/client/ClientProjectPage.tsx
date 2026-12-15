@@ -8,6 +8,7 @@ import {
   submitProject,
   updateDraftProject,
   uploadDocument,
+  quoteKey,
   type ProjectDetail,
   type ProjectDocument,
   type Proposal,
@@ -38,7 +39,7 @@ type VendorGroup = { vendor: ProfileRef | null; latest: Proposal; older: Proposa
 /** Latest version per vendor, newest activity first. */
 export function groupByVendor(proposals: (Proposal & { vendor: ProfileRef | null })[]): VendorGroup[] {
   const by = new Map<string, (Proposal & { vendor: ProfileRef | null })[]>();
-  for (const p of proposals) by.set(p.vendor_id, [...(by.get(p.vendor_id) ?? []), p]);
+  for (const p of proposals) by.set(quoteKey(p), [...(by.get(quoteKey(p)) ?? []), p]);
   return [...by.values()]
     .map((list) => {
       const sorted = [...list].sort((a, b) => b.version_number - a.version_number);

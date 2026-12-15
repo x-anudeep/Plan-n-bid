@@ -174,4 +174,17 @@ AI steps in the prototypes (takeoff reading, suggested rates, drafted quotations
   - Migration `20261215000000_door_type.sql`: project type `door` (web: `PROJECT_TYPES`, labels).
   - SQL tests: `run.sh` now also runs `tests_NN_*.sql` in the same session; `tests_08_door.sql`. 100 checks.
 
+- [x] Phase 9: Vendor teams (2026-12-15)
+  - Migration `20261215010000_vendor_teams.sql`: `orgs` (name, city, "Why us" profile, role permission matrix), `org_invites`,
+    `profiles.org_id/org_role`; one company per existing vendor (backfill); approving a vendor makes them admin of a new company.
+    Proposals, rate cards, bid requests get `org_id` (trigger) and RLS by company (`my_org()`, deactivated members lose access at once);
+    proposal versions count per company; send/withdraw/award/close check the company. Invited sign-ups join approved (`handle_new_user`);
+    existing accounts use `accept_org_invite`. RPCs: team_members, invite/resend/revoke, set_member_role, deactivate/reactivate_member,
+    set_role_permissions (the matrix only changes through it). Emails `team_invite`, `team_invite_accepted`.
+  - Web: `/vendor/team` (invite panel, people + invites table with filters, role select, deactivate with confirm, reactivate,
+    resend/withdraw invite, sign-in settings, permission matrix edit/save/reset), `/vendor/company` (company page editor with live
+    preview of quotation page 2, `WhyVendor`), `/join` (invite links; sign up / sign in / join), invite banner on `/pending`.
+    Header shows the company. Client pages group proposals by company (`quoteKey`).
+  - Tests: SQL `tests_09_teams.sql` (143 checks total); web: mock team rules + Team page against the mock (47 tests).
+
 **Next step:** STOP: the user runs the end-to-end test. Later: AI plan extraction (see "Later" above); verify a Resend domain.

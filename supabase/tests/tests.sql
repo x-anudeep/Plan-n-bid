@@ -159,7 +159,7 @@ set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select pg_temp.check((select status from public.reactivate_user('00000000-0000-0000-0000-0000000000b2')) = 'approved', 'reactivate_user approves');
 select pg_temp.check(pg_temp.mails('account_approved','vendor2@x.com') = 1, 'reactivate sends no second approved email');
 select pg_temp.check((select permissions from public.profiles where id='00000000-0000-0000-0000-0000000000b2')
-                     = array['proposal.create','bid_request.create','ratecard.manage'], 'reactivate keeps permissions');
+                     = public.org_role_default_perms('admin'), 'reactivate keeps permissions (vendors: team admin set, Phase 9)');
 select pg_temp.expect_error($$select public.reactivate_user('00000000-0000-0000-0000-0000000000b2')$$, 'only suspended users');
 select pg_temp.expect_error($$select public.set_user_permissions('00000000-0000-0000-0000-0000000000c2', array['project.submit','root'])$$, 'unknown permission: root');
 select pg_temp.check((select permissions from public.set_user_permissions('00000000-0000-0000-0000-0000000000c2', array['project.submit','project.submit']))

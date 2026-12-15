@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { completeOnboarding, PROJECT_TYPES, type Profile, type ProjectType } from '../../lib/api';
+import { Link } from 'react-router-dom';
+import { completeOnboarding, listMyOrgInvites, PROJECT_TYPES, type Profile, type ProjectType } from '../../lib/api';
+import { useLoad } from '../../app/ui';
 import { useSession } from '../../app/session/useSession';
 import { ROLE_LABELS } from '../../app/shells/Shells';
 import { errorText } from '../auth/ui';
@@ -157,6 +159,23 @@ function OnboardingForm({ profile, onDone, onCancel }: { profile: Profile; onDon
  * /pending: signed-in users who are not approved. Not onboarded → the form;
  * onboarded → waiting (checks every 30 s, so approval moves them on); suspended → notice.
  */
+/** A pending user who was invited to a vendor team can join it instead of waiting for approval. */
+function InviteBanner() {
+  const { data } = useLoad(() => listMyOrgInvites(), []);
+  if (!data?.length) return null;
+  return (
+    <div className="banner banner--info" role="status">
+      <span>
+        You’re invited to join <b>{data[0]!.org_name}</b>
+        {data.length > 1 ? ` and ${data.length - 1} more` : ''}. Joining skips the wait for approval.
+      </span>
+      <Link className="btn" to="/join">
+        See the invite
+      </Link>
+    </div>
+  );
+}
+
 export default function PendingPage() {
   const { profile, refresh } = useSession();
   const [editing, setEditing] = useState(false);
@@ -187,6 +206,7 @@ export default function PendingPage() {
 
   return (
     <section className="au" aria-labelledby="pd-title">
+      <InviteBanner />
       <div>
         <div className="kicker">{ROLE_LABELS[profile.role]} account · step 2 of 2</div>
         <h1 id="pd-title" className="disp" style={{ fontSize: 36, marginTop: 8 }}>

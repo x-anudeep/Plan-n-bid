@@ -5,6 +5,7 @@ import { supabase } from "./supabase";
 import {
   ApiError, toApiError, toAuthError, ROLE_PERMISSIONS, passwordProblem,
   type Role, type ProjectType, type Profile, type Project, type ProjectDocument, type RateCardItem, type RateCard, type ProposalData, type Proposal, type BidItem, type BidRequest, type BidData, type Bid, type EmailOutboxRow, type ProposalWithRefs, type ProjectListItem, type ProjectDetail, type BidRequestWithRefs, type SupplierProject,
+  type Org, type OrgProfile, type OrgRole, type OrgInvite, type MyOrgInvite, type TeamMember,
 } from "./api.shared";
 export * from "./api.shared";
 
@@ -69,7 +70,7 @@ async function myUserId(): Promise<string | null> {
 export async function getMyProfile(): Promise<Profile | null> {
   const id = await myUserId();
   if (!id) return null;
-  return unwrap(await supabase.from("profiles").select("*").eq("id", id).maybeSingle());
+  return unwrap(await supabase.from("profiles").select("*, org:orgs(id, name, city)").eq("id", id).maybeSingle());
 }
 /** Finishing onboarding emails the admins that a user is waiting for approval. */
 export async function completeOnboarding(fields: {
@@ -124,7 +125,7 @@ export async function sendQueuedEmails(): Promise<{ claimed: number; sent: numbe
 const PROFILE_REF = "id, full_name, company_name";
 export async function listProjects(status?: Project["status"]): Promise<ProjectListItem[]> {
   let q = supabase.from("projects")
-    .select(`*, client:profiles!client_id(${PROFILE_REF}), proposals(id, vendor_id, status, version_number, amount, currency), project_documents(id)`)
+    .select(`*, client:profiles!client_id(${PROFILE_REF}), proposals(id, vendor_id, org_id, status, version_number, amount, currency), project_documents(id)`)
     .order("created_at", { ascending: false });
   if (status) q = q.eq("status", status);
   return unwrap(await q);
@@ -285,4 +286,65 @@ export async function awardBid(bidId: string): Promise<Bid> {
 }
 export async function closeBidRequest(id: string): Promise<BidRequest> {
   return unwrap(await supabase.rpc("close_bid_request", { p_bid_request_id: id }));
+}
+
+// ---------- vendor team & company (Phase 9) ----------
+/** The signed-in vendor's company (null for everyone else). */
+export async function getMyOrg(): Promise<Org | null> {
+  const me = await getMyProfile();
+  if (!me?.org_id) return null;
+  return unwrap(await supabase.from("orgs").select("*").eq("id", me.org_id).maybeSingle());
+}
+/** Any company's public page (name, city, "Why us" profile). */
+export async function getOrg(id: string): Promise<Org> {
+  return unwrap(await supabase.from("orgs").select("*").eq("id", id).single());
+}
+/** Team admins: company name, city and the "Why us" page. */
+export async function updateMyOrg(patch: { name?: string; city?: string | null; profile?: OrgProfile }): Promise<Org> {
+  const me = await getMyProfile();
+  if (!me?.org_id) throw new ApiError("You're not on a vendor team.", "42501");
+  const rows: Org[] = unwrap(await supabase.from("orgs").update(patch).eq("id", me.org_id).select());
+  if (!rows.length) throw new ApiError("Only your team admin can change the company page.", "42501");
+  return rows[0]!;
+}
+/** Everyone on my team (any status), with their last sign-in. */
+export async function listTeam(): Promise<TeamMember[]> {
+  return unwrap(await supabase.rpc("team_members"));
+}
+/** Team admins: invites not yet accepted or withdrawn. */
+export async function listOrgInvites(): Promise<OrgInvite[]> {
+  return unwrap(await supabase.from("org_invites").select("*").is("accepted_at", null).is("revoked_at", null)
+    .order("created_at", { ascending: false }));
+}
+/** Emails each address a sign-up link (valid 7 days). Signing up with it joins the team, already approved. */
+export async function inviteTeamMembers(emails: string[], role: OrgRole): Promise<OrgInvite[]> {
+  return unwrap(await supabase.rpc("invite_team_members", { p_emails: emails, p_role: role }));
+}
+export async function resendOrgInvite(id: string): Promise<OrgInvite> {
+  return unwrap(await supabase.rpc("resend_org_invite", { p_invite_id: id }));
+}
+export async function revokeOrgInvite(id: string): Promise<OrgInvite> {
+  return unwrap(await supabase.rpc("revoke_org_invite", { p_invite_id: id }));
+}
+/** Also resets their permissions to that role's (the matrix). A team keeps at least one admin. */
+export async function setMemberRole(userId: string, role: OrgRole): Promise<Profile> {
+  return unwrap(await supabase.rpc("set_member_role", { p_user_id: userId, p_role: role }));
+}
+/** Signed out of everything at once (the database stops answering them); their past work keeps their name. */
+export async function deactivateMember(userId: string): Promise<Profile> {
+  return unwrap(await supabase.rpc("deactivate_member", { p_user_id: userId }));
+}
+export async function reactivateMember(userId: string): Promise<Profile> {
+  return unwrap(await supabase.rpc("reactivate_member", { p_user_id: userId }));
+}
+/** Team admins: what PMs, purchasing and drafters may do. Members' permissions follow at once. */
+export async function setRolePermissions(matrix: Org["role_permissions"]): Promise<Org> {
+  return unwrap(await supabase.rpc("set_role_permissions", { p_matrix: matrix }));
+}
+/** Open invites for my email (an existing account joining a team). */
+export async function listMyOrgInvites(): Promise<MyOrgInvite[]> {
+  return unwrap(await supabase.rpc("my_org_invites"));
+}
+export async function acceptOrgInvite(id: string): Promise<Profile> {
+  return unwrap(await supabase.rpc("accept_org_invite", { p_invite_id: id }));
 }

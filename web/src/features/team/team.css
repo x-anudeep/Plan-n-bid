@@ -1,0 +1,12 @@
+.team-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 36px; align-items: start; }
+table.matrix th.c, table.matrix td.c { text-align: center; width: 64px; }
+table.matrix td { padding: 8px 10px; }
+.company-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr); gap: 32px; align-items: start; }
+.company-form .preview { position: sticky; top: calc(var(--navh) + 16px); }
+.list-rows { display: grid; gap: 8px; }
+.list-row { display: grid; gap: 8px; grid-template-columns: 1fr 2fr auto; align-items: center; }
+.list-row.three { grid-template-columns: 2fr 0.7fr 2fr auto; }
+@media (max-width: 900px) {
+  .company-form { grid-template-columns: 1fr; }
+  .company-form .preview { position: static; }
+}

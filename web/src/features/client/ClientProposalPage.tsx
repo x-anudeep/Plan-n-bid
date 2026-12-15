@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { decideProposal, getProposal, listProposals } from '../../lib/api';
+import { decideProposal, getProposal, listProposals, quoteKey } from '../../lib/api';
 import { ErrorBanner, Loading, ProposalView, StatusTag, errorMessage, formatMoney, useLoad } from '../../app/ui';
 
 type Mode = 'accept' | 'revision' | 'decline' | null;
@@ -10,7 +10,7 @@ export default function ClientProposalPage() {
   const { id = '' } = useParams();
   const { data, error: loadError, reload } = useLoad(async () => {
     const proposal = await getProposal(id);
-    const versions = (await listProposals(proposal.project_id)).filter((x) => x.vendor_id === proposal.vendor_id);
+    const versions = (await listProposals(proposal.project_id)).filter((x) => quoteKey(x) === quoteKey(proposal));
     return { proposal, versions };
   }, [id]);
   const [mode, setMode] = useState<Mode>(null);

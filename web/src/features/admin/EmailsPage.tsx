@@ -29,6 +29,8 @@ export const TEMPLATE_LABELS: Record<string, string> = {
   bid_awarded: 'Bid selected',
   bid_rejected: 'Bid not selected',
   bid_request_closed: 'Bid request closed',
+  team_invite: 'Team invite',
+  team_invite_accepted: 'Joined the team',
 };
 
 function when(iso: string) {

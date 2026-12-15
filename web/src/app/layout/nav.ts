@@ -11,6 +11,7 @@ export const VENDOR_NAV: NavItem[] = [
   { to: '/vendor/projects', label: 'Projects' },
   { to: '/vendor/bids', label: 'Bid requests', perm: 'bid_request.create' },
   { to: '/vendor/rate-cards', label: 'Rate cards', perm: 'ratecard.manage' },
+  { to: '/vendor/team', label: 'Team', perm: 'team.manage' },
 ];
 export const SUPPLIER_NAV: NavItem[] = [{ to: '/supplier/bids', label: 'Bid requests' }];
 export const ADMIN_NAV: NavItem[] = [

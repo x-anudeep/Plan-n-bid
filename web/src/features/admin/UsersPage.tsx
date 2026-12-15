@@ -22,6 +22,12 @@ export const PERMISSION_LABELS: Record<string, string> = {
   'bid_request.create': 'Send bid requests',
   'ratecard.manage': 'Manage rate cards',
   'bid.submit': 'Submit bids',
+  'project.assign': 'Assign projects',
+  'estimate.manage': 'Takeoff and estimate',
+  'po.manage': 'Purchase orders',
+  'field.manage': 'Field measure and receiving',
+  'prices.view': 'See prices and margins',
+  'team.manage': 'Manage the team',
 };
 const ALL_PERMS = Object.keys(PERMISSION_LABELS);
 const defaultsFor = (r: Role) => (r === 'admin' ? [] : ROLE_PERMISSIONS[r]);

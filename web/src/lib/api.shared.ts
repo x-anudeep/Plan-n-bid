@@ -10,6 +10,10 @@ export interface Profile {
   permissions: string[]; full_name: string | null; company_name: string | null;
   phone: string | null; data: Record<string, unknown>; onboarded: boolean;
   created_at: string; updated_at: string;
+  /** Vendors: their company and their role in it (Phase 9). */
+  org_id?: string | null; org_role?: OrgRole | null;
+  /** Embedded by getMyProfile for vendors. */
+  org?: Pick<Org, "id" | "name" | "city"> | null;
 }
 /** What other users may see of a profile (embedded in lists). */
 export type ProfileRef = Pick<Profile, "id" | "full_name" | "company_name">;
@@ -38,15 +42,17 @@ export interface ExtractedPlan { project_type: ProjectType | null; items: Extrac
 
 export interface RateCardItem { item: string; unit: string; price: number }
 export interface RateCard {
-  id: string; vendor_id: string; name: string; project_type: ProjectType | null;
+  id: string; vendor_id: string; org_id?: string | null; name: string; project_type: ProjectType | null;
   currency: string; items: RateCardItem[]; is_active: boolean; created_at: string; updated_at: string;
 }
 export interface ProposalLine { description: string; quantity: number; unit: string; unit_price: number }
+/** Proposals from one company are versions of one quotation (teammates share it). */
+export const quoteKey = (p: Pick<Proposal, "vendor_id" | "org_id">) => p.org_id ?? p.vendor_id;
 /** Stored in `proposals.data`. */
 export interface ProposalData { lines?: ProposalLine[]; scope?: string; notes?: string; terms?: string }
 export type ProposalStatus = "draft" | "sent" | "accepted" | "rejected" | "superseded" | "withdrawn" | "revision_requested";
 export interface Proposal {
-  id: string; project_id: string; vendor_id: string; version_number: number;
+  id: string; project_id: string; vendor_id: string; org_id?: string | null; version_number: number;
   amount: number | null; currency: string; data: ProposalData; valid_until: string | null;
   status: ProposalStatus; decision_note?: string | null;
   sent_at: string | null; decided_at: string | null; created_at: string; updated_at: string;
@@ -54,7 +60,7 @@ export interface Proposal {
 export interface BidItem { item: string; quantity: number; unit?: string; spec?: string }
 export type BidRequestStatus = "open" | "closed" | "awarded";
 export interface BidRequest {
-  id: string; project_id: string; vendor_id: string; title: string; items: BidItem[];
+  id: string; project_id: string; vendor_id: string; org_id?: string | null; title: string; items: BidItem[];
   due_date: string | null; status: BidRequestStatus; created_at: string; updated_at: string;
 }
 /** Stored in `bids.data`: one price per bid-request item (same order). */
@@ -77,7 +83,7 @@ export type ProposalWithRefs = Proposal & {
 };
 export type ProjectListItem = Project & {
   client: ProfileRef | null;
-  proposals: Pick<Proposal, "id" | "vendor_id" | "status" | "version_number" | "amount" | "currency">[];
+  proposals: Pick<Proposal, "id" | "vendor_id" | "org_id" | "status" | "version_number" | "amount" | "currency">[];
   project_documents: Pick<ProjectDocument, "id">[];
 };
 export type ProjectDetail = Project & {
@@ -176,12 +182,70 @@ export function toAuthError(e: unknown): ApiError {
   return toApiError(e);
 }
 
+// ---------- vendor teams (Phase 9) ----------
+export type OrgRole = "admin" | "pm" | "purchasing" | "drafter";
+export const ORG_ROLES: OrgRole[] = ["admin", "pm", "purchasing", "drafter"];
+export const ORG_ROLE_LABELS: Record<OrgRole, string> = { admin: "Admin", pm: "PM / estimator", purchasing: "Purchasing", drafter: "Drafter" };
+/** The company page shown as page 2 of every quotation ("Why <company>"). */
+export interface OrgProfile {
+  about?: string;
+  stats?: { value: string; label: string }[];
+  certifications?: string[];
+  products?: string[];
+  differentiators?: { title: string; text: string }[];
+  projects?: { name: string; year?: string; scope?: string }[];
+  warranty?: string;
+  safety?: string;
+}
+export interface Org {
+  id: string; name: string; city: string | null; profile: OrgProfile;
+  /** Team permission matrix; a missing role uses ORG_ROLE_DEFAULTS. Admin always has everything. */
+  role_permissions: Partial<Record<Exclude<OrgRole, "admin">, string[]>>;
+  created_at: string; updated_at: string;
+}
+export interface TeamMember {
+  id: string; email: string; full_name: string | null; org_role: OrgRole; status: Profile["status"];
+  permissions: string[]; last_sign_in_at: string | null; created_at: string;
+}
+export interface OrgInvite {
+  id: string; org_id: string; email: string; org_role: OrgRole; invited_by: string | null;
+  created_at: string; expires_at: string; accepted_at: string | null; accepted_by: string | null; revoked_at: string | null;
+}
+/** An open invite for the signed-in user's email. */
+export interface MyOrgInvite {
+  id: string; org_id: string; org_name: string; org_role: OrgRole; invited_by_name: string | null; created_at: string; expires_at: string;
+}
+/** Rows of the Team page's permission matrix, and the database permissions each one grants. */
+export const TEAM_CAPABILITIES: { key: string; label: string; perms: string[] }[] = [
+  { key: "assign", label: "Create and assign projects", perms: ["project.assign"] },
+  { key: "estimate", label: "Takeoff and estimate", perms: ["estimate.manage", "ratecard.manage"] },
+  { key: "quote", label: "Send quotations", perms: ["proposal.create"] },
+  { key: "buy", label: "Bids and purchase orders", perms: ["bid_request.create", "po.manage"] },
+  { key: "field", label: "Field measure and receiving", perms: ["field.manage"] },
+  { key: "prices", label: "See prices and margins", perms: ["prices.view"] },
+  { key: "team", label: "Invite people, change roles", perms: ["team.manage"] },
+];
+const sorted = (a: string[]) => [...a].sort();
+/** Same as the database's org_role_default_perms. */
+export const ORG_ROLE_DEFAULTS: Record<OrgRole, string[]> = {
+  admin: sorted(["bid_request.create", "estimate.manage", "field.manage", "po.manage", "prices.view", "project.assign", "proposal.create", "ratecard.manage", "team.manage"]),
+  pm: sorted(["bid_request.create", "estimate.manage", "field.manage", "po.manage", "prices.view", "project.assign", "proposal.create", "ratecard.manage"]),
+  purchasing: sorted(["bid_request.create", "field.manage", "po.manage", "prices.view"]),
+  drafter: ["field.manage"],
+};
+/** Permissions a team role has in this company (the matrix, or the defaults). */
+export function rolePerms(org: Pick<Org, "role_permissions"> | null | undefined, role: OrgRole): string[] {
+  if (role === "admin") return ORG_ROLE_DEFAULTS.admin;
+  return sorted(org?.role_permissions?.[role] ?? ORG_ROLE_DEFAULTS[role]);
+}
+
 // ---------- permissions ----------
 export const can = (p: Profile | null, perm: string) =>
   !!p && p.status === "approved" && (p.role === "admin" || p.permissions.includes(perm));
 export const ROLE_PERMISSIONS: Record<Exclude<Role, "admin">, string[]> = {
   client: ["project.submit"],
-  vendor: ["proposal.create", "bid_request.create", "ratecard.manage"],
+  // A newly approved vendor is the admin of their own company.
+  vendor: ORG_ROLE_DEFAULTS.admin,
   supplier: ["bid.submit"],
 };
 
