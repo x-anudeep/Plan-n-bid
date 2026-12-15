@@ -4,8 +4,8 @@ import type { Role } from '../../lib/api';
 export type NavItem = { to: string; label: string; perm?: string; end?: boolean };
 
 export const CLIENT_NAV: NavItem[] = [
-  { to: '/client/projects', label: 'My projects', end: true },
-  { to: '/client/projects/new', label: 'New project', perm: 'project.submit' },
+  { to: '/client/projects', label: 'My quotations', end: true },
+  { to: '/client/projects/new', label: 'New request', perm: 'project.submit' },
 ];
 export const VENDOR_NAV: NavItem[] = [
   { to: '/vendor/projects', label: 'Projects' },

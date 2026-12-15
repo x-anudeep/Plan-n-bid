@@ -9,13 +9,14 @@ import {
   type ProjectType, type Proposal, type ProposalData, type ProposalWithRefs, type RateCard, type RateCardItem,
   type Role, type SupplierProject,
   type MyOrgInvite, type Org, type OrgInvite, type OrgProfile, type OrgRole, type TeamMember, ORG_ROLES, rolePerms,
+  type ProjectVendor, type ProjectMessage, type Restricted, type OrgRef,
 } from "./api.shared";
 export * from "./api.shared";
 
 export const MOCK_CODE = "123456";
 /** Every seeded persona starts with this password. */
 export const MOCK_PASSWORD = "mock-password-1";
-const DB_KEY = "pnb-mock-db-v2"; // v2: vendor teams (older saved data is ignored)
+const DB_KEY = "pnb-mock-db-v3"; // v3: customer portal (older saved data is ignored)
 const USER_KEY = "pnb-mock-user";
 
 type Invite = { bid_request_id: string; supplier_id: string; invited_at: string };
@@ -23,6 +24,7 @@ type Db = {
   profiles: Profile[]; projects: Project[]; documents: ProjectDocument[]; rateCards: RateCard[];
   proposals: Proposal[]; bidRequests: BidRequest[]; invites: Invite[]; bids: Bid[]; outbox: EmailOutboxRow[];
   orgs: Org[]; orgInvites: OrgInvite[];
+  projectVendors: ProjectVendor[]; messages: ProjectMessage[];
   /** user id -> password (mock only; real passwords live in Supabase Auth). */
   passwords: Record<string, string>;
 };
@@ -65,9 +67,11 @@ function seed(): Db {
     projects: [
       { id: ID.project, client_id: ID.client, title: "Glass railing, back deck", type: "glass", status: "quoted",
         description: "About 30 ft of frameless glass railing around the deck.", address: "12 Palm St, Phoenix", data: {},
+        due_date: ago(-10).slice(0, 10), scope: ["Glass railings"], restricted: "no",
         submitted_at: ago(5), created_at: ago(6), updated_at: ago(3) },
       { id: ID.draft, client_id: ID.client, title: "Kitchen windows", type: "window", status: "draft",
-        description: null, address: null, data: {}, submitted_at: null, created_at: ago(1), updated_at: ago(1) },
+        description: null, address: null, data: {}, due_date: null, scope: ["Windows"], restricted: "no",
+        submitted_at: null, created_at: ago(1), updated_at: ago(1) },
     ],
     documents: [
       { id: "00000000-0000-4000-c000-000000000001", project_id: ID.project, uploaded_by: ID.client, kind: "required",
@@ -105,6 +109,14 @@ function seed(): Db {
       },
     }],
     orgInvites: [],
+    projectVendors: [{ project_id: ID.project, org_id: ID.org, status: "accepted", estimator_id: ID.pm, expected_by: ago(-2).slice(0, 10),
+      reason: null, decided_by: ID.vendor, decided_at: ago(5) }],
+    messages: [
+      { id: "00000000-0000-4000-9100-000000000001", project_id: ID.project, org_id: ID.org, author_id: ID.pm, from_client: false, kind: "message",
+        body: "Is the gate at the top of the deck stairs in our scope, or by others?", created_at: ago(4) },
+      { id: "00000000-0000-4000-9100-000000000002", project_id: ID.project, org_id: ID.org, author_id: ID.client, from_client: true, kind: "message",
+        body: "Yours, please. Same glass as the railing.", created_at: ago(4) },
+    ],
     outbox: [
       { id: 1, to_email: "admin@mock.test", template: "user_awaiting_approval", payload: {}, status: "sent", attempts: 1, last_error: null, created_at: ago(1), sent_at: ago(1) },
       { id: 2, to_email: "client@mock.test", template: "proposal_received", payload: {}, status: "failed", attempts: 2, last_error: "resend 403: you can only send testing emails to your own address", created_at: ago(3), sent_at: null },
@@ -118,7 +130,8 @@ function load(): Db {
     const raw = localStorage.getItem(DB_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as Db;
-      return { ...saved, passwords: saved.passwords ?? {}, orgs: saved.orgs ?? [], orgInvites: saved.orgInvites ?? [] };
+      return { ...saved, passwords: saved.passwords ?? {}, orgs: saved.orgs ?? [], orgInvites: saved.orgInvites ?? [],
+        projectVendors: saved.projectVendors ?? [], messages: saved.messages ?? [] };
     }
   } catch { /* fall through */ }
   return seed();
@@ -209,6 +222,36 @@ function canSeeProposal(p: Profile, x: Proposal) {
 const invited = (brId: string, supplierId: string) => db.invites.some((i) => i.bid_request_id === brId && i.supplier_id === supplierId);
 function canSeeBidRequest(p: Profile, br: BidRequest) {
   return isAdmin(p) || sameOrg(p, br.org_id) || invited(br.id, p.id);
+}
+function canSeeResponse(p: Profile, v: ProjectVendor) {
+  const pr = db.projects.find((x) => x.id === v.project_id);
+  return isAdmin(p) || sameOrg(p, v.org_id) || (!!pr && pr.client_id === p.id);
+}
+function canSeeMessage(p: Profile, pr: Project, m: ProjectMessage) {
+  if (isAdmin(p) || pr.client_id === p.id) return true;
+  return canSeeProject(p, pr) && (m.org_id === null || sameOrg(p, m.org_id));
+}
+function orgRef(id: string | null | undefined): OrgRef | null {
+  const o = id ? db.orgs.find((x) => x.id === id) : undefined;
+  return o ? { id: o.id, name: o.name, city: o.city, profile: o.profile } : null;
+}
+/** Who at a company hears about a project: its estimator, else its team admins (like org_contacts). */
+function orgContacts(projectId: string, orgId: string): string[] {
+  const pv = db.projectVendors.find((v) => v.project_id === projectId && v.org_id === orgId && v.status === "accepted");
+  const est = pv?.estimator_id ? db.profiles.find((x) => x.id === pv.estimator_id && x.status === "approved" && x.org_id === orgId) : undefined;
+  if (est) return [est.email];
+  return db.profiles.filter((x) => x.org_id === orgId && x.org_role === "admin" && x.status === "approved").map((x) => x.email);
+}
+function cleanScope(list: string[]) {
+  const out: string[] = [];
+  for (const raw of list) {
+    const v = raw.trim();
+    if (!v) continue;
+    if (v.length > 60) fail("Keep each item under 60 characters", "22023");
+    if (!out.includes(v)) out.push(v);
+  }
+  if (out.length > 20) fail("Pick at most 20 items", "22023");
+  return out;
 }
 function project(id: string) {
   const pr = db.projects.find((x) => x.id === id);
@@ -368,8 +411,11 @@ export async function listProjects(status?: Project["status"]): Promise<ProjectL
       ...pr,
       client: ref(pr.client_id),
       proposals: db.proposals.filter((x) => x.project_id === pr.id && canSeeProposal(p, x))
-        .map(({ id, vendor_id, org_id, status: s, version_number, amount, currency }) => ({ id, vendor_id, org_id, status: s, version_number, amount, currency })),
+        .map(({ id, vendor_id, org_id, status: s, version_number, amount, currency, sent_at, decided_at }) =>
+          ({ id, vendor_id, org_id, status: s, version_number, amount, currency, sent_at, decided_at })),
       project_documents: db.documents.filter((d) => d.project_id === pr.id).map((d) => ({ id: d.id })),
+      project_vendors: db.projectVendors.filter((v) => v.project_id === pr.id && canSeeResponse(p, v))
+        .map(({ org_id, status: s, expected_by }) => ({ org_id, status: s, expected_by })),
     })));
 }
 export async function getProject(id: string): Promise<ProjectDetail> {
@@ -383,18 +429,29 @@ export async function getProject(id: string): Promise<ProjectDetail> {
     project_documents: db.documents.filter((d) => d.project_id === id).sort((a, b) => a.created_at.localeCompare(b.created_at)),
     proposals: db.proposals.filter((x) => x.project_id === id && canSeeProposal(p, x))
       .sort((a, b) => b.version_number - a.version_number)
-      .map((x) => ({ ...x, vendor: ref(x.vendor_id) })),
+      .map((x) => ({ ...x, vendor: ref(x.vendor_id), org: orgRef(x.org_id) })),
+    project_vendors: db.projectVendors.filter((v) => v.project_id === id && canSeeResponse(p, v))
+      .map((v) => ({ ...v, org: orgRef(v.org_id), estimator: v.estimator_id ? ref(v.estimator_id) : null })),
+    project_messages: db.messages.filter((m) => m.project_id === id && canSeeMessage(p, pr, m))
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map((m) => ({ ...m, author: ref(m.author_id) })),
   });
 }
-export async function createProject(input: { title: string; type: ProjectType; description?: string; address?: string; data?: Record<string, unknown> }): Promise<Project> {
+export async function createProject(input: {
+  title: string; type: ProjectType; description?: string; address?: string; data?: Record<string, unknown>;
+  due_date?: string | null; scope?: string[]; restricted?: Restricted;
+}): Promise<Project> {
   await tick();
   const p = me();
   if (p.role !== "client" && !isAdmin(p)) fail("Only clients can create projects", "42501");
-  const pr: Project = { id: uuid(), client_id: p.id, status: "draft", description: null, address: null, data: {}, submitted_at: null, created_at: now(), updated_at: now(), ...input };
+  const pr: Project = {
+    id: uuid(), client_id: p.id, status: "draft", description: null, address: null, data: {}, due_date: null, scope: [], restricted: "no",
+    submitted_at: null, created_at: now(), updated_at: now(), ...input,
+  };
   db.projects.push(pr);
   return done(pr);
 }
-export async function updateDraftProject(id: string, patch: Partial<Pick<Project, "title" | "type" | "description" | "address" | "data">>): Promise<Project> {
+export async function updateDraftProject(id: string, patch: Partial<Pick<Project, "title" | "type" | "description" | "address" | "data" | "due_date" | "scope" | "restricted">>): Promise<Project> {
   await tick();
   const pr = ownDraftProject(id);
   Object.assign(pr, patch, { updated_at: now() });
@@ -410,7 +467,9 @@ export async function deleteDraftProject(id: string) {
 }
 export async function uploadDocument(projectId: string, file: File, kind: "required" | "optional" = "optional"): Promise<ProjectDocument> {
   await tick();
-  const pr = ownDraftProject(projectId);
+  // Like the database: customers add files to their own project at any stage (deleting is drafts only).
+  const pr = db.projects.find((x) => x.id === projectId);
+  if (!pr || pr.client_id !== me().id) throw NOT_FOUND("project");
   const path = `${pr.id}/${uuid()}-${file.name.replace(/[^\w.-]+/g, "_")}`;
   blobs.set(path, file);
   const d: ProjectDocument = {
@@ -481,9 +540,108 @@ export async function closeProject(id: string): Promise<Project> {
   pr.status = "closed";
   const touched = db.proposals.filter((x) => x.project_id === id && ["draft", "sent", "revision_requested"].includes(x.status));
   touched.forEach((x) => { x.status = "withdrawn"; });
-  new Set(touched.filter((x) => x.sent_at).map((x) => x.vendor_id))
-    .forEach((v) => email(emailOf(v), "project_closed", { title: pr.title, project_id: pr.id }));
+  new Set([
+    ...db.proposals.filter((x) => x.project_id === id && x.sent_at).map((x) => emailOf(x.vendor_id)),
+    ...db.projectVendors.filter((v) => v.project_id === id && v.status === "accepted").flatMap((v) => orgContacts(id, v.org_id)),
+  ]).forEach((to) => email(to, "project_closed", { title: pr.title, project_id: pr.id }));
   return done(pr);
+}
+// ---------- customer portal (Phase 10) ----------
+export async function updateRequest(id: string, fields: {
+  title: string; due_date: string | null; address: string | null; description: string | null; scope: string[]; restricted: Restricted;
+}): Promise<Project> {
+  await tick();
+  const p = me();
+  const pr = db.projects.find((x) => x.id === id);
+  if (!pr || pr.client_id !== p.id) throw NOT_FOUND("project");
+  if (pr.status !== "submitted" && pr.status !== "quoted") fail(`Only sent requests can be changed here (this one is ${pr.status})`, "22023");
+  const title = fields.title.trim();
+  if (!title || title.length > 200) fail("Give the project a name (200 characters max)", "22023");
+  const next = {
+    title, due_date: fields.due_date || null, address: fields.address?.trim() || null, description: fields.description?.trim() || null,
+    scope: cleanScope(fields.scope), restricted: fields.restricted,
+  };
+  const changes: string[] = [];
+  if (next.title !== pr.title) changes.push(`name to “${next.title}”`);
+  if (next.due_date !== (pr.due_date ?? null)) changes.push(`quotation date to ${next.due_date ?? "none"}`);
+  if (next.address !== pr.address) changes.push(`job site to ${next.address ?? "none"}`);
+  if (next.scope.join("\n") !== (pr.scope ?? []).join("\n")) changes.push(`what to price to ${next.scope.join(", ") || "nothing listed"}`);
+  if (next.restricted !== (pr.restricted ?? "no")) changes.push(`restricted project to ${next.restricted}`);
+  if (next.description !== pr.description) changes.push("the notes");
+  Object.assign(pr, next, { updated_at: now() });
+  if (changes.length) {
+    const body = `Changed ${changes.join("; ")}.`;
+    db.messages.push({ id: uuid(), project_id: id, org_id: null, author_id: p.id, from_client: true, kind: "change", body, created_at: now() });
+    new Set(db.projectVendors.filter((v) => v.project_id === id && v.status === "accepted").flatMap((v) => orgContacts(id, v.org_id)))
+      .forEach((to) => email(to, "request_updated", { project_id: id, title: pr.title, changes: body }));
+  }
+  return done(pr);
+}
+export async function respondToRequest(projectId: string, response:
+  | { accept: true; estimatorId?: string; expectedBy?: string | null }
+  | { accept: false; reason: string }): Promise<ProjectVendor> {
+  await tick();
+  const p = me();
+  const org = myOrg(p);
+  if (!org || !hasPerm(p, "project.assign")) fail("Your account is not allowed to take on requests", "42501");
+  const pr = db.projects.find((x) => x.id === projectId);
+  if (!pr || pr.status === "draft") throw NOT_FOUND("project");
+  if (pr.status !== "submitted" && pr.status !== "quoted") fail(`Project is ${pr.status} and no longer takes quotations`, "22023");
+  let row: ProjectVendor;
+  if (response.accept) {
+    const est = response.estimatorId ?? p.id;
+    if (!db.profiles.some((x) => x.id === est && x.org_id === org && x.role === "vendor" && x.status === "approved"))
+      fail("The estimator must be an active member of your team", "22023");
+    if (response.expectedBy && response.expectedBy < now().slice(0, 10)) fail("The expected date is in the past", "22023");
+    row = { project_id: pr.id, org_id: org!, status: "accepted", estimator_id: est, expected_by: response.expectedBy || null, reason: null, decided_by: p.id, decided_at: now() };
+  } else {
+    const reason = response.reason.trim();
+    if (!reason) fail("Say why you are declining", "22023");
+    if (reason.length > 1000) fail("The reason is too long (1000 characters max)", "22023");
+    if (db.proposals.some((x) => x.project_id === pr.id && x.org_id === org && ["sent", "revision_requested", "accepted"].includes(x.status)))
+      fail("Your company already sent a quotation; withdraw it first", "22023");
+    row = { project_id: pr.id, org_id: org!, status: "declined", estimator_id: null, expected_by: null, reason, decided_by: p.id, decided_at: now() };
+  }
+  db.projectVendors = [...db.projectVendors.filter((v) => !(v.project_id === pr.id && v.org_id === org)), row];
+  const o = db.orgs.find((x) => x.id === org);
+  email(emailOf(pr.client_id), response.accept ? "request_accepted" : "request_declined", {
+    project_id: pr.id, title: pr.title, vendor: o?.name, estimator: row.estimator_id ? ref(row.estimator_id)?.full_name : null,
+    expected_by: row.expected_by, reason: row.reason,
+  });
+  if (row.estimator_id && row.estimator_id !== p.id) email(emailOf(row.estimator_id), "estimator_assigned", { project_id: pr.id, title: pr.title, expected_by: row.expected_by });
+  return done(row);
+}
+export async function postProjectMessage(projectId: string, body: string, orgId?: string | null): Promise<ProjectMessage> {
+  await tick();
+  const p = me();
+  const text = body.trim();
+  if (!text) fail("Write a message first", "22023");
+  if (text.length > 4000) fail("The message is too long (4000 characters max)", "22023");
+  const pr = db.projects.find((x) => x.id === projectId);
+  if (!pr) throw NOT_FOUND("project");
+  const from = p.full_name || p.email;
+  let m: ProjectMessage;
+  if (pr.client_id === p.id) {
+    if (pr.status === "draft") fail("Send the request before writing to vendors", "22023");
+    if (pr.status === "closed") fail("This request is closed", "22023");
+    if (orgId && !db.projectVendors.some((v) => v.project_id === pr.id && v.org_id === orgId)
+        && !db.proposals.some((x) => x.project_id === pr.id && x.org_id === orgId && x.status !== "draft"))
+      fail("That company is not working on this project", "22023");
+    m = { id: uuid(), project_id: pr.id, org_id: orgId ?? null, author_id: p.id, from_client: true, kind: "message", body: text, created_at: now() };
+    new Set(db.projectVendors.filter((v) => v.project_id === pr.id && v.status === "accepted" && (!orgId || v.org_id === orgId))
+      .flatMap((v) => orgContacts(pr.id, v.org_id)))
+      .forEach((to) => email(to, "project_message", { project_id: pr.id, title: pr.title, from, body: text.slice(0, 500), to_vendor: true }));
+  } else {
+    const org = myOrg(p);
+    if (!org || !canSeeProject(p, pr) || (orgId && orgId !== org)) throw NOT_FOUND("project");
+    if (pr.status === "closed") fail("This request is closed", "22023");
+    m = { id: uuid(), project_id: pr.id, org_id: org, author_id: p.id, from_client: false, kind: "message", body: text, created_at: now() };
+    email(emailOf(pr.client_id), "project_message", {
+      project_id: pr.id, title: pr.title, from: `${from}, ${db.orgs.find((x) => x.id === org)?.name ?? ""}`, body: text.slice(0, 500), to_vendor: false,
+    });
+  }
+  db.messages.push(m);
+  return done(m);
 }
 /** AI extraction is Later; mock mode never reads plans. */
 export async function extractPlan(): Promise<{ status: string; document_id?: string }> {
@@ -521,7 +679,7 @@ export async function deleteRateCard(id: string) {
 // ---------- proposals ----------
 function withRefs(x: Proposal): ProposalWithRefs {
   const pr = db.projects.find((y) => y.id === x.project_id);
-  return { ...x, vendor: ref(x.vendor_id), project: pr ? { id: pr.id, title: pr.title, type: pr.type, status: pr.status, client_id: pr.client_id } : null };
+  return { ...x, vendor: ref(x.vendor_id), project: pr ? { id: pr.id, title: pr.title, type: pr.type, status: pr.status, client_id: pr.client_id } : null, org: orgRef(x.org_id) };
 }
 function ownProposal(id: string) {
   const x = db.proposals.find((y) => y.id === id);
@@ -596,25 +754,26 @@ export async function withdrawProposal(id: string): Promise<Proposal> {
   email(emailOf(pr.client_id), "proposal_withdrawn", { title: pr.title, version: x.version_number, project_id: pr.id });
   return done(x);
 }
-export async function decideProposal(id: string, decision: "accepted" | "rejected" | "revision_requested", note?: string): Promise<Proposal> {
+export async function decideProposal(id: string, decision: "accepted" | "rejected" | "revision_requested", note?: string, reference?: string): Promise<Proposal> {
   await tick();
   const x = db.proposals.find((y) => y.id === id);
   const pr = x && db.projects.find((y) => y.id === x.project_id);
   if (!x || !pr || pr.client_id !== me().id) throw NOT_FOUND("proposal");
   if (x.status !== "sent") fail(`This proposal is ${x.status} and cannot be decided`, "22023");
   if (pr.status !== "submitted" && pr.status !== "quoted") fail(`Project is already ${pr.status}`, "22023");
-  Object.assign(x, { status: decision, decided_at: now(), decision_note: note?.trim() || null });
-  const payload = { title: pr.title, version: x.version_number, project_id: pr.id, note: x.decision_note };
+  const refText = reference?.trim() || null;
+  if (refText && refText.length > 100) fail("The reference is too long (100 characters max)", "22023");
+  Object.assign(x, { status: decision, decided_at: now(), decision_note: note?.trim() || null, client_reference: decision === "accepted" ? refText : null });
+  const payload = { title: pr.title, version: x.version_number, project_id: pr.id, note: x.decision_note, reference: x.client_reference };
   if (decision === "accepted") {
     pr.status = "accepted";
     db.proposals.filter((y) => y.project_id === pr.id && y.id !== x.id && (y.status === "sent" || y.status === "revision_requested")).forEach((y) => {
       Object.assign(y, { status: "rejected", decided_at: now() });
       email(emailOf(y.vendor_id), "proposal_rejected", { ...payload, version: y.version_number, note: null });
     });
-    email(emailOf(x.vendor_id), "proposal_accepted", payload);
-  } else {
-    email(emailOf(x.vendor_id), decision === "rejected" ? "proposal_rejected" : "revision_requested", payload);
   }
+  const tpl = decision === "accepted" ? "proposal_accepted" : decision === "rejected" ? "proposal_rejected" : "revision_requested";
+  new Set([emailOf(x.vendor_id), ...(x.org_id ? orgContacts(pr.id, x.org_id) : [])]).forEach((to) => email(to, tpl, payload));
   return done(x);
 }
 

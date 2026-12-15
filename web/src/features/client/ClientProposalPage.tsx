@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { decideProposal, getProposal, listProposals, quoteKey } from '../../lib/api';
-import { ErrorBanner, Loading, ProposalView, StatusTag, errorMessage, formatMoney, useLoad } from '../../app/ui';
+import { ErrorBanner, Loading, ProposalView, StatusTag, WhyVendor, errorMessage, formatMoney, useLoad } from '../../app/ui';
+import './client.css';
 
 type Mode = 'accept' | 'revision' | 'decline' | null;
 
-/** One proposal version; accept, ask for a revision, or decline (handoff CustAccept). */
+/** One quotation version + the vendor's company page; accept (with a PO / reference), ask for a revision, or decline (handoff Decide). */
 export default function ClientProposalPage() {
   const { id = '' } = useParams();
   const { data, error: loadError, reload } = useLoad(async () => {
@@ -16,26 +17,29 @@ export default function ClientProposalPage() {
   const [mode, setMode] = useState<Mode>(null);
   const [agree, setAgree] = useState(false);
   const [note, setNote] = useState('');
+  const [reference, setReference] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  if (!data) return <Loading error={loadError} onRetry={() => void reload()} what="Loading the proposal…" />;
+  if (!data) return <Loading error={loadError} onRetry={() => void reload()} what="Loading the quotation…" />;
   const { proposal: p, versions } = data;
   const project = p.project;
   const projectOpen = project?.status === 'submitted' || project?.status === 'quoted';
   const canDecide = p.status === 'sent' && projectOpen;
-  const vendor = p.vendor?.company_name || p.vendor?.full_name || 'the vendor';
+  const vendor = p.org?.name || p.vendor?.company_name || p.vendor?.full_name || 'the vendor';
+  const vendorRef = p.org && p.vendor ? { ...p.vendor, company_name: p.org.name } : p.vendor;
   const newer = versions.find((v) => v.version_number > p.version_number && v.status !== 'draft');
 
   async function decide(decision: 'accepted' | 'rejected' | 'revision_requested') {
     setBusy(true);
     setError(null);
     try {
-      await decideProposal(p.id, decision, decision === 'accepted' ? undefined : note);
+      if (decision === 'accepted') await decideProposal(p.id, decision, undefined, reference);
+      else await decideProposal(p.id, decision, note);
       setDone(
         decision === 'accepted'
-          ? `Accepted. ${vendor} has been notified; other open proposals on this project were declined.`
+          ? `Accepted. ${vendor} has been notified and will confirm the job and schedule.${reference.trim() ? ` Your reference: ${reference.trim()}.` : ''}`
           : decision === 'revision_requested'
             ? `Revision requested. ${vendor} will send a new version.`
             : `Declined. ${vendor} has been notified.`,
@@ -72,7 +76,21 @@ export default function ClientProposalPage() {
         </div>
       )}
       <div className="two-col">
-        <ProposalView proposal={p} vendor={p.vendor} project={project} viewer="client" />
+        <div className="decide-doc">
+          <ProposalView proposal={p} vendor={vendorRef} project={project} viewer="client" />
+          {p.org && (
+            <section className="qdoc" aria-label={`Why ${p.org.name}`}>
+              <div className="pgbrk" style={{ marginTop: -32 }}>
+                <span>Page 2 · Why {p.org.name.replace(/\.$/, '')}</span>
+                <span>v{p.version_number}</span>
+              </div>
+              <WhyVendor org={p.org} />
+              <p className="small muted" style={{ marginBottom: 0 }}>
+                This page describes {p.org.name.replace(/\.$/, '')}. It does not change the scope, price or terms of the quotation.
+              </p>
+            </section>
+          )}
+        </div>
         <aside className="stack">
           {canDecide ? (
             <section className="decision" aria-label="Your decision">
@@ -82,7 +100,7 @@ export default function ClientProposalPage() {
               {mode === null && (
                 <>
                   <button type="button" className="btn primary" onClick={() => setMode('accept')}>
-                    Accept proposal
+                    Accept quotation
                   </button>
                   <button type="button" className="btn" onClick={() => setMode('revision')}>
                     Request a revision
@@ -94,18 +112,22 @@ export default function ClientProposalPage() {
               )}
               {mode === 'accept' && (
                 <>
+                  <label className="field">
+                    <span>Your PO or subcontract number (optional)</span>
+                    <input className="input" value={reference} maxLength={100} placeholder="e.g. APX-4471" onChange={(e) => setReference(e.target.value)} />
+                  </label>
                   <label className="check">
                     <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
                     <span>
-                      I accept proposal v{p.version_number} from {vendor} for <b>{formatMoney(p.amount, p.currency)}</b>, with its notes and terms.
+                      I accept quotation v{p.version_number} from {vendor} for <b>{formatMoney(p.amount, p.currency)}</b>, with its assumptions, exclusions and terms.
                     </span>
                   </label>
                   <p className="small muted" style={{ margin: 0 }}>
-                    Other vendors’ open proposals on this project are declined automatically.
+                    Other vendors’ open quotations on this project are declined automatically.
                   </p>
                   <div className="row-actions">
                     <button type="button" className="btn primary" disabled={!agree || busy} onClick={() => void decide('accepted')}>
-                      {busy ? 'Accepting…' : 'Accept proposal'}
+                      {busy ? 'Accepting…' : 'Accept quotation'}
                     </button>
                     <button type="button" className="btn ghost" onClick={() => setMode(null)}>
                       Back
@@ -132,7 +154,7 @@ export default function ClientProposalPage() {
                       disabled={busy || (mode === 'revision' && note.trim().length < 3)}
                       onClick={() => void decide(mode === 'revision' ? 'revision_requested' : 'rejected')}
                     >
-                      {busy ? 'Sending…' : mode === 'revision' ? 'Request revision' : 'Decline proposal'}
+                      {busy ? 'Sending…' : mode === 'revision' ? 'Request revision' : 'Decline quotation'}
                     </button>
                     <button type="button" className="btn ghost" onClick={() => setMode(null)}>
                       Back
@@ -155,7 +177,9 @@ export default function ClientProposalPage() {
                       ? 'A newer version replaced this one.'
                       : p.status === 'withdrawn'
                         ? `${vendor} withdrew this proposal.`
-                        : 'This proposal is decided.'}
+                        : p.status === 'accepted' && p.client_reference
+                          ? `You accepted it. Your reference: ${p.client_reference}.`
+                          : 'This quotation is decided.'}
               </p>
             </section>
           )}

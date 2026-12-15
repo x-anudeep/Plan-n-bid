@@ -6,6 +6,7 @@ import {
   ApiError, toApiError, toAuthError, ROLE_PERMISSIONS, passwordProblem,
   type Role, type ProjectType, type Profile, type Project, type ProjectDocument, type RateCardItem, type RateCard, type ProposalData, type Proposal, type BidItem, type BidRequest, type BidData, type Bid, type EmailOutboxRow, type ProposalWithRefs, type ProjectListItem, type ProjectDetail, type BidRequestWithRefs, type SupplierProject,
   type Org, type OrgProfile, type OrgRole, type OrgInvite, type MyOrgInvite, type TeamMember,
+  type Restricted, type ProjectVendor, type ProjectMessage,
 } from "./api.shared";
 export * from "./api.shared";
 
@@ -123,27 +124,31 @@ export async function sendQueuedEmails(): Promise<{ claimed: number; sent: numbe
 
 // ---------- projects (clients create; approved vendors see submitted ones) ----------
 const PROFILE_REF = "id, full_name, company_name";
+const ORG_REF = "id, name, city, profile";
 export async function listProjects(status?: Project["status"]): Promise<ProjectListItem[]> {
   let q = supabase.from("projects")
-    .select(`*, client:profiles!client_id(${PROFILE_REF}), proposals(id, vendor_id, org_id, status, version_number, amount, currency), project_documents(id)`)
+    .select(`*, client:profiles!client_id(${PROFILE_REF}), proposals(id, vendor_id, org_id, status, version_number, amount, currency, sent_at, decided_at), project_documents(id), project_vendors(org_id, status, expected_by)`)
     .order("created_at", { ascending: false });
   if (status) q = q.eq("status", status);
   return unwrap(await q);
 }
 export async function getProject(id: string): Promise<ProjectDetail> {
   return unwrap(await supabase.from("projects")
-    .select(`*, client:profiles!client_id(${PROFILE_REF}, email, phone), project_documents(*), proposals(*, vendor:profiles!vendor_id(${PROFILE_REF}))`)
+    .select(`*, client:profiles!client_id(${PROFILE_REF}, email, phone), project_documents(*), proposals(*, vendor:profiles!vendor_id(${PROFILE_REF}), org:orgs(${ORG_REF})), `
+      + `project_vendors(*, org:orgs(${ORG_REF}), estimator:profiles!estimator_id(${PROFILE_REF})), project_messages(*, author:profiles!author_id(${PROFILE_REF}))`)
     .eq("id", id)
     .order("created_at", { referencedTable: "project_documents" })
+    .order("created_at", { referencedTable: "project_messages" })
     .order("version_number", { referencedTable: "proposals", ascending: false })
     .single());
 }
 export async function createProject(input: {
   title: string; type: ProjectType; description?: string; address?: string; data?: Record<string, unknown>;
+  due_date?: string | null; scope?: string[]; restricted?: Restricted;
 }): Promise<Project> {
   return unwrap(await supabase.from("projects").insert(input).select().single());
 }
-export async function updateDraftProject(id: string, patch: Partial<Pick<Project, "title" | "type" | "description" | "address" | "data">>): Promise<Project> {
+export async function updateDraftProject(id: string, patch: Partial<Pick<Project, "title" | "type" | "description" | "address" | "data" | "due_date" | "scope" | "restricted">>): Promise<Project> {
   return unwrap(await supabase.from("projects").update(patch).eq("id", id).select().single());
 }
 /** Drafts only: removes the plan files, then the project (documents cascade). */
@@ -182,8 +187,30 @@ export async function getDocumentUrl(storagePath: string, seconds = 300): Promis
 export async function submitProject(id: string): Promise<Project> {
   return unwrap(await supabase.rpc("submit_project", { p_project_id: id }));
 }
+/** Client withdraws (or admin closes) a request; vendors working on it are emailed. */
 export async function closeProject(id: string): Promise<Project> {
   return unwrap(await supabase.rpc("close_project", { p_project_id: id }));
+}
+/** Client changes a sent request (submitted / quoted). Vendors who took it on see a summary of what changed. */
+export async function updateRequest(id: string, fields: {
+  title: string; due_date: string | null; address: string | null; description: string | null; scope: string[]; restricted: Restricted;
+}): Promise<Project> {
+  return unwrap(await supabase.rpc("update_request", {
+    p_project_id: id, p_title: fields.title, p_due_date: fields.due_date || null, p_address: fields.address,
+    p_description: fields.description, p_scope: fields.scope, p_restricted: fields.restricted,
+  }));
+}
+/** Vendor (needs project.assign): take on a request and name the estimator, or decline it with a reason. */
+export async function respondToRequest(projectId: string, response:
+  | { accept: true; estimatorId?: string; expectedBy?: string | null }
+  | { accept: false; reason: string }): Promise<ProjectVendor> {
+  return unwrap(await supabase.rpc("respond_to_request", response.accept
+    ? { p_project_id: projectId, p_accept: true, p_estimator_id: response.estimatorId ?? null, p_expected_by: response.expectedBy || null }
+    : { p_project_id: projectId, p_accept: false, p_reason: response.reason }));
+}
+/** Customer: a note to every vendor (orgId omitted) or a reply to one company. Vendor: writes in their company's thread. */
+export async function postProjectMessage(projectId: string, body: string, orgId?: string | null): Promise<ProjectMessage> {
+  return unwrap(await supabase.rpc("post_project_message", { p_project_id: projectId, p_body: body, p_org_id: orgId ?? null }));
 }
 /** POST /project-plan — AI extraction runs in the background; poll the document with getDocument(). */
 export async function extractPlan(documentId: string): Promise<{ status: string; document_id?: string }> {
@@ -212,7 +239,7 @@ export async function deleteRateCard(id: string) {
 }
 
 // ---------- proposals (vendor -> client quotations, versioned) ----------
-const PROPOSAL_REFS = `*, vendor:profiles!vendor_id(${PROFILE_REF}), project:projects(id, title, type, status, client_id)`;
+const PROPOSAL_REFS = `*, vendor:profiles!vendor_id(${PROFILE_REF}), project:projects(id, title, type, status, client_id), org:orgs(${ORG_REF})`;
 export async function listProposals(projectId?: string): Promise<ProposalWithRefs[]> {
   let q = supabase.from("proposals").select(PROPOSAL_REFS).order("created_at", { ascending: false });
   if (projectId) q = q.eq("project_id", projectId);
@@ -241,8 +268,10 @@ export async function withdrawProposal(id: string): Promise<Proposal> {
   return unwrap(await supabase.rpc("withdraw_proposal", { p_proposal_id: id }));
 }
 /** Client: accept, decline, or ask the vendor for a new version (with an optional note). */
-export async function decideProposal(id: string, decision: "accepted" | "rejected" | "revision_requested", note?: string): Promise<Proposal> {
-  return unwrap(await supabase.rpc("decide_proposal", { p_proposal_id: id, p_decision: decision, p_note: note?.trim() || null }));
+export async function decideProposal(id: string, decision: "accepted" | "rejected" | "revision_requested", note?: string, reference?: string): Promise<Proposal> {
+  return unwrap(await supabase.rpc("decide_proposal", {
+    p_proposal_id: id, p_decision: decision, p_note: note?.trim() || null, p_reference: reference?.trim() || null,
+  }));
 }
 
 // ---------- bid requests & bids (vendor <-> supplier) ----------

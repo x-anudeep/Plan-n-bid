@@ -7,3 +7,4 @@ export { FileDrop, MAX_FILE_BYTES } from './FileDrop';
 export { ProposalView, lineTotal, linesTotal } from './ProposalView';
 export * from './proto';
 export { WhyVendor } from './WhyVendor';
+export { Thread, Reply } from './Thread';

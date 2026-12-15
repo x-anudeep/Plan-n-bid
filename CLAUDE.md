@@ -51,6 +51,11 @@ Team roles: admin (everything + `team.manage`), pm (`project.assign`, `estimate.
 `prices.view`), drafter (`field.manage`). Team admins change the matrix on `/vendor/team` (`set_role_permissions`); invites by email
 (`invite_team_members`) join the team approved on sign-up or via `/join`. The company page (`/vendor/company`) is page 2 of quotations.
 
+**Customer portal (Phase 10).** Requests carry `due_date`, `scope`, `restricted`. A vendor company answers a request with
+`respondToRequest` (take on + estimator, or decline with a reason) → `project_vendors`. Questions and notes are `project_messages`
+(`postProjectMessage`; `org_id` null = to every vendor). Customers change a sent request only with `updateRequest`; accept with a
+PO number via `decideProposal(id, 'accepted', undefined, reference)`. Customer-facing wording: request / quotation.
+
 ## Board endpoint → api.ts
 | Board | Function |
 |---|---|

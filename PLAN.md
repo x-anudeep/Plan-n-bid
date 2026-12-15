@@ -187,4 +187,17 @@ AI steps in the prototypes (takeoff reading, suggested rates, drafted quotations
     Header shows the company. Client pages group proposals by company (`quoteKey`).
   - Tests: SQL `tests_09_teams.sql` (143 checks total); web: mock team rules + Team page against the mock (47 tests).
 
+- [x] Phase 10: Customer portal (2026-12-15)
+  - Migration `20261215020000_customer_portal.sql`: projects get `due_date` (backfilled from `data.needed_by`), `scope` (what to
+    price), `restricted` (yes/no/unsure); `proposals.client_reference`. `project_vendors` (a company takes a request on with an
+    estimator and expected date, or declines with a reason: `respond_to_request`, needs `project.assign`); `project_messages`
+    (customer notes to every vendor, per-company threads, request-change summaries: `post_project_message`); `update_request`
+    (customer edits a sent request, vendors get the change list); `decide_proposal` takes a PO / reference; `close_project`
+    (withdraw) also emails estimators. Emails: request_accepted, request_declined, estimator_assigned, project_message, request_updated.
+  - Web: My quotations (stage pill + next step per request), new request in 2 steps (upload plan → what to price, restricted,
+    notes → "Your request has been sent."), request page (steps, progress events, questions per company with replies, vendor
+    responses, edit details, add files, notes to every vendor, withdraw), Decide (quotation + page 2 "Why <company>", accept with
+    PO number). Vendor project page: request panel (take on + estimator + date, or decline; messages with the customer).
+  - Tests: SQL `tests_10_portal.sql`; web: mock portal rules, client flow, vendor request panel (51 tests).
+
 **Next step:** STOP: the user runs the end-to-end test. Later: AI plan extraction (see "Later" above); verify a Resend domain.

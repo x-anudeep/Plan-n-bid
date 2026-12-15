@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { createProposal, getProject, listBidRequests, type Proposal } from '../../lib/api';
+import { createProposal, getProject, listBidRequests, RESTRICTED_LABELS, type Proposal } from '../../lib/api';
 import { useSession } from '../../app/session/useSession';
 import { DocumentList, ErrorBanner, Loading, PageHeader, StatusTag, TYPE_LABELS, errorMessage, formatDate, formatDue, formatMoney, useLoad } from '../../app/ui';
 import { latestBids } from '../bids/bidMath';
 import { defaultValidUntil, nextVersionInput } from './proposalMath';
+import { RequestPanel } from './RequestPanel';
 import './vendor.css';
 
 /** Vendor's view of a client project: plans, client, my proposal versions (handoff V2Review layout). */
@@ -96,6 +97,7 @@ export default function VendorProjectPage() {
 
       <div className="two-col">
         <div className="stack">
+          <RequestPanel project={p} onChanged={reload} />
           <section>
             <h2 className="section-title">
               Plans <span className="count">{p.project_documents.length}</span>
@@ -200,7 +202,14 @@ export default function VendorProjectPage() {
               <dt>Site</dt>
               <dd>{p.address || '—'}</dd>
               <dt>Needed by</dt>
-              <dd>{typeof p.data?.needed_by === 'string' ? formatDate(p.data.needed_by) : '—'}</dd>
+              <dd>{p.due_date ? formatDate(p.due_date) : typeof p.data?.needed_by === 'string' ? formatDate(p.data.needed_by) : '—'}</dd>
+              <dt>What to price</dt>
+              <dd>{p.scope?.length ? p.scope.join(', ') : '—'}</dd>
+              <dt>Restricted</dt>
+              <dd>
+                {RESTRICTED_LABELS[p.restricted ?? 'no']}
+                {p.restricted && p.restricted !== 'no' ? ' · keep the files to your own staff' : ''}
+              </dd>
               {p.description && (
                 <>
                   <dt>Notes</dt>

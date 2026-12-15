@@ -31,6 +31,11 @@ export const TEMPLATE_LABELS: Record<string, string> = {
   bid_request_closed: 'Bid request closed',
   team_invite: 'Team invite',
   team_invite_accepted: 'Joined the team',
+  request_accepted: 'Request taken on',
+  request_declined: 'Request declined',
+  estimator_assigned: 'Estimator assigned',
+  project_message: 'Project message',
+  request_updated: 'Request changed',
 };
 
 function when(iso: string) {

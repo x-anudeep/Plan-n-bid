@@ -22,7 +22,28 @@ export interface Project {
   id: string; client_id: string; title: string; type: ProjectType;
   status: ProjectStatus;
   description: string | null; address: string | null; data: Record<string, unknown>;
+  /** Request details (Phase 10): quotation needed by, what to price, government / restricted project. */
+  due_date?: string | null; scope?: string[]; restricted?: Restricted;
   submitted_at: string | null; created_at: string; updated_at: string;
+}
+export type Restricted = "yes" | "no" | "unsure";
+export const RESTRICTED_LABELS: Record<Restricted, string> = { yes: "Yes", no: "No", unsure: "Not sure" };
+/** "What should we price?" choices per project type (customers can add their own). */
+export const SCOPE_OPTIONS: Record<ProjectType, string[]> = {
+  window: ["Windows", "Storefront", "Curtain wall", "Skylights"],
+  door: ["Exterior doors", "Interior doors", "Sliding & folding doors", "Door hardware"],
+  stairs: ["Stairs", "Guard & handrails", "Ladders", "Other misc. metals"],
+  glass: ["Glass railings", "Shower enclosures", "Mirrors", "Storefront glass"],
+};
+/** A vendor company took on a request (with an estimator) or declined it (Phase 10). */
+export interface ProjectVendor {
+  project_id: string; org_id: string; status: "accepted" | "declined";
+  estimator_id: string | null; expected_by: string | null; reason: string | null;
+  decided_by: string; decided_at: string;
+}
+export interface ProjectMessage {
+  id: string; project_id: string; org_id: string | null; author_id: string; from_client: boolean;
+  kind: "message" | "change"; body: string; created_at: string;
 }
 export type ExtractionStatus = "none" | "pending" | "processing" | "done" | "failed";
 export interface ProjectDocument {
@@ -54,7 +75,7 @@ export type ProposalStatus = "draft" | "sent" | "accepted" | "rejected" | "super
 export interface Proposal {
   id: string; project_id: string; vendor_id: string; org_id?: string | null; version_number: number;
   amount: number | null; currency: string; data: ProposalData; valid_until: string | null;
-  status: ProposalStatus; decision_note?: string | null;
+  status: ProposalStatus; decision_note?: string | null; client_reference?: string | null;
   sent_at: string | null; decided_at: string | null; created_at: string; updated_at: string;
 }
 export interface BidItem { item: string; quantity: number; unit?: string; spec?: string }
@@ -80,16 +101,24 @@ export interface EmailOutboxRow {
 // Embedded shapes returned by the list/detail reads below.
 export type ProposalWithRefs = Proposal & {
   vendor: ProfileRef | null; project: Pick<Project, "id" | "title" | "type" | "status" | "client_id"> | null;
+  /** The vendor's company (its page is page 2 of the quotation). */
+  org?: OrgRef | null;
 };
 export type ProjectListItem = Project & {
   client: ProfileRef | null;
-  proposals: Pick<Proposal, "id" | "vendor_id" | "org_id" | "status" | "version_number" | "amount" | "currency">[];
+  proposals: Pick<Proposal, "id" | "vendor_id" | "org_id" | "status" | "version_number" | "amount" | "currency" | "sent_at" | "decided_at">[];
   project_documents: Pick<ProjectDocument, "id">[];
+  project_vendors?: Pick<ProjectVendor, "org_id" | "status" | "expected_by">[];
 };
+export type OrgRef = Pick<Org, "id" | "name" | "city" | "profile">;
+export type ProjectVendorWithRefs = ProjectVendor & { org: OrgRef | null; estimator: ProfileRef | null };
+export type ProjectMessageWithAuthor = ProjectMessage & { author: ProfileRef | null };
 export type ProjectDetail = Project & {
   client: (ProfileRef & Pick<Profile, "email" | "phone">) | null;
   project_documents: ProjectDocument[];
-  proposals: (Proposal & { vendor: ProfileRef | null })[];
+  proposals: (Proposal & { vendor: ProfileRef | null; org?: OrgRef | null })[];
+  project_vendors?: ProjectVendorWithRefs[];
+  project_messages?: ProjectMessageWithAuthor[];
 };
 export type BidWithSupplier = Bid & { supplier: ProfileRef | null };
 export type BidRequestWithRefs = BidRequest & {

@@ -17,6 +17,9 @@ const api = vi.hoisted(() => ({
   withdrawProposal: vi.fn(),
   saveRateCard: vi.fn(),
   listBidRequests: vi.fn(),
+  listTeam: vi.fn(),
+  respondToRequest: vi.fn(),
+  postProjectMessage: vi.fn(),
 }));
 vi.mock('../../../lib/api', async (orig) => ({ ...(await orig<typeof import('../../../lib/api')>()), ...api, getMyProfile: vi.fn(), onAuthChange: () => () => {} }));
 
@@ -141,4 +144,30 @@ test('rate cards: needs a name and an item; saves cleaned items', async () => {
   await userEvent.type(screen.getByLabelText('Price 1'), '310');
   await userEvent.click(screen.getByRole('button', { name: 'Save rate card' }));
   await waitFor(() => expect(api.saveRateCard).toHaveBeenCalledWith(expect.objectContaining({ name: 'Glass 2027', items: [{ item: 'IGU 36x48', unit: 'ea', price: 310 }] })));
+});
+
+test('request panel: take it on with a teammate as estimator, or decline with a reason', async () => {
+  const assigner = { ...vendor, permissions: [...vendor.permissions, 'project.assign'], org_id: 'o1', org_role: 'admin' as const };
+  api.getProject.mockResolvedValue({ ...project, project_vendors: [], project_messages: [] });
+  api.listTeam.mockResolvedValue([
+    { id: 'v', email: 'v@x.com', full_name: 'Vic', org_role: 'admin', status: 'approved', permissions: [], last_sign_in_at: null, created_at: '' },
+    { id: 'e1', email: 'e@x.com', full_name: 'Chris K.', org_role: 'pm', status: 'approved', permissions: [], last_sign_in_at: null, created_at: '' },
+  ]);
+  api.respondToRequest.mockResolvedValue({});
+  const router = createMemoryRouter(routes, { initialEntries: ['/vendor/projects/p1'] });
+  render(
+    <SessionProvider initial={sessionFromProfile(assigner)}>
+      <RouterProvider router={router} />
+    </SessionProvider>,
+  );
+  const panel = await screen.findByRole('region', { name: 'Customer request' });
+  expect(within(panel).getByText('Needs a decision')).toBeInTheDocument();
+  await userEvent.click(within(panel).getByRole('button', { name: 'Decline' }));
+  const decline = within(panel).getByRole('button', { name: 'Decline request' });
+  expect(decline).toBeDisabled();
+  await userEvent.click(within(panel).getByRole('button', { name: 'Cancel' }));
+  await userEvent.click(within(panel).getByRole('button', { name: 'Take it on' }));
+  await userEvent.selectOptions(await within(panel).findByLabelText('Estimator'), 'e1');
+  await userEvent.click(within(panel).getByRole('button', { name: 'Take it on' }));
+  await waitFor(() => expect(api.respondToRequest).toHaveBeenCalledWith('p1', { accept: true, estimatorId: 'e1', expectedBy: null }));
 });

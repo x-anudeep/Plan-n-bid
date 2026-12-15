@@ -1,22 +1,29 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { createProject, submitProject, uploadDocument, type ProjectDocument } from '../../lib/api';
-import { ErrorBanner, FileDrop, PageHeader, errorMessage, formatBytes } from '../../app/ui';
-import { emptyForm, formProblems, formToInput, ProjectFields, type ProjectForm } from './ProjectFields';
+import { createProject, submitProject, uploadDocument, RESTRICTED_LABELS, type Project, type ProjectDocument } from '../../lib/api';
+import { useSession } from '../../app/session/useSession';
+import { Bar, ErrorBanner, FileDrop, PageHeader, Pill, Sheet, Steps, TYPE_LABELS, errorMessage, formatBytes, formatDate } from '../../app/ui';
+import { emptyForm, formProblems, formToInput, ProjectBasics, RequestDetails, type ProjectForm } from './ProjectFields';
 import type { ProjectFlash } from './ClientProjectPage';
+import './client.css';
 
 type Pending = { file: File; kind: ProjectDocument['kind'] };
+const STEPS = ['Upload plan', 'Review & send'];
 
-/** New project: details + drawings, then save as a draft or submit (handoff PortalRequest). */
+/** New request in two steps (handoff UploadPlan → ReviewAndSend), then "Your request has been sent." */
 export default function NewClientProjectPage() {
+  const { profile } = useSession();
+  const [step, setStep] = useState(0);
   const [form, setForm] = useState<ProjectForm>(emptyForm);
   const [files, setFiles] = useState<Pending[]>([]);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ project: Project; failed: string[] } | null>(null);
   const navigate = useNavigate();
   const problems = formProblems(form);
   const valid = !problems.title && !problems.type;
+  const bytes = files.reduce((n, f) => n + f.file.size, 0);
 
   function add(list: File[]) {
     setFiles((cur) => {
@@ -26,17 +33,24 @@ export default function NewClientProjectPage() {
     });
   }
 
-  async function save(submit: boolean) {
+  function next() {
     setTried(true);
-    if (!valid || busy) return;
-    if (submit && !files.length) {
-      setError('Add at least one plan file before submitting, or save as a draft.');
+    if (!valid) return;
+    if (!files.length) {
+      setError('Add your plans first. Full drawing sets are fine.');
       return;
     }
     setError(null);
-    setBusy('Creating the project…');
+    setStep(1);
+    if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+  }
+
+  async function save(submit: boolean) {
+    setTried(true);
+    if (!valid || busy) return;
+    setError(null);
+    setBusy('Creating the request…');
     let projectId: string | null = null;
-    const flash: ProjectFlash = {};
     try {
       const p = await createProject(formToInput(form));
       projectId = p.id;
@@ -49,112 +63,220 @@ export default function NewClientProjectPage() {
           failed.push(`${f.file.name} (${errorMessage(e)})`);
         }
       }
-      if (failed.length) flash.error = `These files didn't upload: ${failed.join('; ')}. Add them again below.`;
-      if (submit && failed.length < files.length) {
-        setBusy('Submitting…');
-        try {
-          await submitProject(p.id);
-          flash.ok = 'Submitted. Approved vendors have been emailed, and their proposals will show up here.';
-        } catch (e) {
-          flash.error = [flash.error, `Saved as a draft, but not submitted: ${errorMessage(e)}`].filter(Boolean).join(' ');
-        }
-      } else if (!submit) {
-        flash.ok = 'Saved as a draft. Submit it when you’re ready.';
+      if (!submit || failed.length === files.length) {
+        const flash: ProjectFlash = failed.length
+          ? { error: `These files didn't upload: ${failed.join('; ')}. Add them again below, then send.` }
+          : { ok: 'Saved for later. Send it when you’re ready.' };
+        navigate(`/client/projects/${p.id}`, { state: flash });
+        return;
       }
-      navigate(`/client/projects/${p.id}`, { state: flash });
+      setBusy('Sending…');
+      const done = await submitProject(p.id);
+      setSent({ project: done, failed });
+      setBusy(null);
+      if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
     } catch (e) {
       setBusy(null);
-      if (projectId) navigate(`/client/projects/${projectId}`, { state: { error: errorMessage(e) } satisfies ProjectFlash });
+      if (projectId) navigate(`/client/projects/${projectId}`, { state: { error: `Saved, but not sent: ${errorMessage(e)}` } satisfies ProjectFlash });
       else setError(errorMessage(e));
     }
   }
 
-  return (
-    <div className="stack">
-      <Link to="/client/projects" className="back-link">
-        ← My projects
-      </Link>
-      <PageHeader title="Send us your plans." kicker="New project" sub="Approved window, stairs and glass vendors review it and send you proposals." />
-      {error && <ErrorBanner error={error} />}
-      <div className="two-col">
-        <div className="form-grid" style={{ maxWidth: 'none' }}>
-          <section className="form-section">
-            <h2>
-              <span className="step">01</span> Drawings
-            </h2>
-            <FileDrop onFiles={add} disabled={!!busy} />
-            {files.length > 0 && (
-              <ul className="docs" style={{ marginTop: 12 }} aria-label="Files to upload">
-                {files.map((f, i) => (
-                  <li key={`${f.file.name}-${i}`}>
-                    <span className="grow">
-                      <span className="name">{f.file.name}</span>
-                      <span className="small muted" style={{ display: 'block' }}>
-                        {formatBytes(f.file.size)}
-                      </span>
-                    </span>
-                    <label className="check small">
-                      <input
-                        type="checkbox"
-                        checked={f.kind === 'required'}
-                        disabled={!!busy}
-                        onChange={(e) => setFiles((cur) => cur.map((x, j) => (j === i ? { ...x, kind: e.target.checked ? 'required' : 'optional' } : x)))}
-                      />
-                      Main plans
-                    </label>
-                    <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))} aria-label={`Remove ${f.file.name}`}>
-                      Remove
-                    </button>
-                  </li>
-                ))}
-              </ul>
+  if (sent) {
+    const p = sent.project;
+    return (
+      <div className="stack portal">
+        <Steps names={STEPS} current={2} />
+        <section aria-label="Request sent" className="stack" style={{ maxWidth: 720, gap: 18 }}>
+          <span style={{ alignSelf: 'flex-start' }}>
+            <Pill tone="ok">Request sent</Pill>
+          </span>
+          <h1 className="disp" style={{ fontSize: 48, margin: 0 }}>
+            Your request has been sent.
+          </h1>
+          <p style={{ margin: 0, fontSize: 17 }}>We’ll email you when a vendor takes it on and names your estimator, and again when your quotation is ready.</p>
+          {sent.failed.length > 0 && <ErrorBanner error={`These files didn't upload: ${sent.failed.join('; ')}. Add them on the request page.`} />}
+          <dl className="kvlist">
+            <div className="kv">
+              <dt>Project</dt>
+              <dd>{p.title}</dd>
+            </div>
+            <div className="kv">
+              <dt>Drawings</dt>
+              <dd>
+                {files.length - sent.failed.length} file{files.length - sent.failed.length === 1 ? '' : 's'}
+              </dd>
+            </div>
+            {p.due_date && (
+              <div className="kv">
+                <dt>Quotation needed by</dt>
+                <dd>{formatDate(p.due_date)}</dd>
+              </div>
             )}
-            <p className="small muted" style={{ margin: '10px 0 0' }}>
-              Mark the drawing set as <b>Main plans</b>; specs and photos can be supporting files.
-            </p>
-          </section>
-          <section className="form-section">
-            <h2>
-              <span className="step">02</span> Project
-            </h2>
-            <ProjectFields value={form} onChange={setForm} showErrors={tried} disabled={!!busy} />
-          </section>
-          <div className="form-actions">
-            <button type="button" className="btn primary" disabled={!!busy} onClick={() => void save(true)}>
-              Upload and submit
+            <div className="kv">
+              <dt>Notifications go to</dt>
+              <dd>{profile?.email}</dd>
+            </div>
+          </dl>
+          <div className="row-actions">
+            <Link className="btn primary" to="/client/projects">
+              Go to My quotations
+            </Link>
+            <Link className="btn" to={`/client/projects/${p.id}`}>
+              Open the request
+            </Link>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                setSent(null);
+                setForm(emptyForm);
+                setFiles([]);
+                setTried(false);
+                setStep(0);
+              }}
+            >
+              Send another request
             </button>
-            <button type="button" className="btn" disabled={!!busy} onClick={() => void save(false)}>
-              Save as draft
-            </button>
-            {busy && (
-              <span className="muted small" role="status">
-                {busy}
-              </span>
-            )}
           </div>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="stack portal">
+      <Link to="/client/projects" className="back-link">
+        ← My quotations
+      </Link>
+      <Steps names={STEPS} current={step} />
+      {step === 0 ? (
+        <PageHeader title="Send us your plans." kicker="New request" sub="Full drawing sets are fine. Vendors find the sheets they need." />
+      ) : (
+        <PageHeader
+          title="Check what vendors should price."
+          kicker={
+            <span className="mono">
+              {form.title.trim()} · {files.length} file{files.length === 1 ? '' : 's'} · {formatBytes(bytes)}
+            </span>
+          }
+          sub="Pick everything you want quoted. An estimator checks your plans and asks if something is unclear."
+        />
+      )}
+      {error && <ErrorBanner error={error} />}
+      <div className="split">
+        <div className="main stack" style={{ gap: 24 }}>
+          {step === 0 ? (
+            <>
+              <section>
+                <Sheet right="PDF, images or specs">Drawings</Sheet>
+                <div style={{ marginTop: 14 }}>
+                  <FileDrop onFiles={add} disabled={!!busy} hint="Plans, specs and addenda. No need to pick out pages." />
+                </div>
+                {files.length > 0 && (
+                  <ul className="docs" style={{ marginTop: 12 }} aria-label="Files to upload">
+                    {files.map((f, i) => (
+                      <li key={`${f.file.name}-${i}`}>
+                        <span className="grow">
+                          <span className="name">{f.file.name}</span>
+                          <span className="small muted" style={{ display: 'block' }}>
+                            {formatBytes(f.file.size)}
+                          </span>
+                        </span>
+                        <label className="check small">
+                          <input
+                            type="checkbox"
+                            checked={f.kind === 'required'}
+                            disabled={!!busy}
+                            onChange={(e) => setFiles((cur) => cur.map((x, j) => (j === i ? { ...x, kind: e.target.checked ? 'required' : 'optional' } : x)))}
+                          />
+                          Main plans
+                        </label>
+                        <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))} aria-label={`Remove ${f.file.name}`}>
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+              <section>
+                <Sheet>Project</Sheet>
+                <div style={{ marginTop: 14 }}>
+                  <ProjectBasics value={form} onChange={setForm} showErrors={tried} disabled={!!busy} />
+                </div>
+              </section>
+            </>
+          ) : (
+            <section>
+              <Sheet right={form.type ? TYPE_LABELS[form.type] : null}>What to price</Sheet>
+              <div style={{ marginTop: 14 }}>
+                <RequestDetails value={form} onChange={setForm} disabled={!!busy} />
+              </div>
+            </section>
+          )}
         </div>
-        <aside className="card">
-          <h2 className="disp" style={{ fontSize: 20, marginTop: 0 }}>
-            What happens next
-          </h2>
-          <ol className="timeline" style={{ marginTop: 12 }}>
-            {[
-              'Approved vendors get an email and review your plans.',
-              'They send you proposals. Each new version replaces the last.',
-              'You accept one, ask for a revision, or decline.',
-            ].map((t, i) => (
-              <li key={t}>
-                <span className="mark">{i + 1}</span>
-                <span>{t}</span>
-                <span />
-              </li>
-            ))}
-          </ol>
-          <p className="small muted" style={{ marginBottom: 0 }}>
-            Your contact details are shared only with vendors reviewing your project. Suppliers never see them.
-          </p>
+        <aside>
+          {step === 0 ? (
+            <>
+              <Sheet>What happens next</Sheet>
+              <ol className="small" style={{ margin: '12px 0 0', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <li>You tell vendors what to price, then send.</li>
+                <li>A vendor takes it on and names your estimator.</li>
+                <li>The estimator prepares your quotation. You can answer questions here.</li>
+                <li>You accept, ask for a revision, or decline.</li>
+              </ol>
+            </>
+          ) : (
+            <>
+              <Sheet>Your request</Sheet>
+              <dl className="kvlist" style={{ marginTop: 8 }}>
+                <div className="kv">
+                  <dt>Needed by</dt>
+                  <dd>{form.due_date ? formatDate(form.due_date) : 'No date'}</dd>
+                </div>
+                <div className="kv">
+                  <dt>Job site</dt>
+                  <dd>{form.address.trim() || '—'}</dd>
+                </div>
+                <div className="kv">
+                  <dt>Restricted</dt>
+                  <dd>{RESTRICTED_LABELS[form.restricted]}</dd>
+                </div>
+                <div className="kv">
+                  <dt>Files</dt>
+                  <dd>{files.length}</dd>
+                </div>
+              </dl>
+              <p className="small muted">You can still add files, change the date or send a note after sending.</p>
+            </>
+          )}
         </aside>
       </div>
+      <Bar text={busy ?? (step === 0 ? `${files.length} file${files.length === 1 ? '' : 's'} ready${files.length ? ` · ${formatBytes(bytes)}` : ''}` : 'You won’t be charged. This asks for a quotation only.')}>
+        {step === 0 ? (
+          <>
+            <button type="button" className="btn ghost" disabled={!!busy} onClick={() => void save(false)}>
+              Save for later
+            </button>
+            <button type="button" className="btn primary" disabled={!!busy} onClick={next}>
+              Continue
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setStep(0)}>
+              Back
+            </button>
+            <button type="button" className="btn" disabled={!!busy} onClick={() => void save(false)}>
+              Save for later
+            </button>
+            <button type="button" className="btn primary" disabled={!!busy} onClick={() => void save(true)}>
+              Send for quotation
+            </button>
+          </>
+        )}
+      </Bar>
     </div>
   );
 }

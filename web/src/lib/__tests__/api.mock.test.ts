@@ -113,3 +113,65 @@ test('vendor teams: invite, join on sign-up, shared work, last admin, permission
   expect((await mock.listTeam()).find((m) => m.id === buyer.id)!.permissions).toEqual(['po.manage']);
   await expect(mock.setRolePermissions({ pm: ['team.manage'] })).rejects.toThrow(/cannot be given/);
 });
+
+test('customer portal: take on, questions, request changes, accept with a reference, withdraw', async () => {
+  as('client@mock.test');
+  const p = await mock.createProject({ title: 'Porch stairs', type: 'stairs', scope: ['Stairs'], restricted: 'unsure', due_date: '2099-01-10' });
+  await mock.uploadDocument(p.id, new File(['%PDF'], 'set.pdf', { type: 'application/pdf' }), 'required');
+  await expect(mock.postProjectMessage(p.id, 'hi')).rejects.toThrow(/Send the request/);
+  await mock.submitProject(p.id);
+  await mock.uploadDocument(p.id, new File(['%PDF'], 'addendum.pdf', { type: 'application/pdf' })); // after sending, too
+  await mock.postProjectMessage(p.id, '  Bid date moved up.  ');
+
+  // only team members with project.assign respond; the estimator must be on the team
+  as('vendor@mock.test');
+  await expect(mock.respondToRequest(p.id, { accept: false, reason: ' ' })).rejects.toThrow(/Say why/);
+  const team = await mock.listTeam();
+  const pm = team.find((m) => m.email === 'pm@mock.test')!;
+  const pv = await mock.respondToRequest(p.id, { accept: true, estimatorId: pm.id, expectedBy: '2099-01-05' });
+  expect([pv.status, pv.estimator_id]).toEqual(['accepted', pm.id]);
+  as('pm@mock.test');
+  await mock.postProjectMessage(p.id, 'Is the gate ours?');
+  as('admin@mock.test');
+  const mails = await mock.listEmailOutbox();
+  expect(mails.some((m) => m.template === 'request_accepted' && m.to_email === 'client@mock.test')).toBe(true);
+  expect(mails.some((m) => m.template === 'estimator_assigned' && m.to_email === 'pm@mock.test')).toBe(true);
+  expect(mails.some((m) => m.template === 'project_message' && m.to_email === 'client@mock.test')).toBe(true);
+
+  // the customer sees the response, the estimator and both threads; answers the company; changes the date
+  as('client@mock.test');
+  let d = await mock.getProject(p.id);
+  expect(d.project_vendors?.map((r) => [r.org?.name, r.estimator?.full_name])).toEqual([['Vera Glass Co.', 'Paul Pm']]);
+  expect(d.project_messages?.map((m) => m.body)).toEqual(['Bid date moved up.', 'Is the gate ours?']);
+  await mock.postProjectMessage(p.id, 'Yours.', pv.org_id);
+  await mock.updateRequest(p.id, { title: 'Porch stairs', due_date: '2099-01-08', address: null, description: null, scope: ['Stairs', ' Stairs ', 'Gate'], restricted: 'no' });
+  d = await mock.getProject(p.id);
+  expect(d.scope).toEqual(['Stairs', 'Gate']);
+  expect(d.project_messages?.find((m) => m.kind === 'change')?.body).toBe('Changed quotation date to 2099-01-08; what to price to Stairs, Gate; restricted project to no.');
+  expect((await mock.listProjects()).find((x) => x.id === p.id)?.project_vendors).toEqual([{ org_id: pv.org_id, status: 'accepted', expected_by: '2099-01-05' }]);
+
+  // the estimator quotes; the company can't decline any more; the customer accepts with a PO number
+  as('pm@mock.test');
+  const q = await mock.createProposal({ project_id: p.id, amount: 5000 });
+  await mock.sendProposal(q.id);
+  as('vendor@mock.test');
+  await expect(mock.respondToRequest(p.id, { accept: false, reason: 'Busy' })).rejects.toThrow(/withdraw it first/);
+  as('client@mock.test');
+  expect((await mock.getProposal(q.id)).org?.name).toBe('Vera Glass Co.');
+  const acc = await mock.decideProposal(q.id, 'accepted', undefined, ' APX-4471 ');
+  expect(acc.client_reference).toBe('APX-4471');
+  await expect(mock.updateRequest(p.id, { title: 'x', due_date: null, address: null, description: null, scope: [], restricted: 'no' })).rejects.toThrow(/Only sent requests/);
+
+  // withdrawing another request tells the company that took it on
+  const p2 = await mock.createProject({ title: 'Deck', type: 'glass' });
+  await mock.uploadDocument(p2.id, new File(['x'], 'a.pdf'));
+  await mock.submitProject(p2.id);
+  as('vendor@mock.test');
+  await mock.respondToRequest(p2.id, { accept: true });
+  as('client@mock.test');
+  await mock.closeProject(p2.id);
+  as('vendor@mock.test');
+  await expect(mock.postProjectMessage(p2.id, 'hi')).rejects.toThrow(/closed/);
+  as('admin@mock.test');
+  expect((await mock.listEmailOutbox()).some((m) => m.template === 'project_closed' && m.to_email === 'vendor@mock.test' && m.payload.project_id === p2.id)).toBe(true);
+});
