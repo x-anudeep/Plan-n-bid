@@ -185,7 +185,7 @@ const AUTH_MESSAGES: Record<string, string> = {
   otp_disabled: "There's no account with this email yet. Sign up first.",
   signup_disabled: "There's no account with this email yet. Sign up first.",
   otp_expired: "That code is wrong or has expired. Check the latest email, or send a new code.",
-  over_email_send_rate_limit: "Too many emails sent to this address. Wait a minute, then try again.",
+  over_email_send_rate_limit: "We’ve hit the limit on sign-in emails for now (a few per hour). If you set a password, sign in with it on the Password tab. Otherwise try again in up to an hour, or use the last code or link you received.",
   over_request_rate_limit: "Too many attempts. Wait a minute, then try again.",
   email_address_invalid: "Enter a valid email address, like you@company.com.",
   email_address_not_authorized: "We can't send email to this address. Use a different one.",
