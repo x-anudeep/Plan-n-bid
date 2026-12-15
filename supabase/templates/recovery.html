@@ -1,0 +1,37 @@
+<!-- Generated from supabase/functions/send-emails/layout.ts (same look as the app's emails). Supabase Auth template: recovery. -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>Reset your password</title></head>
+<body style="margin:0;padding:0;background:#F3F1E8;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Choose a new PLAN N BID password.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F1E8;">
+<tr><td align="center" style="padding:32px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+    <tr><td style="padding:0 4px 18px;">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td style="width:14px;height:14px;background:#FF7805;border-radius:2px;font-size:0;line-height:0;">&nbsp;</td>
+        <td style="padding-left:8px;font:700 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;color:#282828;">qBotica</td>
+        <td style="padding:0 10px;font:400 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;color:#DEDBD0;">|</td>
+        <td style="font:800 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;letter-spacing:.02em;color:#282828;">PLAN N BID</td>
+      </tr></table>
+    </td></tr>
+    <tr><td style="background:#FFFFFF;border:1px solid #DEDBD0;border-top:4px solid #FF7805;border-radius:4px;padding:32px 32px 28px;">
+      <h1 style="margin:0 0 16px;font:700 24px/1.25 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;letter-spacing:-.01em;color:#282828;">Reset your password</h1>
+      <p style="margin:0 0 14px;font:400 16px/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;color:#282828;">Someone asked to reset the password for this email. Click the button to choose a new one. The link expires in 1 hour.</p>
+      
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 22px;"><tr>
+        <td style="background:#173B31;border-radius:3px;">
+          <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 24px;font:600 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;color:#FFFFFF;text-decoration:none;">Choose a new password</a>
+        </td>
+      </tr></table>
+      <p style="margin:0;font:400 13px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;color:#5F5E59;">Button not working? Copy this link into your browser:<br>
+        <a href="{{ .ConfirmationURL }}" style="color:#173B31;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+    </td></tr>
+    <tr><td style="padding:18px 4px 0;font:400 12px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;color:#5F5E59;">
+      If you didn’t ask for this, ignore it. Your password stays the same.<br>
+      PLAN N BID by qBotica · quotations, bids and jobs for windows, doors, stairs and glass.
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body></html>

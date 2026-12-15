@@ -22,7 +22,7 @@ The old single-dealer tool (Fastify `api/` + cookie sessions) is legacy: still o
 | `web/src/lib/api.mock.ts` | In-memory backend for `VITE_MOCK=1` (Vite swaps it in for `api.ts`; code 123456) | Every new `api.ts` export needs a mock twin (a test checks) |
 | `web/src/lib/supabase.ts` | Supabase client (anon key) | — |
 | `supabase/migrations/` | Schema, RLS, RPCs, storage bucket (tested) | Changes = a NEW migration file, then run `supabase/tests/run.sh` |
-| `supabase/functions/send-emails`, `extract-plan` | Email sender (Resend; webhook secret or an approved admin's JWT) and AI extraction (Later, not deployed) | Secrets via `supabase secrets set`, never `VITE_*` |
+| `supabase/functions/send-emails` (`templates.ts` texts, `layout.ts` look), `extract-plan` | Email sender (Resend; webhook secret or an approved admin's JWT) and AI extraction (Later, not deployed) | Secrets via `supabase secrets set`, never `VITE_*` |
 | `api/`, `db/`, `render.yaml`, `desktop/` | **Legacy Fastify stack** (README marks it legacy) | Do not edit, do not import from `web/`. Kept on disk; `docker-compose.yml` stays for the SQL tests |
 | `handoff/` | HTML prototypes + specs (PortalRequest, CustQuotes, CustAccept, V3Proposal, BidNew, PACompare…) | Port their layout and CSS when building new screens |
 
@@ -91,8 +91,8 @@ PO number via `decideProposal(id, 'accepted', undefined, reference)`. Customer-f
    → POST to the function URL with header `x-webhook-secret`.
 6. AI (Later, skip for now): `npx supabase secrets set ANTHROPIC_API_KEY=…` and `npx supabase functions deploy extract-plan`.
 7. Sign-in emails: on the free plan with Supabase's built-in mailer, templates can't be edited, so emails carry a sign-in link
-   (the app handles it; `otp_length` is 6). With custom SMTP, set the Magic link / Confirm signup templates from
-   `supabase/templates/` to show `{{ .Token }}`. Auth URLs + password length were set with a minimal `supabase config push`.
+   (the app handles it; `otp_length` is 6). With custom SMTP, set the Magic link / Confirm signup / Reset password / Change email templates
+   from `supabase/templates/` (generated from `send-emails/layout.ts`, same look as the app's emails). Auth URLs + password length were set with a minimal `supabase config push`.
 8. Passwords: Auth → Providers → Email → minimum password length **12**. Auth → URL Configuration: add
    `http://localhost:5173/reset-password` and the production `…/reset-password` to Redirect URLs.
 9. Resend in test mode only delivers to the Resend account owner's address; other recipients fail with 403 until a domain is verified.
