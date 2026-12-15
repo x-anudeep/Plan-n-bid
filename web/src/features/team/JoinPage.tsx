@@ -19,7 +19,7 @@ function SignedOut({ email }: { email: string | null }) {
             (<b>{email}</b>)
           </>
         ) : null}
-        . New here? Create your account and you’re on the team straight away, no approval needed.
+        . New here? Create your account: you join the team as soon as an admin approves you.
       </p>
       <div className="row-actions">
         <Link className="btn primary" to={`/signup?role=vendor${q}`}>

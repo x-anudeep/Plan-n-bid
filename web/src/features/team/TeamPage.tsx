@@ -133,7 +133,7 @@ export default function TeamPage() {
               </select>
             </label>
           </div>
-          <p className="small muted">They get an email with a link that expires in 7 days. Signing up with it puts them on your team, no approval needed.</p>
+          <p className="small muted">They get an email with a link that expires in 7 days. Signing up with it puts them on your team once a PLAN N BID admin approves them.</p>
           <div className="row-actions">
             <button type="button" className="btn primary" disabled={!canSend || busy === 'invite'} onClick={sendInvites}>
               {canSend ? `Send ${list.length} invite${list.length === 1 ? '' : 's'}` : 'Send invites'}
@@ -219,7 +219,7 @@ export default function TeamPage() {
                         </>
                       )}
                     </td>
-                    <td>{m.status === 'approved' ? <Pill tone="ok">Active</Pill> : <Pill tone="n">Deactivated</Pill>}</td>
+                    <td>{m.status === 'approved' ? <Pill tone="ok">Active</Pill> : m.status === 'pending' ? <Pill tone="attn">Awaiting approval</Pill> : <Pill tone="n">Deactivated</Pill>}</td>
                     <td className="small muted">{lastSeen(m)}</td>
                     <td className="right">
                       {isAdmin && !me && m.status === 'approved' && !lastAdmin && (

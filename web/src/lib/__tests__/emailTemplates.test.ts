@@ -2,10 +2,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// Deno code (imports end in .ts), so load it at run time instead of type-checking it with the web app.
-type Rendered = { subject: string; html: string; text: string };
-const mod = '../../../../supabase/functions/send-emails/templates.ts';
-const { render } = (await import(/* @vite-ignore */ new URL(mod, import.meta.url).href)) as { render: (t: string, p: Record<string, unknown>, url?: string) => Rendered };
+// Deno code: its imports end in .ts, which the web app's TypeScript settings don't allow.
+// @ts-expect-error TS5097 (Deno-style .ts import)
+import { render } from '../../../../supabase/functions/send-emails/templates.ts';
 
 const root = join(__dirname, '../../../../supabase/migrations');
 const sql = readdirSync(root).map((f) => readFileSync(join(root, f), 'utf8')).join('\n');

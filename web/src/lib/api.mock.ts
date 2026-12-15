@@ -888,12 +888,15 @@ function openInvitesFor(addr: string) {
   return db.orgInvites.filter((i) => i.email.toLowerCase() === addr.toLowerCase() && isOpen(i))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
+/** Joins the invited company with the invited role. Like the database: pending accounts stay pending (an admin approves
+ *  every new account); approved accounts get the role's permissions at once. */
 function joinTeam(p: Profile, inv: OrgInvite) {
   const o = db.orgs.find((x) => x.id === inv.org_id)!;
-  Object.assign(p, { role: "vendor", status: "approved", org_id: o.id, org_role: inv.org_role, onboarded: true,
-    permissions: rolePerms(o, inv.org_role), company_name: o.name, updated_at: now() });
+  const approved = p.status === "approved";
+  Object.assign(p, { role: "vendor", org_id: o.id, org_role: inv.org_role,
+    permissions: approved ? rolePerms(o, inv.org_role) : [], company_name: o.name, updated_at: now() });
   Object.assign(inv, { accepted_at: now(), accepted_by: p.id });
-  email(emailOf(inv.invited_by ?? ""), "team_invite_accepted", { email: p.email, role: inv.org_role });
+  email(emailOf(inv.invited_by ?? ""), "team_invite_accepted", { email: p.email, role: inv.org_role, pending: !approved });
 }
 function teamAdmin(orgId?: string | null): { p: Profile; o: Org } {
   const p = me();

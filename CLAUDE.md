@@ -49,8 +49,8 @@ bid requests carry `org_id` and are shared by the whole company (RLS uses `my_or
 Team roles: admin (everything + `team.manage`), pm (`project.assign`, `estimate.manage`, `ratecard.manage`, `proposal.create`,
 `bid_request.create`, `po.manage`, `field.manage`, `prices.view`), purchasing (`bid_request.create`, `po.manage`, `field.manage`,
 `prices.view`), drafter (`field.manage`). Team admins change the matrix on `/vendor/team` (`set_role_permissions`); invites by email
-(`invite_team_members`) join the team approved on sign-up or via `/join`. The company page (`/vendor/company`) is page 2 of quotations. Admins create companies on `/admin/companies`
-(`adminCreateOrg`: the first admin is invited and joins on sign-up) and can invite into any company.
+(`invite_team_members`) put people in the team on sign-up or via `/join`, but every new account still waits for a platform admin's approval. The company page (`/vendor/company`) is page 2 of quotations. Admins create companies on `/admin/companies`
+(`adminCreateOrg`: the first admin is invited, joins on sign-up and waits for approval) and can invite into any company.
 
 **Customer portal (Phase 10).** Requests carry `due_date`, `scope`, `restricted`. A vendor company answers a request with
 `respondToRequest` (take on + estimator, or decline with a reason) → `project_vendors`. Questions and notes are `project_messages`

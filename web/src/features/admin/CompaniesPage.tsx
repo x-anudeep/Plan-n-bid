@@ -147,7 +147,7 @@ export default function CompaniesPage() {
     setMsg({});
     try {
       const o = await adminCreateOrg({ name, city, ownerEmail: owner });
-      setMsg({ ok: `${o.name} created. ${owner.trim()} got an invite; they join as its admin when they sign up.` });
+      setMsg({ ok: `${o.name} created. ${owner.trim()} got an invite; they join as its admin when they sign up, then wait for your approval on Users.` });
       setName('');
       setCity('');
       setOwner('');
@@ -204,7 +204,7 @@ export default function CompaniesPage() {
             <input className="input" type="email" value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="owner@company.com" />
           </label>
           <p className="small muted" style={{ margin: 0 }}>
-            They get an invite email. Signing up with that address puts them in this company as its admin, already approved. They then invite their own
+            They get an invite email. Signing up with that address puts them in this company as its admin; you approve them on Users like any sign-up. They then invite their own
             team.
           </p>
           <div className="row-actions">

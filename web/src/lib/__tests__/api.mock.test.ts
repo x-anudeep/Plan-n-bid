@@ -88,8 +88,14 @@ test('vendor teams: invite, join on sign-up, shared work, last admin, permission
   mock.mockSignInAs(null);
   await mock.sendEmailCode('buyer@team.test', { role: 'client' });
   await mock.verifyEmailCode('buyer@team.test', mock.MOCK_CODE);
-  const buyer = (await mock.getMyProfile())!;
-  expect([buyer.role, buyer.status, buyer.org_role, buyer.org?.name]).toEqual(['vendor', 'approved', 'purchasing', 'Vera Glass Co.']);
+  let buyer = (await mock.getMyProfile())!;
+  expect([buyer.role, buyer.status, buyer.org_role, buyer.org?.name, buyer.permissions]).toEqual(['vendor', 'pending', 'purchasing', 'Vera Glass Co.', []]);
+  await mock.completeOnboarding({ full_name: 'Bo Buyer' });
+  as('admin@mock.test');
+  await mock.approveUser(buyer.id); // every new account waits for an admin, invited or not
+  mock.mockSignInAs(buyer.id);
+  buyer = (await mock.getMyProfile())!;
+  expect([buyer.status, buyer.org?.name]).toEqual(['approved', 'Vera Glass Co.']);
   expect(buyer.permissions).toContain('po.manage');
   expect(buyer.permissions).not.toContain('proposal.create');
   await expect(mock.inviteTeamMembers(['x@y.test'], 'pm')).rejects.toThrow(/team admin/);
@@ -189,7 +195,12 @@ test('admin creates a company; its first admin joins on sign-up; admins invite i
   await mock.sendEmailCode('mia@mesa.test', { role: 'client' });
   await mock.verifyEmailCode('mia@mesa.test', mock.MOCK_CODE);
   const mia = (await mock.getMyProfile())!;
-  expect([mia.role, mia.status, mia.org_role, mia.org?.name]).toEqual(['vendor', 'approved', 'admin', 'Mesa Doors']);
+  expect([mia.role, mia.status, mia.org_role, mia.org?.name]).toEqual(['vendor', 'pending', 'admin', 'Mesa Doors']);
+  await expect(mock.inviteTeamMembers(['early@mesa.test'], 'pm')).rejects.toThrow(/team admin/);
+  as('admin@mock.test');
+  await mock.approveUser(mia.id);
+  expect((await mock.listOrgsAdmin()).filter((x) => x.name === 'Mesa Doors')).toHaveLength(1);
+  mock.mockSignInAs(mia.id);
   await expect(mock.inviteTeamMembers(['z@z.test'], 'pm', '00000000-0000-4000-9000-000000000001')).rejects.toThrow(/team admin/);
   as('admin@mock.test');
   expect((await mock.listOrgsAdmin()).find((x) => x.id === o.id)).toMatchObject({ active_members: 1, admins: ['mia@mesa.test'], open_invites: 1 });

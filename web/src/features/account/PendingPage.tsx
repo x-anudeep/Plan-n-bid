@@ -167,7 +167,7 @@ function InviteBanner() {
     <div className="banner banner--info" role="status">
       <span>
         You’re invited to join <b>{data[0]!.org_name}</b>
-        {data.length > 1 ? ` and ${data.length - 1} more` : ''}. Joining skips the wait for approval.
+        {data.length > 1 ? ` and ${data.length - 1} more` : ''}. Joining puts you on their team; an admin still approves your account.
       </span>
       <Link className="btn" to="/join">
         See the invite

@@ -32,11 +32,26 @@ select pg_temp.check((select count(*) from public.org_invites where email = 'buy
 insert into auth.users (id, email, raw_user_meta_data) values
  ('00000000-0000-0000-0000-0000000009b0','pm9@x.com','{"role":"client"}'),
  ('00000000-0000-0000-0000-0000000009c0','buy9@x.com','{"role":"supplier"}');
-select pg_temp.check((select role::text || status::text || org_role from public.profiles where id = '00000000-0000-0000-0000-0000000009b0') = 'vendorapprovedpm', 'invited sign-up joins the team, approved, whatever role was asked');
+select pg_temp.check((select role::text || status::text || org_role || cardinality(permissions) from public.profiles where id = '00000000-0000-0000-0000-0000000009b0') = 'vendorpendingpm0', 'invited sign-up joins the team with the invited role, but waits for an admin (no permissions yet)');
 select pg_temp.check((select org_role from public.profiles where id = '00000000-0000-0000-0000-0000000009c0') = 'purchasing', 'latest invite wins');
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000009b0';
+select pg_temp.check((select count(*) from public.rate_cards) = 0, 'pending invitees see nothing of the company');
+update public.profiles set full_name = 'Paula Pm', onboarded = true where id = auth.uid();
+reset role;
+select pg_temp.check(pg_temp.mails('user_awaiting_approval', 'admin@x.com') >= 1
+  and exists (select 1 from public.email_outbox where template = 'user_awaiting_approval' and payload->>'email' = 'pm9@x.com'), 'finishing onboarding asks the admins to approve');
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select (public.approve_user('00000000-0000-0000-0000-0000000009b0')).org_role = 'pm';
+select (public.approve_user('00000000-0000-0000-0000-0000000009c0')).org_role = 'purchasing';
+reset role;
+select pg_temp.check((select org_id from public.profiles where id = '00000000-0000-0000-0000-0000000009b0')
+                     = (select org_id from public.profiles where id = '00000000-0000-0000-0000-0000000009a0'), 'approval keeps the company they joined');
 select pg_temp.check((select not ('team.manage' = any(permissions)) and 'proposal.create' = any(permissions) from public.profiles where id = '00000000-0000-0000-0000-0000000009b0'), 'pm gets pm permissions');
 select pg_temp.check((select not ('proposal.create' = any(permissions)) and 'po.manage' = any(permissions) from public.profiles where id = '00000000-0000-0000-0000-0000000009c0'), 'purchasing gets purchasing permissions');
-select pg_temp.check(pg_temp.mails('team_invite_accepted', 'owner9@x.com') = 2, 'inviter hears when people join');
+select pg_temp.check(pg_temp.mails('team_invite_accepted', 'owner9@x.com') = 2
+  and (select bool_and((payload->>'pending')::boolean) from public.email_outbox where template = 'team_invite_accepted'), 'inviter hears when people join (waiting for approval)');
 
 -- teammates see each other; other vendors don't
 set role authenticated;

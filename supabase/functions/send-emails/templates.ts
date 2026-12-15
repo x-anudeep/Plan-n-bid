@@ -1,5 +1,6 @@
 // Email texts (subject, heading, paragraphs, button) per outbox template, rendered with layout.ts.
 // Pure: no Deno APIs, so scripts can render previews.
+// @ts-ignore: Deno needs the .ts extension; the web tests import this file and their TypeScript settings reject it.
 import { renderHtml, renderText } from "./layout.ts";
 
 export const LIVE_URL = "https://plan-n-bid.anudeep-cherukupalli.workers.dev";
@@ -126,11 +127,12 @@ const templates: Record<string, (p: P) => Email> = {
   team_invite: (p) => ({ subject: `${p.by} invited you to ${p.org} on PLAN N BID`,
     heading: `Join ${esc(p.org)} on PLAN N BID`,
     body: [`${b(p.by)} invited you to join ${b(p.org)} as ${esc(ROLE[String(p.role)] ?? p.role)}.`,
-      "Sign up with this email address and you’re in, already approved. The invite works for 7 days."],
+      "Sign up with this email address to join. An admin approves new accounts, then you’re in. The invite works for 7 days."],
     cta: "Accept the invite", link: `/join?email=${encodeURIComponent(String(p.email ?? ""))}` }),
   team_invite_accepted: (p) => ({ subject: `${p.email} joined your team`,
     heading: "Someone joined your team",
-    body: [`${b(p.email)} accepted your invite and joined as ${esc(ROLE[String(p.role)] ?? p.role)}.`],
+    body: [`${b(p.email)} accepted your invite and joined as ${esc(ROLE[String(p.role)] ?? p.role)}.`
+      + (p.pending ? " They can start once a PLAN N BID admin approves their account." : "")],
     cta: "Open your team", link: "/vendor/team" }),
 };
 
