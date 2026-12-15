@@ -44,4 +44,4 @@ export function formatBytes(n: number | null | undefined) {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export const TYPE_LABELS = { window: 'Windows', stairs: 'Stairs', glass: 'Glass' } as const;
+export const TYPE_LABELS = { window: 'Windows', door: 'Doors', stairs: 'Stairs', glass: 'Glass' } as const;

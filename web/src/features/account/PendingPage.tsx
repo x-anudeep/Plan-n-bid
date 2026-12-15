@@ -6,7 +6,7 @@ import { errorText } from '../auth/ui';
 import { MATERIALS, RULES, type OnboardingData } from './onboardingFields';
 import '../auth/auth.css';
 
-const TYPE_LABELS: Record<ProjectType, string> = { window: 'Windows', stairs: 'Stairs', glass: 'Glass' };
+const TYPE_LABELS: Record<ProjectType, string> = { window: 'Windows', door: 'Doors', stairs: 'Stairs', glass: 'Glass' };
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 /** Onboarding form: the role's questions, saved with completeOnboarding (admins get an email). */

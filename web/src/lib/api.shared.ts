@@ -2,8 +2,8 @@
 // No Supabase import here: mock mode must run without a project.
 
 export type Role = "admin" | "client" | "vendor" | "supplier";
-export type ProjectType = "window" | "stairs" | "glass";
-export const PROJECT_TYPES: ProjectType[] = ["window", "stairs", "glass"];
+export type ProjectType = "window" | "door" | "stairs" | "glass";
+export const PROJECT_TYPES: ProjectType[] = ["window", "door", "stairs", "glass"];
 
 export interface Profile {
   id: string; email: string; role: Role; status: "pending" | "approved" | "suspended";

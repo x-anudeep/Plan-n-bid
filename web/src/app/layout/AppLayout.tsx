@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
+import { Brand } from './Brand';
 import type { NavItem } from './nav';
 import { ThemeToggle } from './ThemeToggle';
 import { UserMenu } from './UserMenu';
@@ -23,11 +24,7 @@ export function AppLayout({ user, companyName, subtitle, items, onSignOut, child
   return (
     <div className="frame">
       <header className="topbar">
-        <Link to="/" className="brand" aria-label="PLAN-N-BID home">
-          <span className="brand__mark" aria-hidden />
-          <span className="brand__word">PLAN-N-BID</span>
-          {companyName && <span className="brand__tenant muted">{companyName}</span>}
-        </Link>
+        <Brand companyName={companyName} />
         <nav className="mainnav" aria-label="Main">
           {items.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => (isActive ? 'active' : undefined)}>

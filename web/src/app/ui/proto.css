@@ -1,0 +1,105 @@
+/*
+ * Building blocks from the front-end team's React prototypes (handoff/customer-react, handoff/windows-doors-react).
+ * Same names as the prototypes where they don't clash with ui.css: pill + st-*, steps, sheet, bar, stat, qdoc.
+ */
+
+/* status pill: <span class="pill st-ok"><i>✓</i>Accepted</span> */
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; line-height: 1; padding: 5px 10px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; color: var(--ink); }
+.pill i { font-style: normal; font-weight: 700; }
+.st-ok { background: color-mix(in srgb, var(--green) 26%, transparent); }
+.st-ok i { color: var(--green); }
+.st-sel { background: color-mix(in srgb, var(--sel) 20%, transparent); }
+.st-sel i { color: var(--sel); }
+.st-attn { background: color-mix(in srgb, var(--attn) 24%, transparent); }
+.st-attn i { color: var(--attn); }
+.st-ai { background: color-mix(in srgb, var(--ai) 22%, transparent); }
+.st-ai i { color: var(--ai); }
+.st-rev { border: 1px dashed var(--orange-ink); color: var(--orange-ink); }
+.st-n { border: 1px solid var(--rule); color: var(--ink-2); }
+.st-bad { background: var(--danger-tint); }
+.st-bad i { color: var(--danger); }
+
+/* numbered steps: Step 1 Upload plan · Step 2 Review & send */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.step { flex: 1 1 180px; padding: 12px 14px; border: 1px solid var(--rule); background: var(--card); border-radius: 2px; }
+.step .k { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--orange-ink); }
+.step b { display: block; font-weight: 600; margin-top: 2px; }
+.step.now { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.step.now .k { color: var(--paper); }
+.step.done .k { color: var(--green); }
+
+/* section header: DRAWINGS ······ PDF up to 50 MB */
+.sheet { display: flex; justify-content: space-between; gap: 12px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); border-bottom: 1px solid var(--rule); padding-bottom: 8px; margin: 0 0 12px; }
+.sheet.strong { border-bottom-color: var(--ink); }
+
+/* big numbers row */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 24px; }
+.stat { border-top: 1px solid var(--ink); padding-top: 8px; min-width: 0; }
+.stat b { display: block; font-family: var(--disp); font-stretch: 87.5%; font-weight: 680; letter-spacing: -0.02em; font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat span { display: block; font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+
+/* sticky action bar at the bottom of a page */
+.bar { position: sticky; bottom: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 28px; margin: 32px -28px -64px; background: var(--card); border-top: 1px solid var(--rule); }
+.bar__text { margin-right: auto; font-size: 13px; color: var(--ink-2); }
+
+/* key/value rows */
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+.kv > :first-child { color: var(--ink-2); }
+
+/* boxed option (checkbox / radio card) */
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.opt { display: flex; gap: 10px; align-items: center; font-size: 14px; padding: 10px 12px; border: 1px solid var(--rule); background: var(--card); border-radius: 2px; min-height: 44px; cursor: pointer; }
+.opt:has(input:checked) { border-color: var(--sel); background: color-mix(in srgb, var(--sel) 14%, transparent); }
+.opt input { margin: 0; }
+
+/* callouts */
+.note { border-left: 3px solid var(--orange); background: var(--card); padding: 12px 14px; font-size: 14px; }
+.okbox { background: color-mix(in srgb, var(--green) 20%, transparent); border-left: 3px solid var(--green); padding: 12px 14px; font-size: 14px; }
+.warnbox { background: color-mix(in srgb, var(--attn) 16%, transparent); border-left: 3px solid var(--attn); padding: 12px 14px; font-size: 14px; }
+
+/* "AI did X · You: do Y" strip; AI is Later, so it states what the person does */
+.youdo { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; font-size: 14px; padding: 10px 14px; border: 1px dashed var(--rule); border-radius: 2px; }
+.youdo b { font-weight: 600; }
+
+/* project / job stage tabs: Project | Takeoff | Estimate | Quotation | Bids */
+.stagetabs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--rule); }
+.stagetabs li { flex: 0 0 auto; }
+.stagetabs a { display: block; padding: 10px 18px 12px 2px; margin-right: 18px; text-decoration: none; color: var(--ink-2); font-size: 15px; font-weight: 600; border-bottom: 2px solid transparent; }
+.stagetabs a.active { color: var(--ink); border-bottom-color: var(--ink); }
+.stagetabs a.done { color: var(--ink); }
+.stagetabs .k { font-family: var(--mono); font-size: 11px; margin-right: 6px; font-weight: 500; color: var(--green); }
+
+/* the quotation as the customer sees it */
+.qdoc { background: var(--plan); border: 1px solid var(--rule); padding: 32px 36px; min-width: 0; }
+.qmeta { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); border: 1px solid var(--ink); margin-top: 18px; }
+.qmeta > div { padding: 8px 12px; border-right: 1px solid var(--ink); font-size: 14px; }
+.qmeta > div:last-child { border-right: 0; }
+.qmeta span { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.qtable { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 18px; }
+.qtable th { text-align: left; font-family: var(--mono); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 500; color: var(--ink-2); padding: 8px 10px; border-bottom: 1px solid var(--ink); }
+.qtable td { padding: 11px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.qtable .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qtable tfoot td { font-weight: 700; border-top: 1px solid var(--ink); font-size: 16px; }
+.pgbrk { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); border-top: 2px dashed var(--rule); margin: 32px -36px 24px; padding: 10px 36px 0; }
+.ulist { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+
+/* two columns: main + aside */
+.split { display: flex; flex-wrap: wrap; gap: 36px; align-items: flex-start; }
+.split > .main { flex: 2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+.split > aside { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+
+/* progress events: ✓ done · ● now · ○ expected */
+.events { display: flex; flex-direction: column; }
+.event { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.event .m { font-family: var(--mono); width: 16px; flex: none; }
+.event.done .m { color: var(--green); }
+.event.now .m { color: var(--orange); }
+.event.todo .m { color: var(--ink-3); }
+
+.hero { font-size: 52px; }
+@media (max-width: 760px) {
+  .hero { font-size: 38px; }
+  .qdoc { padding: 20px; }
+  .pgbrk { margin: 24px -20px 16px; padding: 10px 20px 0; }
+  .bar { margin: 24px -14px -64px; padding: 12px 14px; }
+}

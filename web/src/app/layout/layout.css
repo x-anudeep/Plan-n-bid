@@ -23,17 +23,24 @@
   text-decoration: none;
 }
 .brand__mark {
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  background: var(--orange);
+  flex: none;
+}
+.brand__q {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--ink);
+}
+.brand__sep {
+  width: 1px;
+  height: 20px;
+  background: var(--rule);
 }
 .brand__word {
   font-family: var(--disp);
   font-stretch: 87.5%;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  font-size: 18px;
+  font-size: 16px;
+  color: var(--ink);
 }
 .brand__tenant {
   font-size: 13px;

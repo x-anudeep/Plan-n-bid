@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Brand } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
 import './layout.css';
 
@@ -16,10 +16,7 @@ export function MinimalLayout({ right, width = 'narrow', children }: Props) {
   return (
     <div className="frame frame--minimal">
       <header className="topbar topbar--minimal">
-        <Link to="/" className="brand" aria-label="PLAN-N-BID">
-          <span className="brand__mark" aria-hidden />
-          <span className="brand__word">PLAN-N-BID</span>
-        </Link>
+        <Brand />
         <div className="topbar__right">
           {right}
           <ThemeToggle />

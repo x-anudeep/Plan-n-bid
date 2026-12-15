@@ -341,4 +341,3 @@ select pg_temp.expect_error($$select public.create_bid_request('55555555-5555-55
 select pg_temp.expect_error($$select public.retry_failed_emails()$$, 'permission denied');
 reset role;
 select template, to_email from public.email_outbox order by id;
-\echo ALL TESTS PASSED

@@ -72,6 +72,23 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
 - Delete `app/api`, `app/mock`, old leftovers, `scripts/netlify-redirects.mjs`.
 - `lib/api.mock.ts` swapped in when `VITE_MOCK=1`; new tests; `netlify.toml` SPA redirect; README marks Fastify legacy.
 
+## Front-end team prototypes (received 2026-12-15)
+Two React prototypes arrived (`handoff/customer-react`, `handoff/windows-doors-react`): the customer quotation flow and the
+Windows & Doors dealer workspace. They are newer versions of `handoff/customer` and `handoff/staff`, re-themed to windows and doors,
+with sample data only. Decisions (2026-12-15): build **everything**, including new backend; add project type `door`;
+header = qBotica logo + PLAN N BID; real vendor company names wherever the prototypes say "U.S. Stair" or "Northgate".
+AI steps in the prototypes (takeoff reading, suggested rates, drafted quotations, reading replies) stay **Later**: the screens work by hand.
+
+| Phase | Scope | Backend |
+|---|---|---|
+| 8 Foundation | Prototypes into `handoff/`; qBotica + PLAN N BID header; shared prototype CSS (pills, steps, sheet, bottom bar, document); `door` type | `door_type` migration |
+| 9 Vendor teams | Vendor company (org) per vendor; Team page (invite by email, roles PM/estimator, purchasing, drafter, admin; deactivate; role permission matrix); company profile ("Why us" page) | `orgs`, `org_invites`, profile `org_id`/`org_role`; proposals, rate cards, bid requests shared inside the org; invite/role RPCs; `team_invite` email |
+| 10 Customer portal | My quotations; new request in 2 steps (upload plan, review & send: due date, job site, what to price, restricted); request waiting (add files, edit details, note, withdraw); quotation in progress (questions from the estimator, answers); decide (quotation document + "Why <vendor>" page, accept with reference, revise, decline) | project `due_date`, `restricted`, `scope`; `project_vendors` (vendor accepts/declines a request, estimator); `project_messages`; `update_request` RPC; emails |
+| 11 Vendor workspace | Home; all projects / my projects; scope call (accept + assign estimator, or decline); new project from an email (private to the vendor, customer contact; invited to the portal); project tabs Takeoff → Estimate → Quotation → Bids | `projects.org_id` + customer contact; `takeoff_lines`; `estimates`; quotation = proposal draft from the estimate; vendor records a customer's decision on private projects |
+| 12 Supplier bids | Bids list; new bid (from projects, budget or firm, lines grouped Windows/Storefront/Doors/Frames/Hardware/Glass, suppliers per group); bid workspace (package, who quotes what, replies, level per line, award) | bid request `kind`, per-line groups, per-supplier lines, per-line awards |
+| 13 Jobs | Jobs list; job opened (team, schedule of values, carried items); field measure (areas, RFIs, shop drawings, release); purchase order (approval, issue, supplier acknowledgement, delivery); receiving (counts, exceptions, release to install); invoice match (3-way, approve full or partial) | `jobs` (auto-created on acceptance), `job_areas`, `job_rfis`, `purchase_orders`, `supplier_invoices`; supplier PO + invoice pages |
+| 14 Website & polish | Public home page; sign-in / sign-up restyle; README, CLAUDE.md | — |
+
 ## Progress
 - [x] Phase 1: Auth, session, guards (2026-12-14)
   - Supabase session plus profile, role guards, `/pending` gate, role shells and nav, email-link resolver, passwordless sign-in and sign-up.
@@ -148,5 +165,13 @@ h) tests in `supabase/tests/tests.sql`; run locally; `supabase db push`.
     → `/reset-password` (signed in by the link; expired/used links show "Link expired"); user menu → `/account/password`
     (any approved user, in their role frame). 12+ characters, readable Auth errors. Sign-up stays code-only.
   - Mock: personas have password `mock-password-1`. Tests: `app/__tests__/password.test.tsx` (6) + error mapping. `npm test`: 44.
+
+- [x] Phase 8: Foundation for the front-end prototypes (2026-12-15)
+  - `handoff/customer-react`, `handoff/windows-doors-react`: the two React prototypes as received (no node_modules).
+  - Header: `app/layout/Brand.tsx` (qBotica cube + PLAN N BID + company) in the app and minimal frames.
+  - `app/ui/proto.css` + `proto.tsx`: Pill (ok/sel/attn/ai/rev/n/bad), Steps, Sheet, Stats, Bar (sticky actions), YouDo,
+    StageTabs, Events; quotation document classes (`qdoc`, `qmeta`, `qtable`, `pgbrk`). Theme tokens `--plan`, `--attn`, `--ai`.
+  - Migration `20261215000000_door_type.sql`: project type `door` (web: `PROJECT_TYPES`, labels).
+  - SQL tests: `run.sh` now also runs `tests_NN_*.sql` in the same session; `tests_08_door.sql`. 100 checks.
 
 **Next step:** STOP: the user runs the end-to-end test. Later: AI plan extraction (see "Later" above); verify a Resend domain.

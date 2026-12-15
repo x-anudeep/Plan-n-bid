@@ -39,6 +39,10 @@
   --on-sel: #0b1730;
   --danger: #ff6b5e;
   --danger-tint: rgba(255, 107, 94, 0.14);
+  /* front-end prototypes (2026-12-15) */
+  --plan: #20201d;
+  --attn: #f0b04a;
+  --ai: #a996f2;
 
   --disp: 'Archivo', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
   --sans: 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif;
@@ -82,6 +86,9 @@
   --on-sel: #ffffff;
   --danger: #c0392b;
   --danger-tint: rgba(192, 57, 43, 0.12);
+  --plan: #f5f3eb;
+  --attn: #8f5400;
+  --ai: #6a4fc3;
 
   color-scheme: light;
 }
