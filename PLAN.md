@@ -200,4 +200,9 @@ AI steps in the prototypes (takeoff reading, suggested rates, drafted quotations
     PO number). Vendor project page: request panel (take on + estimator + date, or decline; messages with the customer).
   - Tests: SQL `tests_10_portal.sql`; web: mock portal rules, client flow, vendor request panel (51 tests).
 
+- [x] Admin: companies (2026-12-15)
+  - Migration `20261215030000_admin_companies.sql`: `admin_create_org` (company + invite of its first admin), `admin_orgs`
+    (counts), `invite_team_members` takes `p_org_id` for admins; admins can resend / withdraw any company's invites.
+  - Web: `/admin/companies` (list, search, New company, per-company people + open invites + invite form).
+
 **Next step:** STOP: the user runs the end-to-end test. Later: AI plan extraction (see "Later" above); verify a Resend domain.

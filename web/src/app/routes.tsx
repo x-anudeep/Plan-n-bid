@@ -11,6 +11,7 @@ import PasswordPage from '../features/account/PasswordPage';
 import ResetPasswordPage from '../features/auth/ResetPasswordPage';
 import UsersPage from '../features/admin/UsersPage';
 import EmailsPage from '../features/admin/EmailsPage';
+import CompaniesPage from '../features/admin/CompaniesPage';
 import ClientProjectsPage from '../features/client/ClientProjectsPage';
 import NewClientProjectPage from '../features/client/NewClientProjectPage';
 import ClientProjectPage from '../features/client/ClientProjectPage';
@@ -91,6 +92,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/admin/users', element: <UsersPage /> },
       { path: '/admin/emails', element: <EmailsPage /> },
+      { path: '/admin/companies', element: <CompaniesPage /> },
     ],
   },
   {

@@ -16,6 +16,7 @@ export const VENDOR_NAV: NavItem[] = [
 export const SUPPLIER_NAV: NavItem[] = [{ to: '/supplier/bids', label: 'Bid requests' }];
 export const ADMIN_NAV: NavItem[] = [
   { to: '/admin/users', label: 'Users' },
+  { to: '/admin/companies', label: 'Companies' },
   { to: '/admin/emails', label: 'Emails' },
 ];
 

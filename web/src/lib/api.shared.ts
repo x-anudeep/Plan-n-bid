@@ -232,6 +232,11 @@ export interface Org {
   role_permissions: Partial<Record<Exclude<OrgRole, "admin">, string[]>>;
   created_at: string; updated_at: string;
 }
+/** Admin's list of vendor companies (workspaces). */
+export interface AdminOrg {
+  id: string; name: string; city: string | null; created_at: string;
+  members: number; active_members: number; admins: string[]; open_invites: number;
+}
 export interface TeamMember {
   id: string; email: string; full_name: string | null; org_role: OrgRole; status: Profile["status"];
   permissions: string[]; last_sign_in_at: string | null; created_at: string;

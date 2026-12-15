@@ -6,7 +6,7 @@ import {
   ApiError, toApiError, toAuthError, ROLE_PERMISSIONS, passwordProblem,
   type Role, type ProjectType, type Profile, type Project, type ProjectDocument, type RateCardItem, type RateCard, type ProposalData, type Proposal, type BidItem, type BidRequest, type BidData, type Bid, type EmailOutboxRow, type ProposalWithRefs, type ProjectListItem, type ProjectDetail, type BidRequestWithRefs, type SupplierProject,
   type Org, type OrgProfile, type OrgRole, type OrgInvite, type MyOrgInvite, type TeamMember,
-  type Restricted, type ProjectVendor, type ProjectMessage,
+  type Restricted, type ProjectVendor, type ProjectMessage, type AdminOrg,
 } from "./api.shared";
 export * from "./api.shared";
 
@@ -340,14 +340,28 @@ export async function updateMyOrg(patch: { name?: string; city?: string | null; 
 export async function listTeam(): Promise<TeamMember[]> {
   return unwrap(await supabase.rpc("team_members"));
 }
-/** Team admins: invites not yet accepted or withdrawn. */
-export async function listOrgInvites(): Promise<OrgInvite[]> {
-  return unwrap(await supabase.from("org_invites").select("*").is("accepted_at", null).is("revoked_at", null)
-    .order("created_at", { ascending: false }));
+/** Team admins: invites not yet accepted or withdrawn. Admins pass a company id. */
+export async function listOrgInvites(orgId?: string): Promise<OrgInvite[]> {
+  let q = supabase.from("org_invites").select("*").is("accepted_at", null).is("revoked_at", null).order("created_at", { ascending: false });
+  if (orgId) q = q.eq("org_id", orgId);
+  return unwrap(await q);
 }
-/** Emails each address a sign-up link (valid 7 days). Signing up with it joins the team, already approved. */
-export async function inviteTeamMembers(emails: string[], role: OrgRole): Promise<OrgInvite[]> {
-  return unwrap(await supabase.rpc("invite_team_members", { p_emails: emails, p_role: role }));
+/** Emails each address a sign-up link (valid 7 days). Signing up with it joins the team, already approved.
+ *  Admins pass `orgId` to invite into any company. */
+export async function inviteTeamMembers(emails: string[], role: OrgRole, orgId?: string): Promise<OrgInvite[]> {
+  return unwrap(await supabase.rpc("invite_team_members", { p_emails: emails, p_role: role, p_org_id: orgId ?? null }));
+}
+/** Admin: every vendor company with member and invite counts. */
+export async function listOrgsAdmin(): Promise<AdminOrg[]> {
+  return unwrap(await supabase.rpc("admin_orgs"));
+}
+/** Admin: a new vendor company; its first admin gets an invite email and joins it on sign-up. */
+export async function adminCreateOrg(input: { name: string; city?: string | null; ownerEmail: string }): Promise<Org> {
+  return unwrap(await supabase.rpc("admin_create_org", { p_name: input.name, p_city: input.city ?? null, p_owner_email: input.ownerEmail }));
+}
+/** Admin: the people in one company. */
+export async function listOrgMembers(orgId: string): Promise<Profile[]> {
+  return unwrap(await supabase.from("profiles").select("*").eq("org_id", orgId).order("created_at"));
 }
 export async function resendOrgInvite(id: string): Promise<OrgInvite> {
   return unwrap(await supabase.rpc("resend_org_invite", { p_invite_id: id }));

@@ -18,7 +18,7 @@ set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000009a0';
 select pg_temp.check((select count(*) from public.invite_team_members(array['pm9@x.com', ' PM9@x.com', 'buy9@x.com'], 'pm')) = 2, 'invites are de-duplicated by email');
 select pg_temp.expect_error($$select public.invite_team_members(array['not-an-email'], 'pm')$$, 'is not an email');
 select pg_temp.expect_error($$select public.invite_team_members(array['x9@x.com'], 'boss')$$, 'unknown role');
-select pg_temp.expect_error($$select public.invite_team_members(array['owner9@x.com'], 'pm')$$, 'already on your team');
+select pg_temp.expect_error($$select public.invite_team_members(array['owner9@x.com'], 'pm')$$, 'already on the team');
 select pg_temp.check((select count(*) from public.org_invites where accepted_at is null and revoked_at is null) = 2, 'team admin sees open invites');
 reset role;
 select pg_temp.check(pg_temp.mails('team_invite', 'pm9@x.com') = 1, 'invite emailed');

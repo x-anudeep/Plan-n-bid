@@ -82,7 +82,7 @@ test('vendor teams: invite, join on sign-up, shared work, last admin, permission
   as('vendor@mock.test');
   await mock.inviteTeamMembers(['Buyer@Team.test', 'buyer@team.test'], 'purchasing');
   expect((await mock.listOrgInvites()).map((i) => i.email)).toEqual(['buyer@team.test']);
-  await expect(mock.inviteTeamMembers(['pm@mock.test'], 'pm')).rejects.toThrow(/already on your team/);
+  await expect(mock.inviteTeamMembers(['pm@mock.test'], 'pm')).rejects.toThrow(/already on the team/);
 
   // signing up with the invited email joins the team, approved
   mock.mockSignInAs(null);
@@ -174,4 +174,23 @@ test('customer portal: take on, questions, request changes, accept with a refere
   await expect(mock.postProjectMessage(p2.id, 'hi')).rejects.toThrow(/closed/);
   as('admin@mock.test');
   expect((await mock.listEmailOutbox()).some((m) => m.template === 'project_closed' && m.to_email === 'vendor@mock.test' && m.payload.project_id === p2.id)).toBe(true);
+});
+
+test('admin creates a company; its first admin joins on sign-up; admins invite into any company', async () => {
+  as('vendor@mock.test');
+  await expect(mock.adminCreateOrg({ name: 'X', ownerEmail: 'x@x.test' })).rejects.toThrow(/Admins only/);
+  as('admin@mock.test');
+  await expect(mock.adminCreateOrg({ name: 'Vera Glass Co.', ownerEmail: 'x@x.test' })).rejects.toThrow(/already exists/);
+  await expect(mock.adminCreateOrg({ name: 'Mesa', ownerEmail: 'client@mock.test' })).rejects.toThrow(/client account/);
+  const o = await mock.adminCreateOrg({ name: 'Mesa Doors', city: 'Mesa', ownerEmail: 'Mia@Mesa.test' });
+  await mock.inviteTeamMembers(['pm@mesa.test'], 'pm', o.id);
+  expect((await mock.listOrgInvites(o.id)).map((i) => [i.email, i.org_role])).toEqual(expect.arrayContaining([['mia@mesa.test', 'admin'], ['pm@mesa.test', 'pm']]));
+  mock.mockSignInAs(null);
+  await mock.sendEmailCode('mia@mesa.test', { role: 'client' });
+  await mock.verifyEmailCode('mia@mesa.test', mock.MOCK_CODE);
+  const mia = (await mock.getMyProfile())!;
+  expect([mia.role, mia.status, mia.org_role, mia.org?.name]).toEqual(['vendor', 'approved', 'admin', 'Mesa Doors']);
+  await expect(mock.inviteTeamMembers(['z@z.test'], 'pm', '00000000-0000-4000-9000-000000000001')).rejects.toThrow(/team admin/);
+  as('admin@mock.test');
+  expect((await mock.listOrgsAdmin()).find((x) => x.id === o.id)).toMatchObject({ active_members: 1, admins: ['mia@mesa.test'], open_invites: 1 });
 });

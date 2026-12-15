@@ -9,7 +9,7 @@ import {
   type ProjectType, type Proposal, type ProposalData, type ProposalWithRefs, type RateCard, type RateCardItem,
   type Role, type SupplierProject,
   type MyOrgInvite, type Org, type OrgInvite, type OrgProfile, type OrgRole, type TeamMember, ORG_ROLES, rolePerms,
-  type ProjectVendor, type ProjectMessage, type Restricted, type OrgRef,
+  type ProjectVendor, type ProjectMessage, type Restricted, type OrgRef, type AdminOrg,
 } from "./api.shared";
 export * from "./api.shared";
 
@@ -895,8 +895,14 @@ function joinTeam(p: Profile, inv: OrgInvite) {
   Object.assign(inv, { accepted_at: now(), accepted_by: p.id });
   email(emailOf(inv.invited_by ?? ""), "team_invite_accepted", { email: p.email, role: inv.org_role });
 }
-function teamAdmin(): { p: Profile; o: Org } {
+function teamAdmin(orgId?: string | null): { p: Profile; o: Org } {
   const p = me();
+  if (orgId && isAdmin(p)) {
+    const o = db.orgs.find((x) => x.id === orgId);
+    if (!o) throw NOT_FOUND("company");
+    return { p, o };
+  }
+  if (orgId && orgId !== myOrg(p)) fail("Only your team admin can do that", "42501");
   const id = myOrg(p);
   if (!id || !hasPerm(p, "team.manage")) fail("Only your team admin can do that", "42501");
   return { p, o: db.orgs.find((x) => x.id === id)! };
@@ -945,23 +951,25 @@ export async function listTeam(): Promise<TeamMember[]> {
     .map((x) => ({ id: x.id, email: x.email, full_name: x.full_name, org_role: x.org_role!, status: x.status,
       permissions: x.permissions, last_sign_in_at: x.id === meId ? now() : x.updated_at, created_at: x.created_at })));
 }
-export async function listOrgInvites(): Promise<OrgInvite[]> {
+export async function listOrgInvites(orgId?: string): Promise<OrgInvite[]> {
   await tick();
   const p = me();
+  if (isAdmin(p)) return clone(db.orgInvites.filter((i) => (!orgId || i.org_id === orgId) && !i.accepted_at && !i.revoked_at)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at)));
   const id = myOrg(p);
   if (!id || !hasPerm(p, "team.manage")) return [];
   return clone(db.orgInvites.filter((i) => i.org_id === id && !i.accepted_at && !i.revoked_at)
     .sort((a, b) => b.created_at.localeCompare(a.created_at)));
 }
-export async function inviteTeamMembers(emails: string[], role: OrgRole): Promise<OrgInvite[]> {
+export async function inviteTeamMembers(emails: string[], role: OrgRole, orgId?: string): Promise<OrgInvite[]> {
   await tick();
-  const { p, o } = teamAdmin();
+  const { p, o } = teamAdmin(orgId);
   if (!ORG_ROLES.includes(role)) fail(`Unknown role ${role}`, "22023");
   const list = [...new Set(emails.map((e) => e.trim().toLowerCase()).filter(Boolean))];
   if (!list.length) fail("Add at least one email", "22023");
   for (const e of list) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) fail(`"${e}" is not an email address`, "22023");
-    if (db.profiles.some((x) => x.email.toLowerCase() === e && x.org_id === o.id)) fail(`${e} is already on your team`, "22023");
+    if (db.profiles.some((x) => x.email.toLowerCase() === e && x.org_id === o.id)) fail(`${e} is already on the team`, "22023");
   }
   const out = list.map((e) => {
     db.orgInvites.filter((i) => i.org_id === o.id && i.email === e && isOpen(i)).forEach((i) => { i.revoked_at = now(); });
@@ -978,9 +986,10 @@ function openInvite(o: Org, id: string) {
   if (!inv) throw NOT_FOUND("invite");
   return inv;
 }
+const inviteOrg = (id: string) => (isAdmin(me()) ? db.orgInvites.find((i) => i.id === id)?.org_id : undefined);
 export async function resendOrgInvite(id: string): Promise<OrgInvite> {
   await tick();
-  const { p, o } = teamAdmin();
+  const { p, o } = teamAdmin(inviteOrg(id));
   const inv = openInvite(o, id);
   Object.assign(inv, { expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), invited_by: p.id });
   inviteEmail(o, inv, p);
@@ -988,7 +997,7 @@ export async function resendOrgInvite(id: string): Promise<OrgInvite> {
 }
 export async function revokeOrgInvite(id: string): Promise<OrgInvite> {
   await tick();
-  const { o } = teamAdmin();
+  const { o } = teamAdmin(inviteOrg(id));
   const inv = openInvite(o, id);
   inv.revoked_at = now();
   return done(inv);
@@ -1055,4 +1064,43 @@ export async function acceptOrgInvite(id: string): Promise<Profile> {
     fail("You are the only admin of your current company; make someone else admin first", "22023");
   joinTeam(p, inv!);
   return done(p);
+}
+
+// ---------- admin: companies ----------
+export async function listOrgsAdmin(): Promise<AdminOrg[]> {
+  await tick();
+  admin();
+  return clone(db.orgs.map((o) => {
+    const people = db.profiles.filter((p) => p.org_id === o.id && p.org_role);
+    return {
+      id: o.id, name: o.name, city: o.city, created_at: o.created_at,
+      members: people.length, active_members: people.filter((p) => p.status === "approved").length,
+      admins: people.filter((p) => p.org_role === "admin").map((p) => p.full_name || p.email),
+      open_invites: db.orgInvites.filter((i) => i.org_id === o.id && isOpen(i)).length,
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name)));
+}
+export async function adminCreateOrg(input: { name: string; city?: string | null; ownerEmail: string }): Promise<Org> {
+  await tick();
+  const p = admin();
+  const name = input.name.trim();
+  const e = input.ownerEmail.trim().toLowerCase();
+  if (!name || name.length > 200) fail("Give the company a name (200 characters max)", "22023");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) fail("Add the email of the company's first admin", "22023");
+  if (db.orgs.some((o) => o.name.trim().toLowerCase() === name.toLowerCase())) fail(`A company called ${name} already exists`, "23505");
+  const existing = db.profiles.find((x) => x.email.toLowerCase() === e);
+  if (existing?.role === "vendor" && existing.org_id) fail(`${e} already belongs to ${db.orgs.find((o) => o.id === existing.org_id)?.name}`, "22023");
+  if (existing && existing.role !== "vendor") fail(`${e} already has a ${existing.role} account`, "22023");
+  const o: Org = { id: uuid(), name, city: input.city?.trim() || null, profile: {}, role_permissions: {}, created_at: now(), updated_at: now() };
+  db.orgs.push(o);
+  const inv: OrgInvite = { id: uuid(), org_id: o.id, email: e, org_role: "admin", invited_by: p.id, created_at: now(),
+    expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null, accepted_by: null, revoked_at: null };
+  db.orgInvites.push(inv);
+  inviteEmail(o, inv, p);
+  return done(o);
+}
+export async function listOrgMembers(orgId: string): Promise<Profile[]> {
+  await tick();
+  admin();
+  return clone(db.profiles.filter((p) => p.org_id === orgId).sort((a, b) => a.created_at.localeCompare(b.created_at)));
 }
