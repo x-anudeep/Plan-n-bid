@@ -38,3 +38,14 @@ test('an unknown email is told to sign up', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(/Sign up first/);
   expect(screen.getAllByRole('link', { name: 'Create an account' })[0]).toHaveAttribute('href', '/signup?email=nobody%40x.com');
 });
+
+test('sign up with a password: no email step, straight to waiting for approval', async () => {
+  const r = open('/signup?role=client');
+  await userEvent.type(await screen.findByLabelText('Your name'), 'Dana Rivera');
+  await userEvent.type(screen.getByPlaceholderText('name@company.com'), 'dana@apex.test');
+  await userEvent.type(screen.getByLabelText(/^Password/), 'short');
+  expect(screen.getByText(/Use at least 12 characters/)).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText(/^Password/), '-but-now-long-enough');
+  await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
+  await waitFor(() => expect(r.state.location.pathname).toBe('/pending'));
+});

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { sendEmailCode, type Role } from '../../lib/api';
+import { passwordProblem, sendEmailCode, signUpWithPassword, PASSWORD_MIN, type Role } from '../../lib/api';
 import { useSession } from '../../app/session/useSession';
 import { CodeStep } from './CodeStep';
 import { emailHint, errorText } from './ui';
@@ -16,8 +16,8 @@ const ROLES: { value: SignUpRole; label: string; blurb: string }[] = [
 const isRole = (v: string | null): v is SignUpRole => v === 'client' || v === 'vendor' || v === 'supplier';
 
 /**
- * Sign-up (handoff SignUpSimple + CustSignUp): pick a role, name and email → emailed link or 6-digit code.
- * New accounts wait for an admin's approval on /pending.
+ * Sign-up (handoff SignUpSimple + CustSignUp): pick a role, name and email, then either a password (account created at once,
+ * no email) or an emailed link / 6-digit code. New accounts wait for an admin's approval on /pending.
  */
 export default function SignUpPage() {
   const [params] = useSearchParams();
@@ -25,13 +25,15 @@ export default function SignUpPage() {
   const [role, setRole] = useState<SignUpRole | ''>(isRole(fromUrl) ? fromUrl : '');
   const [name, setName] = useState('');
   const [email, setEmail] = useState(params.get('email') ?? '');
+  const [password, setPassword] = useState('');
   const [step, setStep] = useState<'form' | 'code'>('form');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { refresh } = useSession();
   const addr = email.trim().toLowerCase();
   const hint = emailHint(email);
-  const ok = Boolean(role) && name.trim().length > 1 && addr.length > 0 && !hint;
+  const pwProblem = password ? passwordProblem(password) : null;
+  const ok = Boolean(role) && name.trim().length > 1 && addr.length > 0 && !hint && !pwProblem;
 
   const send = () => sendEmailCode(addr, { role: role as SignUpRole, fullName: name.trim() });
 
@@ -41,8 +43,14 @@ export default function SignUpPage() {
     setBusy(true);
     setError(null);
     try {
-      await send();
-      setStep('code');
+      if (password) {
+        const { confirm } = await signUpWithPassword(addr, password, { role: role as SignUpRole, fullName: name.trim() });
+        if (confirm) setStep('code');
+        else await refresh(); // signed in: the guards move them on to /pending
+      } else {
+        await send();
+        setStep('code');
+      }
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -113,13 +121,30 @@ export default function SignUpPage() {
         />
         {hint && <span className="au-hint">{hint}</span>}
       </label>
+      <label className="au-field">
+        Password <span className="muted small">(optional: at least {PASSWORD_MIN} characters)</span>
+        <input
+          className={`au-input${pwProblem ? ' bad' : ''}`}
+          type="password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setError(null);
+          }}
+          autoComplete="new-password"
+          aria-invalid={Boolean(pwProblem)}
+        />
+        <span className="au-hint" style={pwProblem ? undefined : { color: 'var(--ink-2)' }}>
+          {pwProblem ?? 'With a password you sign in right away, no email needed. Leave it empty to get an emailed link instead.'}
+        </span>
+      </label>
       {error && (
         <div className="au-err" role="alert">
           {error}
         </div>
       )}
       <button type="submit" className="au-btn primary" aria-disabled={!ok || busy} disabled={busy}>
-        {busy ? 'Sending…' : 'Email me a sign-in link'}
+        {busy ? (password ? 'Creating…' : 'Sending…') : password ? 'Create account' : 'Email me a sign-in link'}
       </button>
       <p className="muted small">
         Already have an account? <Link to="/signin">Sign in</Link>.

@@ -276,6 +276,21 @@ export async function sendEmailCode(addr: string, signUp?: { role: Exclude<Role,
   if (!exists && !signUp) throw new ApiError("There's no account with this email yet. Sign up first.", "otp_disabled");
   pendingSignUp = !exists && signUp ? { email: addr, ...signUp } : null;
 }
+export async function signUpWithPassword(addr: string, password: string, signUp: { role: Exclude<Role, "admin">; fullName?: string }): Promise<{ confirm: boolean }> {
+  await tick();
+  const problem = passwordProblem(password);
+  if (problem) throw new ApiError(problem, "weak_password");
+  if (db.profiles.some((p) => p.email.toLowerCase() === addr.toLowerCase())) throw new ApiError("This email already has an account. Sign in instead.", "user_already_exists");
+  // Mock mode behaves like a project without email confirmation: signed in at once, pending approval.
+  const p: Profile = { ...person(uuid(), signUp.role, addr, signUp.fullName ?? "", null), status: "pending", permissions: [], onboarded: false, created_at: now() };
+  db.profiles.push(p);
+  const inv = openInvitesFor(addr)[0];
+  if (inv) joinTeam(p, inv);
+  db.passwords[p.id] = password;
+  save();
+  setMe(p.id);
+  return { confirm: false };
+}
 export async function verifyEmailCode(addr: string, code: string) {
   await tick();
   if (code !== MOCK_CODE) throw new ApiError(`That code is wrong or has expired. (Mock mode: the code is ${MOCK_CODE}.)`, "otp_expired");

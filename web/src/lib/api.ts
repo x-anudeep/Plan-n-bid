@@ -37,6 +37,20 @@ export async function verifyEmailCode(email: string, code: string) {
   if (error) throw toAuthError(error);
   return data;
 }
+/** Sign-up with a password: no email is sent when the project doesn't require email confirmation, so Supabase's
+ *  email limit doesn't apply. Returns `confirm: true` when Supabase still emailed a confirmation link / code instead. */
+export async function signUpWithPassword(email: string, password: string, signUp: { role: Exclude<Role, "admin">; fullName?: string }): Promise<{ confirm: boolean }> {
+  const problem = passwordProblem(password);
+  if (problem) throw new ApiError(problem, "weak_password");
+  const { data, error } = await supabase.auth.signUp({
+    email, password,
+    options: { emailRedirectTo: `${window.location.origin}/`, data: { role: signUp.role, full_name: signUp.fullName ?? null } },
+  });
+  if (error) throw toAuthError(error);
+  // An existing email comes back with no identities (Supabase hides whether it exists).
+  if (data.user && !data.user.identities?.length) throw new ApiError("This email already has an account. Sign in instead.", "user_already_exists");
+  return { confirm: !data.session };
+}
 /** Password sign-in (only for users who set a password; email codes always work). */
 export async function signIn(email: string, password: string) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });

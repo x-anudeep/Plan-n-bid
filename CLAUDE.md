@@ -68,7 +68,7 @@ PO number via `decideProposal(id, 'accepted', undefined, reference)`. Customer-f
 | POST /project-plan | `extractPlan(documentId)` (Later: unused, function not deployed) |
 | Email outbox (admin) | `listEmailOutbox()`, `retryFailedEmails()` (RPC), `sendQueuedEmails()` (invokes send-emails) |
 | Auth | `sendEmailCode(email, {role})` + `verifyEmailCode(email, code)` (6-digit code; the only way to sign up) |
-| Password (optional) | `signIn(email, password)`, `requestPasswordReset(email)` → `/reset-password`, `updatePassword(pw)` (`/account/password`); min `PASSWORD_MIN` = 12 |
+| Password (optional) | `signUpWithPassword(email, pw, {role})` (no email when Auth "Confirm email" is off), `signIn(email, password)`, `requestPasswordReset(email)` → `/reset-password`, `updatePassword(pw)` (`/account/password`); min `PASSWORD_MIN` = 12 |
 
 ## Field mapping from the old UI
 | Old UI | New |
@@ -95,7 +95,10 @@ PO number via `decideProposal(id, 'accepted', undefined, reference)`. Customer-f
    from `supabase/templates/` (generated from `send-emails/layout.ts`, same look as the app's emails). Auth URLs + password length were set with a minimal `supabase config push`.
 8. Passwords: Auth → Providers → Email → minimum password length **12**. Auth → URL Configuration: add
    `http://localhost:5173/reset-password` and the production `…/reset-password` to Redirect URLs.
-9. Resend in test mode only delivers to the Resend account owner's address; other recipients fail with 403 until a domain is verified.
+9. Auth → Email → **Confirm email is OFF** (set 2026-12-15): password sign-ups get a session at once and send no email, so the
+   built-in mailer's ~2 emails/hour limit only affects code/link sign-ins. Every account still needs admin approval.
+   Turn it back on once custom SMTP (Resend with a verified domain) is set up.
+10. Resend in test mode only delivers to the Resend account owner's address; other recipients fail with 403 until a domain is verified.
 
 ## Tests
 - SQL: `PGURL=postgres://postgres@localhost:5432 sh supabase/tests/run.sh` (local Postgres 16). With the repo's compose DB (no local psql):
