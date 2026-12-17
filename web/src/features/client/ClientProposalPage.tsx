@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { decideProposal, getProposal, listProposals, quoteKey } from '../../lib/api';
-import { ErrorBanner, Loading, ProposalView, StatusTag, WhyVendor, errorMessage, formatMoney, useLoad } from '../../app/ui';
+import { useSession } from '../../app/session/useSession';
+import { ErrorBanner, Loading, ProposalView, StatusTag, errorMessage, formatMoney, printQuotation, useLoad } from '../../app/ui';
 import './client.css';
 
 type Mode = 'accept' | 'revision' | 'decline' | null;
@@ -9,6 +10,7 @@ type Mode = 'accept' | 'revision' | 'decline' | null;
 /** One quotation version + the vendor's company page; accept (with a PO / reference), ask for a revision, or decline (handoff Decide). */
 export default function ClientProposalPage() {
   const { id = '' } = useParams();
+  const { profile } = useSession();
   const { data, error: loadError, reload } = useLoad(async () => {
     const proposal = await getProposal(id);
     const versions = (await listProposals(proposal.project_id)).filter((x) => quoteKey(x) === quoteKey(proposal));
@@ -77,21 +79,12 @@ export default function ClientProposalPage() {
       )}
       <div className="two-col">
         <div className="decide-doc">
-          <ProposalView proposal={p} vendor={vendorRef} project={project} viewer="client" />
-          {p.org && (
-            <section className="qdoc" aria-label={`Why ${p.org.name}`}>
-              <div className="pgbrk" style={{ marginTop: -32 }}>
-                <span>Page 2 · Why {p.org.name.replace(/\.$/, '')}</span>
-                <span>v{p.version_number}</span>
-              </div>
-              <WhyVendor org={p.org} />
-              <p className="small muted" style={{ marginBottom: 0 }}>
-                This page describes {p.org.name.replace(/\.$/, '')}. It does not change the scope, price or terms of the quotation.
-              </p>
-            </section>
-          )}
+          <ProposalView proposal={p} vendor={vendorRef} project={project} viewer="client" org={p.org} customer={profile?.company_name || profile?.full_name} />
         </div>
         <aside className="stack">
+          <button type="button" className="btn" onClick={printQuotation}>
+            Download PDF
+          </button>
           {canDecide ? (
             <section className="decision" aria-label="Your decision">
               <h2 className="disp" style={{ fontSize: 20, margin: 0 }}>

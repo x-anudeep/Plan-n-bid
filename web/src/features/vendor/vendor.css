@@ -112,3 +112,7 @@ table.est .chev {
   border-top: 1px solid var(--rule);
   padding-top: 8px;
 }
+.est-cards {
+  margin: 10px 0;
+  flex-wrap: wrap;
+}

@@ -15,6 +15,9 @@ const api = vi.hoisted(() => ({
   decideProposal: vi.fn(),
   updateRequest: vi.fn(),
   postProjectMessage: vi.fn(),
+  listMyVendors: vi.fn(),
+  listMyCustomerInvites: vi.fn(),
+  acceptCustomerInvite: vi.fn(),
 }));
 vi.mock('../../../lib/api', async (orig) => ({ ...(await orig<typeof import('../../../lib/api')>()), ...api, getMyProfile: vi.fn(), onAuthChange: () => () => {} }));
 
@@ -49,7 +52,12 @@ function mount(path: string) {
   return router;
 }
 
-beforeEach(() => Object.values(api).forEach((f) => f.mockReset()));
+const vera = { org_id: 'o1', created_at: '', org: { id: 'o1', name: 'Vera Glass', city: 'Phoenix', profile: {} } };
+beforeEach(() => {
+  Object.values(api).forEach((f) => f.mockReset());
+  api.listMyVendors.mockResolvedValue([vera]);
+  api.listMyCustomerInvites.mockResolvedValue([]);
+});
 
 test('my quotations: status pill and the next step per request', async () => {
   const item: ProjectListItem = {
@@ -91,10 +99,21 @@ test('new request: upload plan, then review & send with scope and restricted ans
   await userEvent.click(screen.getByRole('button', { name: 'Send for quotation' }));
   expect(await screen.findByRole('heading', { name: 'Your request has been sent.' })).toBeInTheDocument();
   expect(api.createProject).toHaveBeenCalledWith(
-    expect.objectContaining({ title: 'Porch stairs', type: 'stairs', scope: ['Guard & handrails', 'Gate'], restricted: 'unsure' }),
+    expect.objectContaining({ title: 'Porch stairs', type: 'stairs', scope: ['Guard & handrails', 'Gate'], restricted: 'unsure', org_id: 'o1' }),
   );
   expect(api.uploadDocument.mock.calls.map((c) => [c[1].name, c[2]])).toEqual([['set.pdf', 'required'], ['spec.pdf', 'optional']]);
   expect(api.submitProject).toHaveBeenCalledWith('p9');
+});
+
+test('new request needs an inviting vendor: open invites can be accepted right there', async () => {
+  api.listMyVendors.mockResolvedValueOnce([]).mockResolvedValue([vera]);
+  api.listMyCustomerInvites.mockResolvedValue([{ id: 'i1', org_id: 'o1', org_name: 'Vera Glass', from_name: 'Vic', message: 'Send the plans', created_at: '' }]);
+  api.acceptCustomerInvite.mockResolvedValue({});
+  mount('/client/projects/new');
+  expect(await screen.findByRole('heading', { name: 'Accept your invite to send plans.' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+  expect(api.acceptCustomerInvite).toHaveBeenCalledWith('i1');
+  expect(await screen.findByRole('heading', { name: 'Send us your plans.' })).toBeInTheDocument();
 });
 
 test('draft: sending is blocked until a file exists', async () => {

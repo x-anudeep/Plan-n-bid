@@ -12,13 +12,14 @@ import {
   type ProjectVendor, type ProjectMessage, type Restricted, type OrgRef, type AdminOrg,
   type TakeoffLine, type TakeoffLineInput, type TakeoffCategory, type Estimate, type EstimateComponent, type EstimateComponentInput,
   type EstimateSettings, type ExtractedItem, TAKEOFF_CATEGORIES, COST_KINDS,
+  type CustomerInvite, type CustomerInviteInfo, type MyCustomerInvite, type MyVendor, type OrgCustomer, type ProposalDraftText,
 } from "./api.shared";
 export * from "./api.shared";
 
 export const MOCK_CODE = "123456";
 /** Every seeded persona starts with this password. */
 export const MOCK_PASSWORD = "mock-password-1";
-const DB_KEY = "pnb-mock-db-v3"; // v3: customer portal (older saved data is ignored)
+const DB_KEY = "pnb-mock-db-v4"; // v4: takeoff, customer invites (older saved data is ignored)
 const USER_KEY = "pnb-mock-user";
 
 type Invite = { bid_request_id: string; supplier_id: string; invited_at: string };
@@ -28,6 +29,7 @@ type Db = {
   orgs: Org[]; orgInvites: OrgInvite[];
   projectVendors: ProjectVendor[]; messages: ProjectMessage[];
   takeoff: TakeoffLine[]; estimates: Estimate[]; components: EstimateComponent[];
+  customerInvites: CustomerInvite[]; clientVendors: { client_id: string; org_id: string; invite_id: string | null; created_at: string }[];
   /** user id -> password (mock only; real passwords live in Supabase Auth). */
   passwords: Record<string, string>;
 };
@@ -68,11 +70,11 @@ function seed(): Db {
       person(ID.newClient, "client", "newclient@mock.test", "", null, { status: "pending", permissions: [], onboarded: false, created_at: ago(0) }),
     ],
     projects: [
-      { id: ID.project, client_id: ID.client, title: "Glass railing, back deck", type: "glass", status: "quoted",
+      { id: ID.project, client_id: ID.client, org_id: ID.org, title: "Glass railing, back deck", type: "glass", status: "quoted",
         description: "About 30 ft of frameless glass railing around the deck.", address: "12 Palm St, Phoenix", data: {},
         due_date: ago(-10).slice(0, 10), scope: ["Glass railings"], restricted: "no",
         submitted_at: ago(5), created_at: ago(6), updated_at: ago(3) },
-      { id: ID.draft, client_id: ID.client, title: "Kitchen windows", type: "window", status: "draft",
+      { id: ID.draft, client_id: ID.client, org_id: ID.org, title: "Kitchen windows", type: "window", status: "draft",
         description: null, address: null, data: {}, due_date: null, scope: ["Windows"], restricted: "no",
         submitted_at: null, created_at: ago(1), updated_at: ago(1) },
     ],
@@ -121,6 +123,8 @@ function seed(): Db {
         body: "Yours, please. Same glass as the railing.", created_at: ago(4) },
     ],
     takeoff: [], estimates: [], components: [],
+    customerInvites: [],
+    clientVendors: [{ client_id: ID.client, org_id: ID.org, invite_id: null, created_at: ago(7) }],
     outbox: [
       { id: 1, to_email: "admin@mock.test", template: "user_awaiting_approval", payload: {}, status: "sent", attempts: 1, last_error: null, created_at: ago(1), sent_at: ago(1) },
       { id: 2, to_email: "client@mock.test", template: "proposal_received", payload: {}, status: "failed", attempts: 2, last_error: "resend 403: you can only send testing emails to your own address", created_at: ago(3), sent_at: null },
@@ -136,7 +140,8 @@ function load(): Db {
       const saved = JSON.parse(raw) as Db;
       return { ...saved, passwords: saved.passwords ?? {}, orgs: saved.orgs ?? [], orgInvites: saved.orgInvites ?? [],
         projectVendors: saved.projectVendors ?? [], messages: saved.messages ?? [],
-        takeoff: saved.takeoff ?? [], estimates: saved.estimates ?? [], components: saved.components ?? [] };
+        takeoff: saved.takeoff ?? [], estimates: saved.estimates ?? [], components: saved.components ?? [],
+        customerInvites: saved.customerInvites ?? [], clientVendors: saved.clientVendors ?? [] };
     }
   } catch { /* fall through */ }
   return seed();
@@ -217,7 +222,8 @@ const admins = () => db.profiles.filter((p) => p.role === "admin" && p.status ==
 
 function canSeeProject(p: Profile, pr: Project) {
   if (isAdmin(p) || pr.client_id === p.id) return true;
-  return p.role === "vendor" && p.status === "approved" && pr.status !== "draft";
+  // Requests addressed to a company are only theirs; older ones (no company) are open to every vendor.
+  return p.role === "vendor" && p.status === "approved" && pr.status !== "draft" && (!pr.org_id || pr.org_id === myOrg(p));
 }
 function canSeeProposal(p: Profile, x: Proposal) {
   if (isAdmin(p) || sameOrg(p, x.org_id)) return true;
@@ -289,8 +295,7 @@ export async function signUpWithPassword(addr: string, password: string, signUp:
   // Mock mode behaves like a project without email confirmation: signed in at once, pending approval.
   const p: Profile = { ...person(uuid(), signUp.role, addr, signUp.fullName ?? "", null), status: "pending", permissions: [], onboarded: false, created_at: now() };
   db.profiles.push(p);
-  const inv = openInvitesFor(addr)[0];
-  if (inv) joinTeam(p, inv);
+  afterSignUp(p);
   db.passwords[p.id] = password;
   save();
   setMe(p.id);
@@ -303,8 +308,7 @@ export async function verifyEmailCode(addr: string, code: string) {
   if (!p && pendingSignUp?.email === addr) {
     p = { ...person(uuid(), pendingSignUp.role, addr, pendingSignUp.fullName ?? "", null), status: "pending", permissions: [], onboarded: false, created_at: now() };
     db.profiles.push(p);
-    const inv = openInvitesFor(addr)[0];
-    if (inv) joinTeam(p, inv);
+    afterSignUp(p);
     save();
   }
   if (!p) throw new ApiError("There's no account with this email yet. Sign up first.", "otp_disabled");
@@ -459,11 +463,12 @@ export async function getProject(id: string): Promise<ProjectDetail> {
 }
 export async function createProject(input: {
   title: string; type: ProjectType; description?: string; address?: string; data?: Record<string, unknown>;
-  due_date?: string | null; scope?: string[]; restricted?: Restricted;
+  due_date?: string | null; scope?: string[]; restricted?: Restricted; org_id?: string | null;
 }): Promise<Project> {
   await tick();
   const p = me();
   if (p.role !== "client" && !isAdmin(p)) fail("Only clients can create projects", "42501");
+  checkProjectOrg(p, p.id, input.org_id);
   const pr: Project = {
     id: uuid(), client_id: p.id, status: "draft", description: null, address: null, data: {}, due_date: null, scope: [], restricted: "no",
     submitted_at: null, created_at: now(), updated_at: now(), ...input,
@@ -471,9 +476,10 @@ export async function createProject(input: {
   db.projects.push(pr);
   return done(pr);
 }
-export async function updateDraftProject(id: string, patch: Partial<Pick<Project, "title" | "type" | "description" | "address" | "data" | "due_date" | "scope" | "restricted">>): Promise<Project> {
+export async function updateDraftProject(id: string, patch: Partial<Pick<Project, "title" | "type" | "description" | "address" | "data" | "due_date" | "scope" | "restricted" | "org_id">>): Promise<Project> {
   await tick();
   const pr = ownDraftProject(id);
+  if ("org_id" in patch && patch.org_id !== pr.org_id) checkProjectOrg(me(), pr.client_id, patch.org_id);
   Object.assign(pr, patch, { updated_at: now() });
   return done(pr);
 }
@@ -547,7 +553,7 @@ export async function submitProject(id: string): Promise<Project> {
   if (pr.status !== "draft") fail("Only draft projects can be submitted", "22023");
   if (!db.documents.some((d) => d.project_id === id)) fail("Upload at least one plan document first", "22023");
   Object.assign(pr, { status: "submitted", submitted_at: now(), updated_at: now() });
-  db.profiles.filter((v) => v.role === "vendor" && v.status === "approved")
+  db.profiles.filter((v) => v.role === "vendor" && v.status === "approved" && (!pr.org_id || (v.org_id === pr.org_id && v.org_role === "admin")))
     .forEach((v) => email(v.email, "project_submitted", { title: pr.title, type: pr.type, project_id: pr.id }));
   return done(pr);
 }
@@ -1280,4 +1286,149 @@ export async function listOrgMembers(orgId: string): Promise<Profile[]> {
   await tick();
   admin();
   return clone(db.profiles.filter((p) => p.org_id === orgId).sort((a, b) => a.created_at.localeCompare(b.created_at)));
+}
+
+// ---------- customers by invitation ----------
+/** Like guard_project_org: requests go only to a company that invited the customer. */
+function checkProjectOrg(p: Profile, clientId: string, orgId: string | null | undefined) {
+  if (!orgId || isAdmin(p)) return;
+  if (!db.clientVendors.some((c) => c.client_id === clientId && c.org_id === orgId)) fail("You can send requests only to vendors who invited you", "42501");
+}
+const inviteOpen = (i: CustomerInvite) => !i.accepted_at && !i.revoked_at && i.expires_at > now();
+function linkCustomer(p: Profile, inv: CustomerInvite) {
+  if (!db.clientVendors.some((c) => c.client_id === p.id && c.org_id === inv.org_id)) {
+    db.clientVendors.push({ client_id: p.id, org_id: inv.org_id, invite_id: inv.id, created_at: now() });
+  }
+  Object.assign(inv, { accepted_at: now(), accepted_by: p.id });
+  email(emailOf(inv.invited_by ?? ""), "customer_joined", { email: inv.email, name: inv.name, pending: p.status !== "approved" });
+}
+/** New account: a team invite makes them a vendor; otherwise a customer is linked to every company that invited them. */
+function afterSignUp(p: Profile) {
+  const team = openInvitesFor(p.email)[0];
+  if (team) return joinTeam(p, team);
+  if (p.role !== "client") return;
+  db.customerInvites.filter((i) => i.email === p.email.toLowerCase() && inviteOpen(i)).forEach((i) => linkCustomer(p, i));
+}
+function customerInviter() {
+  const p = me();
+  const o = myOrg(p);
+  if (!o || !(hasPerm(p, "proposal.create") || hasPerm(p, "project.assign"))) fail("You're not allowed to invite customers", "42501");
+  return { p, o: o! };
+}
+function inviteMail(inv: CustomerInvite) {
+  const o = db.orgs.find((x) => x.id === inv.org_id);
+  const by = db.profiles.find((x) => x.id === inv.invited_by);
+  email(inv.email, "customer_invite", { invite_id: inv.id, org_name: o?.name, from: by?.full_name || o?.name, name: inv.name, message: inv.message,
+    existing: db.profiles.some((x) => x.email.toLowerCase() === inv.email) });
+}
+export async function inviteCustomer(addr: string, name?: string | null, message?: string | null): Promise<CustomerInvite> {
+  await tick();
+  const { p, o } = customerInviter();
+  const e = addr.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) fail("Enter a valid email address", "22023");
+  const acct = db.profiles.find((x) => x.email.toLowerCase() === e);
+  if (acct && acct.role !== "client") fail(`${e} already has a ${acct.role} account; invite a different address`, "22023");
+  if (acct && db.clientVendors.some((c) => c.client_id === acct.id && c.org_id === o)) fail(`${e} is already your customer`, "22023");
+  db.customerInvites.filter((i) => i.org_id === o && i.email === e && !i.accepted_at && !i.revoked_at).forEach((i) => { i.revoked_at = now(); });
+  const inv: CustomerInvite = { id: uuid(), org_id: o, email: e, name: name?.trim() || null, message: message?.trim() || null, invited_by: p.id,
+    created_at: now(), expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), accepted_at: null, accepted_by: null, revoked_at: null };
+  db.customerInvites.push(inv);
+  inviteMail(inv);
+  return done(inv);
+}
+export async function listCustomerInvites(): Promise<CustomerInvite[]> {
+  await tick();
+  const p = me();
+  return clone(db.customerInvites.filter((i) => (isAdmin(p) || sameOrg(p, i.org_id)) && !i.accepted_at && !i.revoked_at)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at)));
+}
+function myOpenInvite(id: string) {
+  const { o } = customerInviter();
+  const inv = db.customerInvites.find((i) => i.id === id && i.org_id === o && !i.accepted_at && !i.revoked_at);
+  if (!inv) throw NOT_FOUND("invite");
+  return inv;
+}
+export async function resendCustomerInvite(id: string): Promise<CustomerInvite> {
+  await tick();
+  const inv = myOpenInvite(id);
+  inv.expires_at = new Date(Date.now() + 30 * 864e5).toISOString();
+  inviteMail(inv);
+  return done(inv);
+}
+export async function revokeCustomerInvite(id: string): Promise<CustomerInvite> {
+  await tick();
+  const inv = myOpenInvite(id);
+  inv.revoked_at = now();
+  return done(inv);
+}
+export async function listCustomers(): Promise<OrgCustomer[]> {
+  await tick();
+  const o = myOrg(me());
+  return clone(db.clientVendors.filter((c) => c.org_id === o).flatMap((c) => {
+    const p = db.profiles.find((x) => x.id === c.client_id);
+    if (!p) return [];
+    const reqs = db.projects.filter((x) => x.client_id === p.id && x.org_id === o && x.status !== "draft");
+    return [{ id: p.id, email: p.email, full_name: p.full_name, company_name: p.company_name, status: p.status, joined_at: c.created_at,
+      requests: reqs.length, open_requests: reqs.filter((x) => x.status === "submitted" || x.status === "quoted").length }];
+  }).sort((a, b) => b.joined_at.localeCompare(a.joined_at)));
+}
+export async function getCustomerInviteInfo(id: string): Promise<CustomerInviteInfo | null> {
+  await tick();
+  const i = db.customerInvites.find((x) => x.id === id);
+  if (!i) return null;
+  const o = db.orgs.find((x) => x.id === i.org_id);
+  const by = db.profiles.find((x) => x.id === i.invited_by);
+  return clone({ org_name: o?.name ?? "", org_city: o?.city ?? null, from_name: by?.full_name || o?.name || "", email: i.email, name: i.name, message: i.message,
+    state: i.accepted_at ? "accepted" : i.revoked_at ? "withdrawn" : i.expires_at <= now() ? "expired" : "open" });
+}
+export async function acceptCustomerInvite(id: string) {
+  await tick();
+  const p = me();
+  const inv = db.customerInvites.find((i) => i.id === id && i.email === p.email.toLowerCase() && inviteOpen(i));
+  if (!inv) fail("This invite has expired or was withdrawn; ask your vendor for a new one", "P0002");
+  if (p.role !== "client") fail(`This email has a ${p.role} account; customers need their own account`, "22023");
+  linkCustomer(p, inv!);
+  return done(db.clientVendors.find((c) => c.client_id === p.id && c.org_id === inv!.org_id)!);
+}
+export async function listMyCustomerInvites(): Promise<MyCustomerInvite[]> {
+  await tick();
+  const p = me();
+  return clone(db.customerInvites
+    .filter((i) => i.email === p.email.toLowerCase() && inviteOpen(i) && !db.clientVendors.some((c) => c.client_id === p.id && c.org_id === i.org_id))
+    .map((i) => ({ id: i.id, org_id: i.org_id, org_name: db.orgs.find((o) => o.id === i.org_id)?.name ?? "",
+      from_name: db.profiles.find((x) => x.id === i.invited_by)?.full_name || "", message: i.message, created_at: i.created_at })));
+}
+export async function listMyVendors(): Promise<MyVendor[]> {
+  await tick();
+  const p = me();
+  return clone(db.clientVendors.filter((c) => c.client_id === p.id || isAdmin(p) || sameOrg(p, c.org_id))
+    .map((c) => ({ org_id: c.org_id, created_at: c.created_at, org: orgRef(c.org_id) })));
+}
+
+/** Mock "AI": a letter built from the company page and the project, so the screens can be tried without a key. */
+export async function draftProposalText(proposalId: string): Promise<ProposalDraftText> {
+  await tick();
+  const x = db.proposals.find((y) => y.id === proposalId);
+  if (!x || !sameOrg(me(), x.org_id)) throw NOT_FOUND("quotation");
+  if (x.status !== "draft") fail("Only drafts can be rewritten. Start a new version first.", "function");
+  const pr = db.projects.find((y) => y.id === x.project_id);
+  const o = db.orgs.find((y) => y.id === x.org_id);
+  const client = pr ? db.profiles.find((y) => y.id === pr.client_id) : undefined;
+  const lines = x.data?.lines ?? [];
+  const total = x.amount != null ? `${x.currency} ${x.amount.toLocaleString("en-US")}` : "the total below";
+  const prof = o?.profile ?? {};
+  return {
+    cover_letter: [
+      `Dear ${client?.full_name || "customer"},`,
+      `Thank you for asking ${o?.name ?? "us"} to price ${pr?.title ?? "your project"}. We went through your plans line by line, and our price for the work described below is ${total}.`,
+      `${prof.about ?? "We supply and install every item ourselves, so one team is responsible from order to the last installed unit."} If anything in the plans changes, tell us and we'll update this quotation the same day.`,
+      `Kind regards,\n${o?.name ?? ""}`,
+    ].join("\n\n"),
+    highlights: [
+      ...(prof.stats ?? []).slice(0, 2).map((s) => `${s.value} ${s.label}.`),
+      ...(prof.differentiators ?? []).slice(0, 2).map((d) => `${d.title}: ${d.text}`),
+      ...(prof.projects?.[0] ? [`We've done similar work, such as ${prof.projects[0].name}${prof.projects[0].scope ? ` (${prof.projects[0].scope})` : ""}.`] : []),
+    ].slice(0, 5),
+    scope: `Supply and installation of ${lines.length ? lines.map((l) => l.description).slice(0, 6).join(", ") : "the items listed"} at ${pr?.address || "the job site"}, as shown on the plans you sent.`,
+  };
 }

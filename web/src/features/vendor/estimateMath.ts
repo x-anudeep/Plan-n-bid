@@ -1,4 +1,4 @@
-import type { CostKind, EstimateComponentInput, EstimateSettings, ProposalLine, RateCard, TakeoffLine } from '../../lib/api';
+import type { CostKind, EstimateComponentInput, EstimateSettings, ProposalLine, RateCard, RateCardItem, TakeoffLine } from '../../lib/api';
 
 /** A component while it's being edited (key keeps React rows stable before it has an id). */
 export type CostRow = EstimateComponentInput & { key: string };
@@ -63,6 +63,41 @@ export function rateFor(cards: RateCard[], name: string) {
     if (hit) return hit;
   }
   return undefined;
+}
+
+/** Loads a rate card: every cost named like a card item takes the card's unit and price. */
+export function applyCard(rows: CostRow[], card: RateCard): { rows: CostRow[]; matched: number } {
+  let matched = 0;
+  const out = rows.map((r) => {
+    const hit = rateFor([card], r.name);
+    if (!hit) return r;
+    matched++;
+    return { ...r, unit: hit.unit || r.unit, unit_cost: Number(hit.price) || 0 };
+  });
+  return { rows: out, matched };
+}
+
+/** The estimate's rates written back to a card: items with the same name get the new price and unit, new names are added. */
+export function mergeIntoCard(items: RateCardItem[], rows: CostRow[]): { items: RateCardItem[]; updated: number; added: number } {
+  const out = items.map((i) => ({ ...i }));
+  let updated = 0;
+  let added = 0;
+  const seen = new Set<string>();
+  for (const r of rows) {
+    const n = norm(r.name);
+    if (!n || seen.has(n)) continue;
+    seen.add(n);
+    const price = Math.round((Number(r.unit_cost) || 0) * 100) / 100;
+    const at = out.findIndex((i) => norm(i.item) === n);
+    if (at >= 0) {
+      if (out[at]!.price !== price || out[at]!.unit !== r.unit) updated++;
+      out[at] = { ...out[at]!, unit: r.unit || out[at]!.unit, price };
+    } else {
+      out.push({ item: r.name.trim(), unit: r.unit || 'ea', price });
+      added++;
+    }
+  }
+  return { items: out, updated, added };
 }
 
 /** A starting build-up for a line: the unit itself (priced from a rate card when one matches) and the install labor. */

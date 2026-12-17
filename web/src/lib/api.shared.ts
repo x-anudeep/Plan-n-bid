@@ -24,6 +24,8 @@ export interface Project {
   description: string | null; address: string | null; data: Record<string, unknown>;
   /** Request details (Phase 10): quotation needed by, what to price, government / restricted project. */
   due_date?: string | null; scope?: string[]; restricted?: Restricted;
+  /** The vendor company the request is for (customers come by invitation). Older requests: null = every vendor. */
+  org_id?: string | null;
   submitted_at: string | null; created_at: string; updated_at: string;
 }
 export type Restricted = "yes" | "no" | "unsure";
@@ -70,7 +72,13 @@ export interface ProposalLine { description: string; quantity: number; unit: str
 /** Proposals from one company are versions of one quotation (teammates share it). */
 export const quoteKey = (p: Pick<Proposal, "vendor_id" | "org_id">) => p.org_id ?? p.vendor_id;
 /** Stored in `proposals.data`. */
-export interface ProposalData { lines?: ProposalLine[]; scope?: string; notes?: string; terms?: string }
+export interface ProposalData {
+  lines?: ProposalLine[]; scope?: string; notes?: string; terms?: string;
+  /** The letter on the quotation's first page, and why this company fits this project (AI can draft both). */
+  cover_letter?: string; highlights?: string[];
+}
+/** What "Write with AI" returns; the estimator edits it before sending. */
+export interface ProposalDraftText { cover_letter: string; highlights: string[]; scope: string }
 export type ProposalStatus = "draft" | "sent" | "accepted" | "rejected" | "superseded" | "withdrawn" | "revision_requested";
 export interface Proposal {
   id: string; project_id: string; vendor_id: string; org_id?: string | null; version_number: number;
@@ -320,3 +328,21 @@ export interface Estimate extends EstimateSettings {
   project_id: string; org_id: string; updated_by: string | null; updated_at: string;
 }
 export const DEFAULT_ESTIMATE: EstimateSettings = { overhead_pct: 12, margin_pct: 18, labor_rate: 85 };
+
+// ---------- customers by invitation ----------
+export interface CustomerInvite {
+  id: string; org_id: string; email: string; name: string | null; message: string | null; invited_by: string | null;
+  created_at: string; expires_at: string; accepted_at: string | null; accepted_by: string | null; revoked_at: string | null;
+}
+/** The invite link page (works signed out). */
+export interface CustomerInviteInfo {
+  org_name: string; org_city: string | null; from_name: string; email: string; name: string | null; message: string | null;
+  state: "open" | "accepted" | "withdrawn" | "expired";
+}
+export interface MyCustomerInvite { id: string; org_id: string; org_name: string; from_name: string; message: string | null; created_at: string }
+/** A vendor company that invited me (customers send requests to these). */
+export interface MyVendor { org_id: string; created_at: string; org: OrgRef | null }
+export interface OrgCustomer {
+  id: string; email: string; full_name: string | null; company_name: string | null; status: Profile["status"];
+  joined_at: string; requests: number; open_requests: number;
+}

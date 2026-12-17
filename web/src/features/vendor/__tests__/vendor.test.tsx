@@ -28,6 +28,12 @@ const api = vi.hoisted(() => ({
   extractPlan: vi.fn(),
   getEstimate: vi.fn(),
   saveEstimate: vi.fn(),
+  draftProposalText: vi.fn(),
+  inviteCustomer: vi.fn(),
+  listCustomers: vi.fn(),
+  listCustomerInvites: vi.fn(),
+  resendCustomerInvite: vi.fn(),
+  revokeCustomerInvite: vi.fn(),
 }));
 vi.mock('../../../lib/api', async (orig) => ({ ...(await orig<typeof import('../../../lib/api')>()), ...api, getMyProfile: vi.fn(), onAuthChange: () => () => {} }));
 
@@ -67,6 +73,7 @@ function mount(path: string) {
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
   api.listBidRequests.mockResolvedValue([]);
+  api.getProject.mockResolvedValue(project);
 });
 
 test('rate card pricing matches item names regardless of case and spacing', () => {
@@ -235,4 +242,63 @@ test('estimate: standard costs, margin, then the quotation is filled in from it'
   ]);
   expect(api.createProposal.mock.calls[0]![0]).toMatchObject({ project_id: 'p1', amount: 2590, data: { lines: [{ description: 'A · Window a', quantity: 10, unit: 'ea', unit_price: 259 }] } });
   await waitFor(() => expect(router.state.location.pathname).toBe('/vendor/proposals/pr9'));
+});
+
+test('quotation letter: Write with AI fills the letter and reasons; the preview shows them with the company page', async () => {
+  const org = { id: 'o', name: 'VV Glass', city: 'Phoenix', profile: { about: 'We glaze.' } };
+  const withOrg = { ...draft, org, data: { lines: [{ description: 'Double hung', quantity: 10, unit: 'ea', unit_price: 420 }] }, amount: 4200 };
+  api.getProposal.mockResolvedValue(withOrg);
+  api.listProposals.mockResolvedValue([withOrg]);
+  api.listRateCards.mockResolvedValue([]);
+  api.updateDraftProposal.mockResolvedValue({});
+  api.draftProposalText
+    .mockRejectedValueOnce(new ApiError("AI writing isn't switched on yet. Write the letter yourself for now.", 'function'))
+    .mockResolvedValue({ cover_letter: 'Dear Cara,\n\nOur price is $4,200.', highlights: ['Same-week installs.', 'One contact.'], scope: 'Ten double-hung windows.' });
+  mount('/vendor/proposals/pr1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Write with AI' }));
+  expect(await screen.findByText(/isn't switched on yet/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Write with AI' }));
+  await waitFor(() => expect(screen.getByLabelText('Letter')).toHaveValue('Dear Cara,\n\nOur price is $4,200.'));
+  expect(screen.getByLabelText(/Why us for this project/)).toHaveValue('Same-week installs.\nOne contact.');
+  await userEvent.click(screen.getByRole('button', { name: 'Preview as the client' }));
+  const doc = screen.getByRole('article', { name: 'Quotation v1' });
+  expect(within(doc).getByText('Same-week installs.')).toBeInTheDocument();
+  expect(within(doc).getByText(/Prepared for/)).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Why VV Glass' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  await waitFor(() => expect(api.updateDraftProposal).toHaveBeenCalledWith('pr1', expect.objectContaining({
+    data: expect.objectContaining({ cover_letter: 'Dear Cara,\n\nOur price is $4,200.', highlights: ['Same-week installs.', 'One contact.'], scope: 'Ten double-hung windows.' }),
+  })));
+});
+
+test('customers: invite by email, see who joined', async () => {
+  api.listCustomers.mockResolvedValue([{ id: 'c', email: 'c@x.com', full_name: 'Cara', company_name: 'Apex', status: 'approved', joined_at: '2026-12-10T00:00:00Z', requests: 2, open_requests: 1 }]);
+  api.listCustomerInvites.mockResolvedValueOnce([]).mockResolvedValue([{ id: 'i1', org_id: 'o', email: 'dana@x.com', name: 'Dana', message: null, invited_by: 'v', created_at: '2026-12-15T00:00:00Z', expires_at: '2027-01-14T00:00:00Z', accepted_at: null, accepted_by: null, revoked_at: null }]);
+  api.inviteCustomer.mockResolvedValue({});
+  mount('/vendor/customers');
+  expect(await screen.findByText('Cara')).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText('Email'), 'dana@x.com');
+  await userEvent.type(screen.getByLabelText('Name (optional)'), 'Dana');
+  await userEvent.click(screen.getByRole('button', { name: 'Send invite' }));
+  expect(api.inviteCustomer).toHaveBeenCalledWith('dana@x.com', 'Dana', '');
+  expect(await screen.findByText(/Invite sent to dana@x.com/)).toBeInTheDocument();
+  expect(within(screen.getByRole('list', { name: 'Invites waiting' })).getByText('Dana · dana@x.com')).toBeInTheDocument();
+});
+
+test('estimate: load a rate card, then save the rates back to it', async () => {
+  const winCard = { ...card, items: [{ item: 'Window a', unit: 'ea', price: 100 }] };
+  api.listTakeoff.mockResolvedValue([tline('a', 'ok', 10)]);
+  api.getEstimate.mockResolvedValue({ estimate: null, components: [{ id: 'k1', line_id: 'a', org_id: 'o', position: 1, kind: 'material', name: 'window A', per_unit: 1, waste_pct: 0, unit: 'ea', unit_cost: 0 }] });
+  api.listRateCards.mockResolvedValue([winCard]);
+  api.saveRateCard.mockResolvedValue({ ...winCard });
+  mount('/vendor/projects/p1/estimate');
+  await userEvent.selectOptions(await screen.findByLabelText('Rate card'), 'rc');
+  await userEvent.click(screen.getByRole('button', { name: 'Load rate card' }));
+  expect(screen.getByText(/priced 1 cost/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Unit cost')).toHaveValue(100);
+  await userEvent.clear(screen.getByLabelText('Unit cost'));
+  await userEvent.type(screen.getByLabelText('Unit cost'), '120');
+  await userEvent.click(screen.getByRole('button', { name: 'Save rates to card' }));
+  await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Save rates' }));
+  await waitFor(() => expect(api.saveRateCard).toHaveBeenCalledWith(expect.objectContaining({ id: 'rc', items: [{ item: 'Window a', unit: 'ea', price: 120 }] })));
 });

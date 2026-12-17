@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { createProject, submitProject, uploadDocument, RESTRICTED_LABELS, type Project, type ProjectDocument } from '../../lib/api';
+import { acceptCustomerInvite, createProject, listMyCustomerInvites, listMyVendors, submitProject, uploadDocument, RESTRICTED_LABELS, type Project, type ProjectDocument } from '../../lib/api';
 import { useSession } from '../../app/session/useSession';
-import { Bar, ErrorBanner, FileDrop, PageHeader, Pill, Sheet, Steps, TYPE_LABELS, errorMessage, formatBytes, formatDate } from '../../app/ui';
+import { Bar, ErrorBanner, FileDrop, Loading, PageHeader, Pill, Sheet, Steps, TYPE_LABELS, errorMessage, formatBytes, formatDate, useLoad } from '../../app/ui';
 import { emptyForm, formProblems, formToInput, ProjectBasics, RequestDetails, type ProjectForm } from './ProjectFields';
 import type { ProjectFlash } from './ClientProjectPage';
 import './client.css';
@@ -20,6 +20,15 @@ export default function NewClientProjectPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<{ project: Project; failed: string[] } | null>(null);
+  // Requests go to a vendor who invited this customer.
+  const { data: vendorData, error: vendorError, reload: reloadVendors } = useLoad(async () => {
+    const [vendors, invites] = await Promise.all([listMyVendors(), listMyCustomerInvites()]);
+    return { vendors, invites };
+  }, []);
+  const [vendorId, setVendorId] = useState('');
+  const vendors = vendorData?.vendors ?? [];
+  const toOrg = vendors.find((v) => v.org_id === vendorId) ?? vendors[0];
+  const toName = toOrg?.org?.name ?? 'your vendor';
   const navigate = useNavigate();
   const problems = formProblems(form);
   const valid = !problems.title && !problems.type;
@@ -52,7 +61,7 @@ export default function NewClientProjectPage() {
     setBusy('Creating the request…');
     let projectId: string | null = null;
     try {
-      const p = await createProject(formToInput(form));
+      const p = await createProject({ ...formToInput(form), org_id: toOrg?.org_id ?? null });
       projectId = p.id;
       const failed: string[] = [];
       for (const [i, f] of files.entries()) {
@@ -94,7 +103,7 @@ export default function NewClientProjectPage() {
           <h1 className="disp" style={{ fontSize: 48, margin: 0 }}>
             Your request has been sent.
           </h1>
-          <p style={{ margin: 0, fontSize: 17 }}>We’ll email you when a vendor takes it on and names your estimator, and again when your quotation is ready.</p>
+          <p style={{ margin: 0, fontSize: 17 }}>Sent to {toName}. We’ll email you when they take it on and name your estimator, and again when your quotation is ready.</p>
           {sent.failed.length > 0 && <ErrorBanner error={`These files didn't upload: ${sent.failed.join('; ')}. Add them on the request page.`} />}
           <dl className="kvlist">
             <div className="kv">
@@ -143,6 +152,9 @@ export default function NewClientProjectPage() {
       </div>
     );
   }
+
+  if (!vendorData) return <Loading error={vendorError} onRetry={() => void reloadVendors()} what="Loading…" />;
+  if (!vendors.length) return <NoVendor invites={vendorData.invites} onAccepted={() => void reloadVendors()} />;
 
   return (
     <div className="stack portal">
@@ -221,8 +233,8 @@ export default function NewClientProjectPage() {
             <>
               <Sheet>What happens next</Sheet>
               <ol className="small" style={{ margin: '12px 0 0', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <li>You tell vendors what to price, then send.</li>
-                <li>A vendor takes it on and names your estimator.</li>
+                <li>You tell {toName} what to price, then send.</li>
+                <li>{toName} takes it on and names your estimator.</li>
                 <li>The estimator prepares your quotation. You can answer questions here.</li>
                 <li>You accept, ask for a revision, or decline.</li>
               </ol>
@@ -231,6 +243,22 @@ export default function NewClientProjectPage() {
             <>
               <Sheet>Your request</Sheet>
               <dl className="kvlist" style={{ marginTop: 8 }}>
+                <div className="kv">
+                  <dt>Sending to</dt>
+                  <dd>
+                    {vendors.length > 1 ? (
+                      <select className="select" aria-label="Sending to" value={toOrg?.org_id ?? ''} disabled={!!busy} onChange={(e) => setVendorId(e.target.value)}>
+                        {vendors.map((v) => (
+                          <option key={v.org_id} value={v.org_id}>
+                            {v.org?.name ?? 'Vendor'}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      toName
+                    )}
+                  </dd>
+                </div>
                 <div className="kv">
                   <dt>Needed by</dt>
                   <dd>{form.due_date ? formatDate(form.due_date) : 'No date'}</dd>
@@ -277,6 +305,55 @@ export default function NewClientProjectPage() {
           </>
         )}
       </Bar>
+    </div>
+  );
+}
+
+/** No vendor has invited this customer yet: requests need one. Open invites to their email can be accepted here. */
+function NoVendor({ invites, onAccepted }: { invites: { id: string; org_name: string; from_name: string; message: string | null }[]; onAccepted: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="stack portal" style={{ maxWidth: 640 }}>
+      <Link to="/client/projects" className="back-link">
+        ← My quotations
+      </Link>
+      <PageHeader title={invites.length ? 'Accept your invite to send plans.' : 'You need an invite from your vendor.'} kicker="New request" />
+      {error && <ErrorBanner error={error} />}
+      {invites.length ? (
+        <ul className="rows" aria-label="Invites">
+          {invites.map((i) => (
+            <li key={i.id}>
+              <span className="grow">
+                <span className="title">{i.org_name}</span>
+                <span className="meta small muted">
+                  {i.from_name ? `invited by ${i.from_name}` : 'invited you'}
+                  {i.message ? ` · “${i.message}”` : ''}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="btn primary"
+                disabled={!!busy}
+                onClick={() => {
+                  setBusy(i.id);
+                  setError(null);
+                  acceptCustomerInvite(i.id).then(onAccepted, (e) => {
+                    setError(errorMessage(e));
+                    setBusy(null);
+                  });
+                }}
+              >
+                {busy === i.id ? 'Accepting…' : 'Accept'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">
+          Requests go to a vendor who invited you. Ask your vendor to invite this email address; the email has a link that connects your account.
+        </p>
+      )}
     </div>
   );
 }

@@ -248,3 +248,38 @@ test('takeoff and estimate: read a plan, import it, price it; private to the com
   lines = await mock.listTakeoff(projectId);
   expect(lines).toHaveLength(n);
 });
+
+test('customers by invitation: invite, sign up from the link, send a request to that vendor only; AI letter', async () => {
+  as('pm@mock.test');
+  await expect(mock.inviteCustomer('supplier@mock.test')).rejects.toThrow(/supplier account/);
+  const inv = await mock.inviteCustomer(' Dana@Apex.test ', 'Dana', 'Send the Canyon Ridge set');
+  expect(inv.email).toBe('dana@apex.test');
+  expect((await mock.listCustomerInvites()).map((i) => i.id)).toEqual([inv.id]);
+
+  mock.mockSignInAs(null);
+  expect(await mock.getCustomerInviteInfo(inv.id)).toMatchObject({ org_name: 'Vera Glass Co.', state: 'open', email: 'dana@apex.test' });
+  await mock.signUpWithPassword('dana@apex.test', 'long-enough-password', { role: 'client', fullName: 'Dana' });
+  expect((await mock.getMyProfile())?.status).toBe('pending');
+  expect((await mock.listMyVendors()).map((v) => v.org?.name)).toEqual(['Vera Glass Co.']);
+  expect((await mock.getCustomerInviteInfo(inv.id))?.state).toBe('accepted');
+
+  // a request can only go to a vendor who invited you
+  await expect(mock.createProject({ title: 'X', type: 'door', org_id: '00000000-0000-4000-9000-00000000ffff' })).rejects.toThrow(/vendors who invited you/);
+  const pr = await mock.createProject({ title: 'Canyon Ridge', type: 'door', org_id: (await mock.listMyVendors())[0]!.org_id });
+  expect(pr.org_id).toBeTruthy();
+
+  as('pm@mock.test');
+  expect((await mock.listCustomers()).find((c) => c.email === 'dana@apex.test')).toMatchObject({ status: 'pending', requests: 0 });
+  await expect(mock.inviteCustomer('dana@apex.test')).rejects.toThrow(/already your customer/);
+  const other = await mock.inviteCustomer('eve@apex.test');
+  await mock.revokeCustomerInvite(other.id);
+  await expect(mock.resendCustomerInvite(other.id)).rejects.toThrow();
+
+  // AI letter (mock writer) on a draft quotation
+  const projectId = (await mock.listProjects()).find((p) => p.status === 'quoted')!.id;
+  const draft = await mock.createProposal({ project_id: projectId, amount: 2952, data: { lines: [{ description: 'Glass panel', quantity: 6, unit: 'ea', unit_price: 492 }] } });
+  const text = await mock.draftProposalText(draft.id);
+  expect(text.cover_letter).toMatch(/Vera Glass Co\./);
+  expect(text.highlights.length).toBeGreaterThan(0);
+  expect(text.scope).toMatch(/Glass panel/);
+});

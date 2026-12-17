@@ -9,6 +9,7 @@ export const CLIENT_NAV: NavItem[] = [
 ];
 export const VENDOR_NAV: NavItem[] = [
   { to: '/vendor/projects', label: 'Projects' },
+  { to: '/vendor/customers', label: 'Customers', perm: 'proposal.create' },
   { to: '/vendor/bids', label: 'Bid requests', perm: 'bid_request.create' },
   { to: '/vendor/rate-cards', label: 'Rate cards', perm: 'ratecard.manage' },
   { to: '/vendor/team', label: 'Team', perm: 'team.manage' },

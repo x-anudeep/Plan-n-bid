@@ -125,6 +125,18 @@ const templates: Record<string, (p: P) => Email> = {
     body: [`The vendor closed ${b(p.title)}. It no longer takes bids.`],
     cta: "Open the bid", link: bid(p) }),
 
+  customer_invite: (p) => ({ subject: `${p.org_name} invited you to request a quotation`,
+    heading: `${esc(p.org_name)} would like to quote your project`,
+    body: [`${b(p.from)} at ${b(p.org_name)} invited you${p.name ? `, ${esc(p.name)},` : ""} to send your plans for a quotation on PLAN N BID.`,
+      p.existing ? "Sign in with this email address to accept, then send your request." : "Create your account with this email address (it takes a minute), then upload your plans. An admin approves new accounts before the request is sent.",
+      "The link works for 30 days."],
+    quote: p.message || undefined,
+    cta: p.existing ? "Accept the invite" : "Create my account", link: `/customer-invite/${p.invite_id}` }),
+  customer_joined: (p) => ({ subject: `${p.name || p.email} accepted your invite`,
+    heading: "Your customer is in",
+    body: [`${b(p.name || p.email)} accepted your invite. Their requests come to your company.`
+      + (p.pending ? " They can send one once a PLAN N BID admin approves their account." : "")],
+    cta: "See your customers", link: "/vendor/customers" }),
   team_invite: (p) => ({ subject: `${p.by} invited you to ${p.org} on PLAN N BID`,
     heading: `Join ${esc(p.org)} on PLAN N BID`,
     body: [`${b(p.by)} invited you to join ${b(p.org)} as ${esc(ROLE[String(p.role)] ?? p.role)}.`,

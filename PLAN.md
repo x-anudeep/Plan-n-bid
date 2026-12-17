@@ -216,4 +216,11 @@ Update 2026-12-16: AI takeoff reading is scheduled (Phase 11, proposal part); th
     `/vendor/projects/:id/estimate` (cost build-up, standard costs from rate cards, overhead, margin presets, CSV, "Make quotation" fills
     the draft or the next version). Mock mode "reads" plans with sample items.
   - Still to do in Phase 11: vendor Home, my projects, new project from an email (private projects).
+- [x] Phase 11b: rate cards in the estimate, AI quotation letter, customers by invitation (2026-12-16, not pushed)
+  - Estimate: "Load rate card" prices costs by name; "Save rates to card" updates or adds card items (or makes a new card).
+  - `draft-proposal` function + "Write with AI" (letter, why-us reasons, scope); quotation document redesign (cover with total,
+    letter, reasons, prices, terms, company page) and "Download PDF" for vendor and customer.
+  - Migration `20261216010000_customer_invites.sql`: `customer_invites`, `client_vendors`, `projects.org_id`, invite RPCs,
+    sign-up linking, vendors see only requests addressed to them, submit emails that company's admins. Tests: `tests_13_customers.sql`.
+  - Web: `/vendor/customers`, `/customer-invite/:id`, invite-only customer sign-up, new request "Sending to" a vendor who invited you.
 

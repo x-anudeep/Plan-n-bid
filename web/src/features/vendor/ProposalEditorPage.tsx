@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   createProposal,
   deleteDraftProposal,
+  draftProposalText,
+  getProject,
   getProposal,
   listProposals,
   listRateCards,
@@ -14,7 +16,7 @@ import {
   type RateCard,
 } from '../../lib/api';
 import { useSession } from '../../app/session/useSession';
-import { ConfirmBar, ErrorBanner, Loading, PageHeader, ProposalView, StatusTag, errorMessage, formatDate, formatMoney, useLoad } from '../../app/ui';
+import { ConfirmBar, ErrorBanner, Loading, PageHeader, ProposalView, StatusTag, errorMessage, formatDate, formatMoney, printQuotation, useLoad } from '../../app/ui';
 import { LinesEditor } from './LinesEditor';
 import { applyRateCard, cleanLines, linesTotal, nextVersionInput } from './proposalMath';
 import './vendor.css';
@@ -49,11 +51,13 @@ export default function ProposalEditorPage() {
   const { can } = useSession();
   const { data, error: loadError, reload } = useLoad(async () => {
     const proposal = await getProposal(id);
-    const [versions, cards] = await Promise.all([
+    const [versions, cards, project] = await Promise.all([
       listProposals(proposal.project_id),
       can('ratecard.manage') ? listRateCards() : Promise.resolve([] as RateCard[]),
+      getProject(proposal.project_id).catch(() => null),
     ]);
-    return { proposal, versions: versions.sort((a, b) => b.version_number - a.version_number), cards: cards.filter((c) => c.is_active) };
+    const customer = project?.client?.company_name || project?.client?.full_name || null;
+    return { proposal, versions: versions.sort((a, b) => b.version_number - a.version_number), cards: cards.filter((c) => c.is_active), customer, address: project?.address ?? null };
   }, [id]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [preview, setPreview] = useState(false);
@@ -61,10 +65,11 @@ export default function ProposalEditorPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>((location.state as { ok?: string } | null)?.ok ?? null);
-  const [confirm, setConfirm] = useState<'send' | 'delete' | 'withdraw' | null>(null);
+  const [confirm, setConfirm] = useState<'send' | 'delete' | 'withdraw' | 'ai' | null>(null);
+  const [aiOff, setAiOff] = useState<string | null>(null);
 
   if (!data) return <Loading error={loadError} onRetry={() => void reload()} what="Loading the proposal…" />;
-  const { proposal: p, versions, cards } = data;
+  const { proposal: p, versions, cards, customer, address } = data;
   const isDraft = p.status === 'draft';
   const d = draft ?? toDraft(p);
   const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(toDraft(p));
@@ -92,7 +97,7 @@ export default function ProposalEditorPage() {
 
   const save = async () => {
     await updateDraftProposal(p.id, {
-      data: { ...d.data, lines: cleanLines(d.data.lines ?? []) },
+      data: { ...d.data, lines: cleanLines(d.data.lines ?? []), highlights: (d.data.highlights ?? []).map((h) => h.trim()).filter(Boolean) },
       amount,
       currency: d.currency,
       valid_until: d.valid_until || null,
@@ -101,6 +106,28 @@ export default function ProposalEditorPage() {
     await reload();
   };
 
+  /** Claude writes the letter, the reasons and the scope from the saved draft and the company page; nothing is sent. */
+  const writeWithAi = () =>
+    run(
+      'Writing the letter…',
+      async () => {
+        setAiOff(null);
+        const base = d; // what's on screen now (saved first, so the AI reads the current lines)
+        if (dirty) await save();
+        try {
+          const t = await draftProposalText(p.id);
+          setDraft({ ...base, data: { ...base.data, cover_letter: t.cover_letter, highlights: t.highlights, scope: t.scope || base.data.scope } });
+        } catch (e) {
+          const msg = errorMessage(e);
+          if (/switched on/i.test(msg)) {
+            setAiOff(msg);
+            return;
+          }
+          throw e;
+        }
+      },
+      'Drafted the letter, the reasons and the scope. Read them, change anything, then save.',
+    );
   const card_ = cards.find((c) => c.id === card);
   const preparedView = { ...p, amount, currency: d.currency, valid_until: d.valid_until || null, data: { ...d.data, lines: cleanLines(d.data.lines ?? []) } };
 
@@ -146,6 +173,15 @@ export default function ProposalEditorPage() {
           }
         />
       )}
+      {confirm === 'ai' && (
+        <ConfirmBar
+          text="Replace your letter, reasons and scope with a new AI draft?"
+          label="Write it again"
+          busy={!!busy}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => void writeWithAi()}
+        />
+      )}
       {confirm === 'delete' && (
         <ConfirmBar
           text="Delete this draft?"
@@ -183,6 +219,35 @@ export default function ProposalEditorPage() {
         <div className="stack">
           {isDraft && !preview ? (
             <>
+              <section className="form-section">
+                <h2>
+                  <span className="step">00</span> Letter to the customer
+                </h2>
+                <p className="small muted" style={{ marginTop: 0 }}>
+                  Opens the quotation: why your company fits this job, and your price. AI drafts it from your company page, the request and the line items;
+                  you edit it before sending.
+                </p>
+                {aiOff && <div className="banner banner--info">{aiOff}</div>}
+                <div className="row-actions" style={{ marginBottom: 12 }}>
+                  <button type="button" className="btn primary" disabled={!!busy} onClick={() => (d.data.cover_letter?.trim() ? setConfirm('ai') : void writeWithAi())}>
+                    {busy === 'Writing the letter…' ? 'Writing…' : d.data.cover_letter?.trim() ? 'Write again with AI' : 'Write with AI'}
+                  </button>
+                </div>
+                <label className="field">
+                  <span>Letter</span>
+                  <textarea className="input" rows={8} value={d.data.cover_letter ?? ''} onChange={(e) => setData({ cover_letter: e.target.value })} placeholder="Dear …, thank you for asking us to price …" />
+                </label>
+                <label className="field" style={{ marginTop: 12 }}>
+                  <span>Why us for this project (one reason per line)</span>
+                  <textarea
+                    className="input"
+                    rows={5}
+                    value={(d.data.highlights ?? []).join('\n')}
+                    onChange={(e) => setData({ highlights: e.target.value.split('\n') })}
+                    placeholder={'We installed 62 windows and the storefront at Desert Ridge Clinic.\nOne estimator stays your contact until the last unit is in.'}
+                  />
+                </label>
+              </section>
               <section className="form-section">
                 <h2>
                   <span className="step">01</span> Line items
@@ -271,7 +336,7 @@ export default function ProposalEditorPage() {
               </section>
             </>
           ) : (
-            <ProposalView proposal={isDraft ? preparedView : p} vendor={p.vendor} project={p.project} viewer="vendor" />
+            <ProposalView proposal={isDraft ? preparedView : p} vendor={p.vendor} project={p.project ? { ...p.project, address } : null} viewer="vendor" org={p.org} customer={customer} />
           )}
         </div>
 
@@ -291,6 +356,16 @@ export default function ProposalEditorPage() {
                 </button>
                 <button
                   type="button"
+                  className="btn"
+                  onClick={() => {
+                    setPreview(true);
+                    setTimeout(printQuotation, 50);
+                  }}
+                >
+                  Download PDF
+                </button>
+                <button
+                  type="button"
                   className="btn primary"
                   disabled={!!busy || amount == null || !projectOpen || !can('proposal.create')}
                   title={amount == null ? 'Add line items or a total first.' : !projectOpen ? 'This project no longer takes proposals.' : undefined}
@@ -304,6 +379,9 @@ export default function ProposalEditorPage() {
               </>
             ) : (
               <>
+                <button type="button" className="btn" onClick={printQuotation}>
+                  Download PDF
+                </button>
                 {latest?.id === p.id && projectOpen && can('proposal.create') && (
                   <button
                     type="button"

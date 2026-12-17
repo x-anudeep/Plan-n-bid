@@ -22,6 +22,8 @@ import ProposalEditorPage from '../features/vendor/ProposalEditorPage';
 import TakeoffPage from '../features/vendor/TakeoffPage';
 import EstimatePage from '../features/vendor/EstimatePage';
 import RateCardsPage from '../features/vendor/RateCardsPage';
+import CustomersPage from '../features/vendor/CustomersPage';
+import CustomerInvitePage from '../features/client/CustomerInvitePage';
 import BidRequestsPage from '../features/bids/BidRequestsPage';
 import NewBidRequestPage from '../features/bids/NewBidRequestPage';
 import BidComparePage from '../features/bids/BidComparePage';
@@ -78,6 +80,8 @@ export const routes: RouteObject[] = [
   { path: '/accept-invite', element: <Navigate to="/join" replace /> },
   // Team invite links: signed out → sign up / sign in; signed in → join
   { element: <OpenShell />, children: [{ path: '/join', element: <JoinPage /> }] },
+  // Customer invite links (signed out → sign up as a customer; signed in → accept)
+  { element: <OpenShell />, children: [{ path: '/customer-invite/:id', element: <CustomerInvitePage /> }] },
 
   // Signed in, not approved yet (or suspended)
   { element: <PendingShell />, children: [{ path: '/pending', element: <PendingPage /> }] },
@@ -116,6 +120,7 @@ export const routes: RouteObject[] = [
       { path: '/vendor/projects/:id', element: <VendorProjectPage /> },
       { path: '/vendor/projects/:id/takeoff', element: <TakeoffPage /> },
       { path: '/vendor/projects/:id/estimate', element: <EstimatePage /> },
+      { path: '/vendor/customers', element: <CustomersPage /> },
       { path: '/vendor/proposals/:id', element: <ProposalEditorPage /> },
       {
         path: '/vendor/rate-cards',

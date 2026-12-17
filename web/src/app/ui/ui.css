@@ -463,3 +463,31 @@ table.data .right {
 .doc-sheet .notes { white-space: pre-wrap; color: var(--ink-2); margin: 0; }
 .decision { border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px; display: grid; gap: 12px; background: var(--paper-2); }
 textarea.input { min-height: 90px; resize: vertical; font: inherit; }
+
+/* Quotation document (handoff Quotation / CustAccept) */
+.quote-pages { display: grid; gap: 24px; }
+.quote-doc { gap: 22px; }
+.quote-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 3px solid var(--orange); padding-bottom: 14px; }
+.quote-brand { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.quote-mark { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; background: var(--brand); color: #fff; font-family: var(--disp); font-weight: 700; letter-spacing: 0.02em; }
+.quote-cover { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: start; }
+.quote-cover h2 { font-size: 34px; line-height: 1.05; margin: 6px 0 14px; }
+.quote-total { display: grid; gap: 4px; min-width: 200px; padding: 18px 20px; border-radius: var(--radius); background: var(--brand); color: #fff; text-align: right; }
+.quote-total b { font-family: var(--disp); font-size: 30px; line-height: 1.1; }
+.quote-total .small { opacity: 0.85; }
+.quote-letter .notes { color: var(--ink); font-size: 15.5px; line-height: 1.65; }
+.quote-why { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.quote-why li { position: relative; padding: 10px 12px 10px 34px; border: 1px solid var(--rule-soft); border-radius: var(--radius-sm); background: var(--paper-2); }
+.quote-why li::before { content: '✓'; position: absolute; left: 12px; top: 10px; color: var(--green, #557d68); font-weight: 700; }
+.quote-foot { border-top: 1px solid var(--rule-soft); padding-top: 12px; }
+@media (max-width: 700px) { .quote-cover { grid-template-columns: 1fr; } .quote-total { text-align: left; } }
+
+@media print {
+  body.printing-quote * { visibility: hidden; }
+  body.printing-quote .quote-pages, body.printing-quote .quote-pages * { visibility: visible; }
+  body.printing-quote .quote-pages { position: absolute; left: 0; top: 0; width: 100%; }
+  body.printing-quote .no-print { display: none !important; }
+  body.printing-quote .quote-page2 { break-before: page; }
+  body.printing-quote .quote-doc, body.printing-quote .qdoc { border: 0; box-shadow: none; }
+  body.printing-quote * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

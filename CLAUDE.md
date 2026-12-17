@@ -10,6 +10,13 @@ The old single-dealer tool (Fastify `api/` + cookie sessions) is legacy: still o
 - Vendors keep private **rate cards**.
 - An **admin** approves every user and assigns permissions before they can submit, propose or bid.
 - Everyone gets relevant **emails**; admins watch the outbox at `/admin/emails` and can retry failed ones.
+- **Customers come by invitation (2026-12-16):** a vendor invites a customer on `/vendor/customers` (`inviteCustomer`); the
+  email links to `/customer-invite/:id`, which signs them up as a client (`/signup?invite=…`; the public sign-up no longer
+  offers "client") or lets an existing client accept. `client_vendors` links them; `projects.org_id` sends a request to that
+  company only (`vendor_can_see_project`). Requests with no company (older ones) stay open to every vendor. Admin approval still applies.
+- **AI quotation letter:** "Write with AI" in the quotation editor calls `draft-proposal` (`draftProposalText`): Claude writes the
+  letter, "why us" reasons and scope from the company page, the request and the lines; nothing is saved until the estimator saves.
+  `ProposalView` is the quotation document (cover with total, letter, reasons, prices, terms, then the company page); "Download PDF" prints it.
 - **Takeoff → estimate → quotation (Phase 11, 2026-12-16):** vendors read plans with AI (`extract-plan`, Claude) on
   `/vendor/projects/:id/takeoff`, check the items, price them on `/vendor/projects/:id/estimate`, and "Make quotation"
   fills a proposal draft. AI reading switches on once `ANTHROPIC_API_KEY` is set (until then the function answers 503
@@ -69,7 +76,9 @@ PO number via `decideProposal(id, 'accepted', undefined, reference)`. Customer-f
 | GET /rate-cards | `listRateCards()` |
 | POST /project-plan | `extractPlan(documentId)` (AI reads a plan into `extracted_data`; requester gets `extraction_done`) |
 | Takeoff (company-private) | `listTakeoff`, `addTakeoffLine`, `updateTakeoffLine`, `deleteTakeoffLine`, `importTakeoff(documentId, replace)` (RPC) |
-| Estimate (`prices.view` / `estimate.manage`) | `getEstimate(projectId)`, `saveEstimate(projectId, settings, components)` (RPC, replaces all components) |
+| Estimate (`prices.view` / `estimate.manage`) | `getEstimate(projectId)`, `saveEstimate(projectId, settings, components)` (RPC, replaces all components); rate cards load into / save from the estimate |
+| AI quotation text | `draftProposalText(proposalId)` (function `draft-proposal`, needs `ANTHROPIC_API_KEY`) |
+| Customer invites | `inviteCustomer`, `listCustomerInvites`, `resendCustomerInvite`, `revokeCustomerInvite`, `listCustomers`, `getCustomerInviteInfo` (works signed out), `acceptCustomerInvite`, `listMyCustomerInvites`, `listMyVendors` |
 | Email outbox (admin) | `listEmailOutbox()`, `retryFailedEmails()` (RPC), `sendQueuedEmails()` (invokes send-emails) |
 | Auth | `sendEmailCode(email, {role})` + `verifyEmailCode(email, code)` (6-digit code; the only way to sign up) |
 | Password (optional) | `signUpWithPassword(email, pw, {role})` (no email when Auth "Confirm email" is off), `signIn(email, password)`, `requestPasswordReset(email)` → `/reset-password`, `updatePassword(pw)` (`/account/password`); min `PASSWORD_MIN` = 12 |
@@ -94,7 +103,8 @@ PO number via `decideProposal(id, 'accepted', undefined, reference)`. Customer-f
    `npx supabase functions deploy send-emails --no-verify-jwt`, then Database → Webhooks → INSERT on `email_outbox`
    → POST to the function URL with header `x-webhook-secret`.
 6. AI plan reading: `npx supabase secrets set ANTHROPIC_API_KEY=…` (optional `EXTRACT_MODEL`, default `claude-sonnet-5-5`),
-   then `npx supabase functions deploy extract-plan`. Files over 24 MB are refused (Claude's PDF limit).
+   then `npx supabase functions deploy extract-plan` and `npx supabase functions deploy draft-proposal`. Files over 24 MB are
+   refused (Claude's PDF limit). Both functions answer "isn't switched on yet" until the key is set.
 7. Sign-in emails: on the free plan with Supabase's built-in mailer, templates can't be edited, so emails carry a sign-in link
    (the app handles it; `otp_length` is 6). With custom SMTP, set the Magic link / Confirm signup / Reset password / Change email templates
    from `supabase/templates/` (generated from `send-emails/layout.ts`, same look as the app's emails). Auth URLs + password length were set with a minimal `supabase config push`.

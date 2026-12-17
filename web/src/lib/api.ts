@@ -7,6 +7,7 @@ import {
   type Role, type ProjectType, type Profile, type Project, type ProjectDocument, type RateCardItem, type RateCard, type ProposalData, type Proposal, type BidItem, type BidRequest, type BidData, type Bid, type EmailOutboxRow, type ProposalWithRefs, type ProjectListItem, type ProjectDetail, type BidRequestWithRefs, type SupplierProject,
   type Org, type OrgProfile, type OrgRole, type OrgInvite, type MyOrgInvite, type TeamMember,
   type Restricted, type ProjectVendor, type ProjectMessage, type AdminOrg,
+  type CustomerInvite, type CustomerInviteInfo, type MyCustomerInvite, type MyVendor, type OrgCustomer, type ProposalDraftText,
   type TakeoffLine, type TakeoffLineInput, type Estimate, type EstimateComponent, type EstimateComponentInput, type EstimateSettings,
 } from "./api.shared";
 export * from "./api.shared";
@@ -159,11 +160,11 @@ export async function getProject(id: string): Promise<ProjectDetail> {
 }
 export async function createProject(input: {
   title: string; type: ProjectType; description?: string; address?: string; data?: Record<string, unknown>;
-  due_date?: string | null; scope?: string[]; restricted?: Restricted;
+  due_date?: string | null; scope?: string[]; restricted?: Restricted; org_id?: string | null;
 }): Promise<Project> {
   return unwrap(await supabase.from("projects").insert(input).select().single());
 }
-export async function updateDraftProject(id: string, patch: Partial<Pick<Project, "title" | "type" | "description" | "address" | "data" | "due_date" | "scope" | "restricted">>): Promise<Project> {
+export async function updateDraftProject(id: string, patch: Partial<Pick<Project, "title" | "type" | "description" | "address" | "data" | "due_date" | "scope" | "restricted" | "org_id">>): Promise<Project> {
   return unwrap(await supabase.from("projects").update(patch).eq("id", id).select().single());
 }
 /** Drafts only: removes the plan files, then the project (documents cascade). */
@@ -444,4 +445,53 @@ export async function saveEstimate(projectId: string, settings: EstimateSettings
     p_project_id: projectId, p_overhead_pct: settings.overhead_pct, p_margin_pct: settings.margin_pct,
     p_labor_rate: settings.labor_rate, p_components: components,
   }));
+}
+
+/** Claude drafts the letter, the reasons and the scope for a draft quotation; nothing is saved. Until ANTHROPIC_API_KEY
+ *  is set the function answers "isn't switched on yet" (code "function"). */
+export async function draftProposalText(proposalId: string): Promise<ProposalDraftText> {
+  const { data, error } = await supabase.functions.invoke("draft-proposal", { body: { proposal_id: proposalId } });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const body = ctx && typeof ctx.json === "function" ? await ctx.json().catch(() => null) : null;
+    throw new ApiError(body?.error ? capital(String(body.error)) : "Couldn't reach the AI writer. Try again.", "function", String(error));
+  }
+  return data;
+}
+
+// ---------- customers by invitation ----------
+/** Vendor (proposal.create or project.assign): emails a customer a link to create an account (or accept with theirs). */
+export async function inviteCustomer(email: string, name?: string | null, message?: string | null): Promise<CustomerInvite> {
+  return unwrap(await supabase.rpc("invite_customer", { p_email: email, p_name: name || null, p_message: message || null }));
+}
+/** My company's invites not yet accepted or withdrawn. */
+export async function listCustomerInvites(): Promise<CustomerInvite[]> {
+  return unwrap(await supabase.from("customer_invites").select("*").is("accepted_at", null).is("revoked_at", null).order("created_at", { ascending: false }));
+}
+export async function resendCustomerInvite(id: string): Promise<CustomerInvite> {
+  return unwrap(await supabase.rpc("resend_customer_invite", { p_invite_id: id }));
+}
+export async function revokeCustomerInvite(id: string): Promise<CustomerInvite> {
+  return unwrap(await supabase.rpc("revoke_customer_invite", { p_invite_id: id }));
+}
+/** My company's customers (joined from an invite) with their request counts. */
+export async function listCustomers(): Promise<OrgCustomer[]> {
+  return unwrap(await supabase.rpc("org_customers"));
+}
+/** The invite link page; null when the link is wrong. Works signed out. */
+export async function getCustomerInviteInfo(id: string): Promise<CustomerInviteInfo | null> {
+  const rows: CustomerInviteInfo[] = unwrap(await supabase.rpc("customer_invite_info", { p_invite_id: id }));
+  return rows[0] ?? null;
+}
+/** Customer: accept an invite sent to my email (new accounts are linked on sign-up). */
+export async function acceptCustomerInvite(id: string) {
+  return unwrap(await supabase.rpc("accept_customer_invite", { p_invite_id: id }));
+}
+export async function listMyCustomerInvites(): Promise<MyCustomerInvite[]> {
+  return unwrap(await supabase.rpc("my_customer_invites"));
+}
+/** Customer: the vendor companies that invited me. */
+export async function listMyVendors(): Promise<MyVendor[]> {
+  // One org per row (many-to-one); the generated types can't tell.
+  return unwrap(await supabase.from("client_vendors").select(`org_id, created_at, org:orgs(${ORG_REF})`).order("created_at")) as unknown as MyVendor[];
 }

@@ -10,6 +10,7 @@ import {
   listRateCards,
   listTakeoff,
   saveEstimate,
+  saveRateCard,
   updateDraftProposal,
   type CostKind,
   type EstimateSettings,
@@ -19,7 +20,7 @@ import {
 import { useSession } from '../../app/session/useSession';
 import { Bar, ConfirmBar, ErrorBanner, Loading, PageHeader, Sheet, TYPE_LABELS, YouDo, errorMessage, formatMoney, useLoad } from '../../app/ui';
 import { ProjectTabs } from './ProjectTabs';
-import { buyQty, costOf, estimateCsv, lineDirect, rateFor, rowKey, sellOf, standardCosts, toProposalLines, totals, type CostRow } from './estimateMath';
+import { applyCard, buyQty, costOf, estimateCsv, lineDirect, mergeIntoCard, rateFor, rowKey, sellOf, standardCosts, toProposalLines, totals, type CostRow } from './estimateMath';
 import { defaultValidUntil, linesTotal, nextVersionInput } from './proposalMath';
 import './vendor.css';
 
@@ -56,6 +57,8 @@ export default function EstimatePage() {
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ text: string; label: string; run: () => void } | null>(null);
+  const [cardId, setCardId] = useState('');
+  const [newCard, setNewCard] = useState('');
 
   const current = draft ?? data?.saved ?? null;
   const inEstimate = useMemo(() => (data ? data.lines.filter((l) => l.included) : []), [data]);
@@ -99,8 +102,40 @@ export default function EstimatePage() {
     set({ rows: [...d.rows, ...add] });
   }
   function pickName(row: CostRow, name: string) {
-    const hit = row.kind === 'material' ? rateFor(cards, name) : undefined;
+    const hit = rateFor(cards, name);
     setRow(row.key, hit && !row.unit_cost ? { name, unit: hit.unit || row.unit, unit_cost: Number(hit.price) || 0 } : { name });
+  }
+
+  const card = cards.find((c) => c.id === cardId);
+  function loadCard() {
+    if (!card) return setError('Pick a rate card first.');
+    const r = applyCard(d.rows, card);
+    set({ rows: r.rows });
+    setError(null);
+    setOk(r.matched ? `Loaded ${card.name}: priced ${r.matched} cost${r.matched === 1 ? '' : 's'} whose names match the card. Save to keep them.` : `No cost here is named like an item on ${card.name}. Pick names from the list as you type to match.`);
+  }
+  function askSaveRates() {
+    const named = d.rows.filter((r) => r.name.trim());
+    if (!named.length) return setError('Add some costs first.');
+    if (!card && !newCard.trim()) return setError('Pick a rate card, or name a new one.');
+    const m = mergeIntoCard(card?.items ?? [], named);
+    const target = card ? card.name : newCard.trim();
+    setConfirm({
+      text: card ? `Update ${m.updated} rate${m.updated === 1 ? '' : 's'} and add ${m.added} item${m.added === 1 ? '' : 's'} on ${target}? Everyone on your team uses this card.` : `Create the rate card “${target}” with ${m.added} item${m.added === 1 ? '' : 's'}?`,
+      label: 'Save rates',
+      run: () => {
+        setBusy('card');
+        setError(null);
+        saveRateCard(card ? { ...card, items: m.items } : { name: target, project_type: p.type, currency: 'USD', is_active: true, items: m.items })
+          .then(async (saved) => {
+            await reload();
+            setCardId(saved.id);
+            setNewCard('');
+            setOk(`Saved the rates to ${saved.name}.`);
+          }, (e) => setError(errorMessage(e)))
+          .finally(() => setBusy(null));
+      },
+    });
   }
 
   function problem() {
@@ -247,6 +282,34 @@ export default function EstimatePage() {
                 </button>
               </div>
             )}
+            {(cards.length > 0 || can('ratecard.manage')) && (
+              <div className="row-actions est-cards" aria-label="Rate cards">
+                <select className="select" aria-label="Rate card" value={cardId} onChange={(e) => setCardId(e.target.value)}>
+                  <option value="">{cards.length ? 'Rate card…' : 'No rate cards yet'}</option>
+                  {cards.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.items.length})
+                    </option>
+                  ))}
+                </select>
+                {edit && (
+                  <button type="button" className="btn" disabled={!card} onClick={loadCard}>
+                    Load rate card
+                  </button>
+                )}
+                {edit && can('ratecard.manage') && (
+                  <>
+                    {!card && <input className="input" style={{ width: 180 }} aria-label="New rate card name" placeholder="or a new card’s name" value={newCard} onChange={(e) => setNewCard(e.target.value)} />}
+                    <button type="button" className="btn ghost" disabled={!!busy || (!card && !newCard.trim())} onClick={askSaveRates}>
+                      {busy === 'card' ? 'Saving…' : 'Save rates to card'}
+                    </button>
+                  </>
+                )}
+                <Link className="small" to="/vendor/rate-cards">
+                  Edit rate cards
+                </Link>
+              </div>
+            )}
             <datalist id="rate-items">
               {cards.flatMap((c) => c.items.map((i) => <option key={`${c.id}-${i.item}`} value={i.item} />))}
             </datalist>
@@ -314,7 +377,7 @@ export default function EstimatePage() {
                         ? rows.map((r) => (
                             <tr key={r.key} className="child">
                               <td>
-                                <input className="input cell" aria-label="Cost name" list={r.kind === 'material' ? 'rate-items' : undefined} disabled={!edit} value={r.name} placeholder="e.g. Window unit, factory" onChange={(e) => pickName(r, e.target.value)} />
+                                <input className="input cell" aria-label="Cost name" list="rate-items" disabled={!edit} value={r.name} placeholder="e.g. Window unit, factory" onChange={(e) => pickName(r, e.target.value)} />
                               </td>
                               <td>
                                 <select className="input cell" aria-label="Kind" disabled={!edit} value={r.kind} onChange={(e) => setRow(r.key, { kind: e.target.value as CostKind })}>

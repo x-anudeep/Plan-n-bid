@@ -39,8 +39,14 @@ test('an unknown email is told to sign up', async () => {
   expect(screen.getAllByRole('link', { name: 'Create an account' })[0]).toHaveAttribute('href', '/signup?email=nobody%40x.com');
 });
 
+test('customers sign up from an invite link only', async () => {
+  open('/signup?role=client');
+  expect(await screen.findByText(/Customers join from their vendor’s invite link\. Ask your vendor/)).toBeInTheDocument();
+  expect(screen.queryByRole('radio', { name: /Client/ })).not.toBeInTheDocument();
+});
+
 test('sign up with a password: no email step, straight to waiting for approval', async () => {
-  const r = open('/signup?role=client');
+  const r = open('/signup?role=vendor');
   await userEvent.type(await screen.findByLabelText('Your name'), 'Dana Rivera');
   await userEvent.type(screen.getByPlaceholderText('name@company.com'), 'dana@apex.test');
   await userEvent.type(screen.getByLabelText(/^Password/), 'short');

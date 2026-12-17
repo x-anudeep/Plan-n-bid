@@ -1,5 +1,5 @@
 import type { TakeoffLine } from '../../../lib/api';
-import { buyQty, estimateCsv, standardCosts, toProposalLines, totals, type CostRow } from '../estimateMath';
+import { applyCard, buyQty, estimateCsv, mergeIntoCard, standardCosts, toProposalLines, totals, type CostRow } from '../estimateMath';
 
 const line = (id: string, quantity: number, unit = 'ea', tag: string | null = null): TakeoffLine => ({
   id, project_id: 'p', org_id: 'o', position: 1, tag, category: 'window', description: `Item ${id}`, quantity, unit,
@@ -45,4 +45,19 @@ test('CSV has every component and the price', () => {
   expect(csv).toContain('"Item a"');
   expect(csv).toContain('"material"');
   expect(csv.split('\r\n').at(-1)).toContain('"Price"');
+});
+
+test('loading a rate card prices costs by name; saving rates updates and adds card items', () => {
+  const card = { id: 'c', vendor_id: 'v', name: 'C', project_type: null, currency: 'USD', is_active: true, created_at: '', updated_at: '',
+    items: [{ item: 'Window unit', unit: 'ea', price: 780 }, { item: 'Sealant', unit: 'tube', price: 9 }] };
+  const rows: CostRow[] = [
+    { ...row('a', 'material', 1, 0), name: ' window  UNIT ' },
+    { ...row('a', 'labor', 1.6, 92), name: 'Install', unit: 'h' },
+  ];
+  const loaded = applyCard(rows, card);
+  expect(loaded.matched).toBe(1);
+  expect(loaded.rows[0]).toMatchObject({ unit_cost: 780, unit: 'ea' });
+  const m = mergeIntoCard(card.items, [{ ...loaded.rows[0]!, unit_cost: 815 }, loaded.rows[1]!, { ...loaded.rows[1]!, key: 'dup' }]);
+  expect(m).toMatchObject({ updated: 1, added: 1 });
+  expect(m.items).toEqual([{ item: 'Window unit', unit: 'ea', price: 815 }, { item: 'Sealant', unit: 'tube', price: 9 }, { item: 'Install', unit: 'h', price: 92 }]);
 });
