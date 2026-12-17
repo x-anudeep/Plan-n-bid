@@ -19,6 +19,8 @@ import ClientProposalPage from '../features/client/ClientProposalPage';
 import VendorProjectsPage from '../features/vendor/VendorProjectsPage';
 import VendorProjectPage from '../features/vendor/VendorProjectPage';
 import ProposalEditorPage from '../features/vendor/ProposalEditorPage';
+import TakeoffPage from '../features/vendor/TakeoffPage';
+import EstimatePage from '../features/vendor/EstimatePage';
 import RateCardsPage from '../features/vendor/RateCardsPage';
 import BidRequestsPage from '../features/bids/BidRequestsPage';
 import NewBidRequestPage from '../features/bids/NewBidRequestPage';
@@ -112,6 +114,8 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/vendor/projects', element: <VendorProjectsPage /> },
       { path: '/vendor/projects/:id', element: <VendorProjectPage /> },
+      { path: '/vendor/projects/:id/takeoff', element: <TakeoffPage /> },
+      { path: '/vendor/projects/:id/estimate', element: <EstimatePage /> },
       { path: '/vendor/proposals/:id', element: <ProposalEditorPage /> },
       {
         path: '/vendor/rate-cards',

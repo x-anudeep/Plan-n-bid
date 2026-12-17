@@ -16,14 +16,21 @@ const cors = {
 
 const STALE_MS = 10 * 60 * 1000;
 
-const PROMPT = `You are a construction estimator. Read this plan and list every window, door, stair and glass
-component you can find. Respond with JSON only, no prose, in this shape:
-{"project_type":"window|stairs|glass","items":[{"tag":"W1","category":"window","description":"","width_in":0,
-"height_in":0,"quantity":0,"material":"","location":"","confidence":0.0}],"notes":["anything unclear or missing"]}
-Use null for anything you cannot read. Never guess quantities silently — add a note instead.`;
+const PROMPT = `You are an estimator for a windows, doors and glass contractor. Read this plan set and list every item
+the contractor would price: windows, doors, storefront, frames, door hardware, glass, and (if shown) stairs and railings.
+Group identical items into one line with their total quantity. Respond with JSON only, no prose, in this shape:
+{"project_type":"window|door|stairs|glass","items":[{"tag":"W1","category":"window|door|storefront|frame|hardware|glass|stairs|railing|other",
+"description":"","width_in":0,"height_in":0,"quantity":0,"unit":"ea|sf|lf|set|pr|ls","material":"","location":"","confidence":0.0}],
+"notes":["anything unclear, missing or contradictory, with the sheet number"]}
+Use null for anything you cannot read. Never guess quantities silently: use null and add a note instead.
+confidence is 0 to 1: how sure you are about this line.`;
 
-async function extract(doc: { id: string; storage_path: string; mime_type: string | null }) {
+// Claude reads PDFs up to 32 MB; base64 adds a third.
+const MAX_BYTES = 24 * 1024 * 1024;
+
+async function extract(doc: { id: string; storage_path: string; mime_type: string | null; size_bytes: number | null }) {
   try {
+    if ((doc.size_bytes ?? 0) > MAX_BYTES) throw new Error("This file is too big for the plan reader (24 MB max). Split the plan set and upload the sheets you need.");
     const { data: file, error } = await admin.storage.from("project-documents").download(doc.storage_path);
     if (error) throw error;
     const b64 = encodeBase64(new Uint8Array(await file.arrayBuffer()));
@@ -39,7 +46,7 @@ async function extract(doc: { id: string; storage_path: string; mime_type: strin
       },
       body: JSON.stringify({
         model: Deno.env.get("EXTRACT_MODEL") ?? "claude-sonnet-5-5",
-        max_tokens: 8000,
+        max_tokens: 16000,
         messages: [{ role: "user", content: [block, { type: "text", text: PROMPT }] }],
       }),
     });
@@ -65,12 +72,17 @@ Deno.serve(async (req) => {
   const asUser = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
   });
+  // No key yet: say so before claiming anything, so nothing is left "processing".
+  if (!Deno.env.get("ANTHROPIC_API_KEY")) {
+    return Response.json({ error: "AI plan reading isn't switched on yet. Add the items by hand for now." }, { status: 503, headers: cors });
+  }
+  const { data: who } = await asUser.auth.getUser();
   const { document_id } = await req.json().catch(() => ({}));
   if (typeof document_id !== "string") {
     return Response.json({ error: "document_id is required" }, { status: 422, headers: cors });
   }
   const { data: doc } = await asUser.from("project_documents")
-    .select("id, storage_path, mime_type, extraction_status, extraction_started_at").eq("id", document_id).maybeSingle();
+    .select("id, storage_path, mime_type, size_bytes, extraction_status, extraction_started_at").eq("id", document_id).maybeSingle();
   if (!doc) return Response.json({ error: "document not found" }, { status: 404, headers: cors });
   const started = doc.extraction_started_at ? Date.parse(doc.extraction_started_at) : 0;
   if (doc.extraction_status === "processing" && Date.now() - started < STALE_MS) {
@@ -80,7 +92,7 @@ Deno.serve(async (req) => {
   // Claim the run; the filter makes two simultaneous starts produce one run.
   const now = new Date().toISOString();
   let claim = admin.from("project_documents")
-    .update({ extraction_status: "processing", extraction_started_at: now, extraction_error: null })
+    .update({ extraction_status: "processing", extraction_started_at: now, extraction_error: null, extraction_requested_by: who?.user?.id ?? null })
     .eq("id", doc.id);
   claim = doc.extraction_status === "processing"
     ? (doc.extraction_started_at

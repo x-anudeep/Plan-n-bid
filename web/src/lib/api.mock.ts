@@ -10,6 +10,8 @@ import {
   type Role, type SupplierProject,
   type MyOrgInvite, type Org, type OrgInvite, type OrgProfile, type OrgRole, type TeamMember, ORG_ROLES, rolePerms,
   type ProjectVendor, type ProjectMessage, type Restricted, type OrgRef, type AdminOrg,
+  type TakeoffLine, type TakeoffLineInput, type TakeoffCategory, type Estimate, type EstimateComponent, type EstimateComponentInput,
+  type EstimateSettings, type ExtractedItem, TAKEOFF_CATEGORIES, COST_KINDS,
 } from "./api.shared";
 export * from "./api.shared";
 
@@ -25,6 +27,7 @@ type Db = {
   proposals: Proposal[]; bidRequests: BidRequest[]; invites: Invite[]; bids: Bid[]; outbox: EmailOutboxRow[];
   orgs: Org[]; orgInvites: OrgInvite[];
   projectVendors: ProjectVendor[]; messages: ProjectMessage[];
+  takeoff: TakeoffLine[]; estimates: Estimate[]; components: EstimateComponent[];
   /** user id -> password (mock only; real passwords live in Supabase Auth). */
   passwords: Record<string, string>;
 };
@@ -117,6 +120,7 @@ function seed(): Db {
       { id: "00000000-0000-4000-9100-000000000002", project_id: ID.project, org_id: ID.org, author_id: ID.client, from_client: true, kind: "message",
         body: "Yours, please. Same glass as the railing.", created_at: ago(4) },
     ],
+    takeoff: [], estimates: [], components: [],
     outbox: [
       { id: 1, to_email: "admin@mock.test", template: "user_awaiting_approval", payload: {}, status: "sent", attempts: 1, last_error: null, created_at: ago(1), sent_at: ago(1) },
       { id: 2, to_email: "client@mock.test", template: "proposal_received", payload: {}, status: "failed", attempts: 2, last_error: "resend 403: you can only send testing emails to your own address", created_at: ago(3), sent_at: null },
@@ -131,7 +135,8 @@ function load(): Db {
     if (raw) {
       const saved = JSON.parse(raw) as Db;
       return { ...saved, passwords: saved.passwords ?? {}, orgs: saved.orgs ?? [], orgInvites: saved.orgInvites ?? [],
-        projectVendors: saved.projectVendors ?? [], messages: saved.messages ?? [] };
+        projectVendors: saved.projectVendors ?? [], messages: saved.messages ?? [],
+        takeoff: saved.takeoff ?? [], estimates: saved.estimates ?? [], components: saved.components ?? [] };
     }
   } catch { /* fall through */ }
   return seed();
@@ -658,9 +663,163 @@ export async function postProjectMessage(projectId: string, body: string, orgId?
   db.messages.push(m);
   return done(m);
 }
-/** AI extraction is Later; mock mode never reads plans. */
-export async function extractPlan(): Promise<{ status: string; document_id?: string }> {
-  throw new ApiError("Plan reading isn't available yet.", "function");
+/** Mock mode "reads" a plan at once with sample items for the project's type (the real reader is Claude in extract-plan). */
+const SAMPLE_READING: Record<ProjectType, ExtractedItem[]> = {
+  window: [
+    { tag: "A", category: "window", description: "Fixed window, aluminum, 1\" insulated low-E", width_in: 48, height_in: 72, quantity: 24, material: null, location: "North and south elevations", confidence: 0.93 },
+    { tag: "B", category: "window", description: "Casement window, outswing", width_in: 48, height_in: 45, quantity: 12, material: null, location: "East and west elevations", confidence: 0.88 },
+    { tag: "C", category: "window", description: "Clerestory window (type not detailed)", width_in: null, height_in: null, quantity: null, material: null, location: "North elevation", confidence: 0.4 },
+  ],
+  door: [
+    { tag: "SF-1", category: "storefront", description: "Storefront entry, pair 6'-0\" × 7'-0\" with transom", width_in: 72, height_in: 102, quantity: 1, material: null, location: "Vestibule", confidence: 0.9 },
+    { tag: "101–138", category: "door", description: "Solid-core wood door, hollow metal frame 16 ga", width_in: 36, height_in: 84, quantity: 38, material: null, location: "Interior", confidence: 0.86 },
+    { tag: "104", category: "hardware", description: "Door 104 hardware, set 7 (not in the schedule)", width_in: null, height_in: null, quantity: 1, material: null, location: null, confidence: 0.5 },
+  ],
+  glass: [
+    { tag: "GR-1", category: "railing", description: "Frameless glass railing, ½\" tempered", width_in: null, height_in: 42, quantity: 30, material: null, location: "Back deck", confidence: 0.9 },
+    { tag: null, category: "hardware", description: "Stainless standoffs", width_in: null, height_in: null, quantity: 24, material: null, location: null, confidence: 0.8 },
+  ],
+  stairs: [
+    { tag: "ST-1", category: "stairs", description: "Steel pan stair, 14 risers", width_in: 48, height_in: null, quantity: 2, material: null, location: "Stair 1 and 2", confidence: 0.85 },
+    { tag: null, category: "railing", description: "Guard and handrail", width_in: null, height_in: 42, quantity: null, material: null, location: null, confidence: 0.5 },
+  ],
+};
+export async function extractPlan(documentId: string): Promise<{ status: string; document_id?: string }> {
+  await tick();
+  const d = db.documents.find((x) => x.id === documentId);
+  if (!d) throw NOT_FOUND("document");
+  const pr = project(d.project_id);
+  const items = clone(SAMPLE_READING[pr.type]);
+  Object.assign(d, { extraction_status: "done", extraction_error: null, extraction_started_at: null,
+    extracted_data: { project_type: pr.type, items, notes: ["Mock reading: sample items, not read from your file."] } });
+  email(me().email, "extraction_done", { project_id: pr.id, document_id: d.id, name: d.name, title: pr.title, items: items.length, for_vendor: me().role === "vendor" });
+  save();
+  return { status: "processing", document_id: d.id };
+}
+
+// ---------- takeoff & estimate ----------
+/** Me and my company, when I may change the takeoff. */
+function takeoffEditor() {
+  const p = me();
+  const o = myOrg(p);
+  if (!o || !hasPerm(p, "estimate.manage")) fail("You're not allowed to change the takeoff", "42501");
+  return { p, o: o! };
+}
+const lineOk = (l: TakeoffLineInput | Partial<TakeoffLineInput>) => {
+  if (l.description !== undefined && !l.description.trim()) fail("Some of the values aren't valid. Check the form and try again.", "23514");
+  if (l.description !== undefined && l.description.trim().length > 300) fail("Keep the description under 300 characters.", "23514");
+  if (l.quantity !== undefined && (!(Number(l.quantity) >= 0) || Number(l.quantity) > 1_000_000)) fail("Some of the values aren't valid. Check the form and try again.", "23514");
+  if (l.category !== undefined && !TAKEOFF_CATEGORIES.includes(l.category)) fail("Some of the values aren't valid. Check the form and try again.", "23514");
+};
+export async function listTakeoff(projectId: string): Promise<TakeoffLine[]> {
+  await tick();
+  const p = me();
+  return clone(db.takeoff.filter((l) => l.project_id === projectId && (isAdmin(p) || sameOrg(p, l.org_id)))
+    .sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at)));
+}
+export async function addTakeoffLine(projectId: string, line: TakeoffLineInput): Promise<TakeoffLine> {
+  await tick();
+  const p = me();
+  const o = myOrg(p);
+  if (!o) fail("Only vendor teams keep a takeoff", "42501");
+  if (!hasPerm(p, "estimate.manage")) fail("You're not allowed to do that. If your account is new, an admin may still need to approve it.", "42501");
+  project(projectId);
+  lineOk(line);
+  const l: TakeoffLine = {
+    id: uuid(), project_id: projectId, org_id: o!, position: line.position ?? 0, tag: line.tag ?? null, category: line.category ?? "other",
+    description: line.description.trim(), quantity: Number(line.quantity ?? 1), unit: (line.unit ?? "ea").trim() || "ea",
+    width_in: line.width_in ?? null, height_in: line.height_in ?? null, location: line.location ?? null, note: line.note ?? null,
+    source: "manual", document_id: null, status: line.status ?? "ok", included: line.included ?? true,
+    created_by: p.id, created_at: now(), updated_at: now(),
+  };
+  db.takeoff.push(l);
+  return done(l);
+}
+export async function updateTakeoffLine(id: string, patch: Partial<TakeoffLineInput>): Promise<TakeoffLine> {
+  await tick();
+  const p = me();
+  const l = db.takeoff.find((x) => x.id === id && sameOrg(p, x.org_id));
+  if (!l || !hasPerm(p, "estimate.manage")) fail("You're not allowed to change the takeoff.", "42501");
+  lineOk(patch);
+  Object.assign(l!, patch, patch.description !== undefined ? { description: patch.description.trim() } : {}, { updated_at: now() });
+  return done(l!);
+}
+export async function deleteTakeoffLine(id: string) {
+  await tick();
+  const p = me();
+  if (!hasPerm(p, "estimate.manage")) return;
+  const gone = db.takeoff.filter((l) => l.id === id && sameOrg(p, l.org_id)).map((l) => l.id);
+  db.takeoff = db.takeoff.filter((l) => !gone.includes(l.id));
+  db.components = db.components.filter((c) => !gone.includes(c.line_id));
+  save();
+}
+export async function importTakeoff(documentId: string, replace = false): Promise<number> {
+  await tick();
+  const { p, o } = takeoffEditor();
+  const d = db.documents.find((x) => x.id === documentId);
+  if (!d) throw NOT_FOUND("document");
+  project(d.project_id);
+  const items = d.extracted_data?.items;
+  if (d.extraction_status !== "done" || !Array.isArray(items)) fail("This plan hasn't been read yet", "22023");
+  if (db.takeoff.some((l) => l.org_id === o && l.document_id === d.id)) {
+    if (!replace) fail("Items from this plan are already on your takeoff", "22023");
+    const gone = db.takeoff.filter((l) => l.org_id === o && l.document_id === d.id).map((l) => l.id);
+    db.takeoff = db.takeoff.filter((l) => !gone.includes(l.id));
+    db.components = db.components.filter((c) => !gone.includes(c.line_id));
+  }
+  let pos = Math.max(0, ...db.takeoff.filter((l) => l.org_id === o && l.project_id === d.project_id).map((l) => l.position));
+  let n = 0;
+  for (const it of items!.slice(0, 500)) {
+    if (!it || typeof it !== "object") continue;
+    let cat = (it.category ?? "other").trim().toLowerCase();
+    if (!TAKEOFF_CATEGORIES.includes(cat as TakeoffCategory)) cat = cat.replace(/s$/, "");
+    if (!TAKEOFF_CATEGORIES.includes(cat as TakeoffCategory)) cat = "other";
+    const q = typeof it.quantity === "number" && it.quantity >= 0 && it.quantity <= 1_000_000 ? Math.round(it.quantity * 100) / 100 : null;
+    const size = (v: number | null) => (typeof v === "number" && v > 0 && v < 100_000 ? v : null);
+    const unsure = typeof it.confidence === "number" && it.confidence < 0.7;
+    const unit = (it as { unit?: string }).unit;
+    db.takeoff.push({
+      id: uuid(), project_id: d.project_id, org_id: o!, position: ++pos, tag: it.tag?.trim() || null, category: cat as TakeoffCategory,
+      description: (it.description?.trim() || it.material?.trim() || it.tag?.trim() || `Item from ${d.name}`).slice(0, 300),
+      quantity: q ?? 1, unit: unit?.trim() || "ea", width_in: size(it.width_in), height_in: size(it.height_in), location: it.location?.trim() || null,
+      note: q == null ? "The plan reader couldn't read the quantity. Check it on the plan." : unsure ? "The plan reader wasn't sure about this item. Check it on the plan." : null,
+      source: "ai", document_id: d.id, status: q == null || unsure ? "review" : "ai", included: true,
+      created_by: p.id, created_at: now(), updated_at: now(),
+    });
+    n++;
+  }
+  save();
+  return n;
+}
+export async function getEstimate(projectId: string): Promise<{ estimate: Estimate | null; components: EstimateComponent[] }> {
+  await tick();
+  const p = me();
+  const sees = (orgId: string) => isAdmin(p) || (sameOrg(p, orgId) && (hasPerm(p, "prices.view") || hasPerm(p, "estimate.manage")));
+  const lines = new Set(db.takeoff.filter((l) => l.project_id === projectId).map((l) => l.id));
+  return clone({
+    estimate: db.estimates.find((e) => e.project_id === projectId && sees(e.org_id)) ?? null,
+    components: db.components.filter((c) => lines.has(c.line_id) && sees(c.org_id)).sort((a, b) => a.position - b.position),
+  });
+}
+export async function saveEstimate(projectId: string, settings: EstimateSettings, components: EstimateComponentInput[]): Promise<Estimate> {
+  await tick();
+  const p = me();
+  const o = myOrg(p);
+  if (!o || !hasPerm(p, "estimate.manage")) fail("You're not allowed to change estimates", "42501");
+  project(projectId);
+  const bad = "Some of the values aren't valid. Check the form and try again.";
+  if (!(settings.margin_pct >= 0 && settings.margin_pct < 90) || !(settings.overhead_pct >= 0 && settings.overhead_pct <= 100) || !(settings.labor_rate >= 0)) fail(bad, "23514");
+  const mine = new Set(db.takeoff.filter((l) => l.project_id === projectId && l.org_id === o).map((l) => l.id));
+  const next: EstimateComponent[] = components.map((c, i) => {
+    if (!mine.has(c.line_id)) fail(`Component ${i + 1} belongs to an item that isn't on this takeoff`, "22023");
+    if (!COST_KINDS.includes(c.kind) || !c.name.trim() || !(c.per_unit >= 0) || !(c.waste_pct >= 0 && c.waste_pct <= 100) || !(c.unit_cost >= 0)) fail(bad, "23514");
+    return { ...c, id: uuid(), org_id: o!, position: i + 1, name: c.name.trim(), unit: c.unit.trim() || "ea" };
+  });
+  db.components = db.components.filter((c) => !mine.has(c.line_id)).concat(next);
+  let e = db.estimates.find((x) => x.project_id === projectId && x.org_id === o);
+  if (!e) { e = { project_id: projectId, org_id: o!, ...settings, updated_by: p.id, updated_at: now() }; db.estimates.push(e); }
+  else Object.assign(e, settings, { updated_by: p.id, updated_at: now() });
+  return done(e);
 }
 
 // ---------- rate cards ----------

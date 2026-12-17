@@ -6,6 +6,7 @@ import { DocumentList, ErrorBanner, Loading, PageHeader, StatusTag, TYPE_LABELS,
 import { latestBids } from '../bids/bidMath';
 import { defaultValidUntil, nextVersionInput } from './proposalMath';
 import { RequestPanel } from './RequestPanel';
+import { ProjectTabs } from './ProjectTabs';
 import './vendor.css';
 
 /** Vendor's view of a client project: plans, client, my proposal versions (handoff V2Review layout). */
@@ -79,10 +80,16 @@ export default function VendorProjectPage() {
         actions={
           <>
             <StatusTag kind="project" status={p.status} />
+            {open && can('estimate.manage') && !latest && (
+              <Link className="btn" to={`/vendor/projects/${p.id}/takeoff`}>
+                Start the takeoff
+              </Link>
+            )}
             {cta}
           </>
         }
       />
+      <ProjectTabs projectId={p.id} quotationId={latest?.id} />
       {error && <ErrorBanner error={error} />}
       {latest?.status === 'revision_requested' && (
         <div className="banner banner--warn">

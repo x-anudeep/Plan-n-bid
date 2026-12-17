@@ -7,6 +7,7 @@ import {
   type Role, type ProjectType, type Profile, type Project, type ProjectDocument, type RateCardItem, type RateCard, type ProposalData, type Proposal, type BidItem, type BidRequest, type BidData, type Bid, type EmailOutboxRow, type ProposalWithRefs, type ProjectListItem, type ProjectDetail, type BidRequestWithRefs, type SupplierProject,
   type Org, type OrgProfile, type OrgRole, type OrgInvite, type MyOrgInvite, type TeamMember,
   type Restricted, type ProjectVendor, type ProjectMessage, type AdminOrg,
+  type TakeoffLine, type TakeoffLineInput, type Estimate, type EstimateComponent, type EstimateComponentInput, type EstimateSettings,
 } from "./api.shared";
 export * from "./api.shared";
 
@@ -226,7 +227,8 @@ export async function respondToRequest(projectId: string, response:
 export async function postProjectMessage(projectId: string, body: string, orgId?: string | null): Promise<ProjectMessage> {
   return unwrap(await supabase.rpc("post_project_message", { p_project_id: projectId, p_body: body, p_org_id: orgId ?? null }));
 }
-/** POST /project-plan — AI extraction runs in the background; poll the document with getDocument(). */
+/** POST /project-plan — AI extraction runs in the background; poll the document with getDocument().
+ *  Until ANTHROPIC_API_KEY is set the function answers "isn't switched on yet" (code "function"). */
 export async function extractPlan(documentId: string): Promise<{ status: string; document_id?: string }> {
   const { data, error } = await supabase.functions.invoke("extract-plan", { body: { document_id: documentId } });
   if (error) {
@@ -404,4 +406,42 @@ export async function listMyOrgInvites(): Promise<MyOrgInvite[]> {
 }
 export async function acceptOrgInvite(id: string): Promise<Profile> {
   return unwrap(await supabase.rpc("accept_org_invite", { p_invite_id: id }));
+}
+
+// ---------- takeoff & estimate (Phase 11; private to the vendor company) ----------
+export async function listTakeoff(projectId: string): Promise<TakeoffLine[]> {
+  return unwrap(await supabase.from("takeoff_lines").select("*").eq("project_id", projectId).order("position").order("created_at"));
+}
+/** Needs estimate.manage. The line joins my company's takeoff, already checked. */
+export async function addTakeoffLine(projectId: string, line: TakeoffLineInput): Promise<TakeoffLine> {
+  return unwrap(await supabase.from("takeoff_lines").insert({ ...line, project_id: projectId }).select().single());
+}
+export async function updateTakeoffLine(id: string, patch: Partial<TakeoffLineInput>): Promise<TakeoffLine> {
+  const rows: TakeoffLine[] = unwrap(await supabase.from("takeoff_lines").update(patch).eq("id", id).select());
+  if (!rows.length) throw new ApiError("You're not allowed to change the takeoff.", "42501");
+  return rows[0]!;
+}
+/** Its estimate costs go with it. */
+export async function deleteTakeoffLine(id: string) {
+  unwrap(await supabase.from("takeoff_lines").delete().eq("id", id));
+}
+/** Adds what the plan reader found in a document to my company's takeoff; `replace` swaps out an earlier import. */
+export async function importTakeoff(documentId: string, replace = false): Promise<number> {
+  return unwrap(await supabase.rpc("import_takeoff", { p_document_id: documentId, p_replace: replace }));
+}
+/** Settings (null until first saved) and every cost component. Needs prices.view or estimate.manage to see costs. */
+export async function getEstimate(projectId: string): Promise<{ estimate: Estimate | null; components: EstimateComponent[] }> {
+  const [estimate, rows] = await Promise.all([
+    supabase.from("estimates").select("*").eq("project_id", projectId).maybeSingle(),
+    supabase.from("estimate_components").select("*, line:takeoff_lines!inner(project_id)").eq("line.project_id", projectId).order("position"),
+  ]);
+  const comps = unwrap(rows) as (EstimateComponent & { line?: unknown })[];
+  return { estimate: unwrap(estimate), components: comps.map(({ line: _l, ...c }) => c) };
+}
+/** One save: the settings, and every component (replacing the old ones). */
+export async function saveEstimate(projectId: string, settings: EstimateSettings, components: EstimateComponentInput[]): Promise<Estimate> {
+  return unwrap(await supabase.rpc("save_estimate", {
+    p_project_id: projectId, p_overhead_pct: settings.overhead_pct, p_margin_pct: settings.margin_pct,
+    p_labor_rate: settings.labor_rate, p_components: components,
+  }));
 }

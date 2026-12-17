@@ -78,6 +78,7 @@ Windows & Doors dealer workspace. They are newer versions of `handoff/customer` 
 with sample data only. Decisions (2026-12-15): build **everything**, including new backend; add project type `door`;
 header = qBotica logo + PLAN N BID; real vendor company names wherever the prototypes say "U.S. Stair" or "Northgate".
 AI steps in the prototypes (takeoff reading, suggested rates, drafted quotations, reading replies) stay **Later**: the screens work by hand.
+Update 2026-12-16: AI takeoff reading is scheduled (Phase 11, proposal part); the other AI steps stay Later.
 
 | Phase | Scope | Backend |
 |---|---|---|
@@ -206,3 +207,13 @@ AI steps in the prototypes (takeoff reading, suggested rates, drafted quotations
   - Web: `/admin/companies` (list, search, New company, per-company people + open invites + invite form).
 
 **Next step:** STOP: the user runs the end-to-end test. Later: AI plan extraction (see "Later" above); verify a Resend domain.
+- [x] Phase 11a: Takeoff → estimate → quotation (2026-12-16)
+  - Migration `20261216000000_takeoff_estimate.sql`: `takeoff_lines` (company-private; AI or typed; status ai / review / ok; included),
+    `estimates` + `estimate_components` (material, labor, equipment, subcontract; per unit, waste, unit cost), `save_estimate()`,
+    `import_takeoff()`, `project_documents.extraction_requested_by` (the "plan read" email goes to whoever asked). Tests: `tests_12_takeoff.sql`.
+  - `extract-plan`: windows/doors prompt (storefront, frames, hardware, units), 503 "isn't switched on yet" without `ANTHROPIC_API_KEY`, 24 MB limit.
+  - Web: project tabs (Overview / Takeoff / Estimate / Quotation); `/vendor/projects/:id/takeoff` (read with AI, add items, check, fix, untick);
+    `/vendor/projects/:id/estimate` (cost build-up, standard costs from rate cards, overhead, margin presets, CSV, "Make quotation" fills
+    the draft or the next version). Mock mode "reads" plans with sample items.
+  - Still to do in Phase 11: vendor Home, my projects, new project from an email (private projects).
+

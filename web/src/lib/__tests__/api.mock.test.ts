@@ -205,3 +205,46 @@ test('admin creates a company; its first admin joins on sign-up; admins invite i
   as('admin@mock.test');
   expect((await mock.listOrgsAdmin()).find((x) => x.id === o.id)).toMatchObject({ active_members: 1, admins: ['mia@mesa.test'], open_invites: 1 });
 });
+
+test('takeoff and estimate: read a plan, import it, price it; private to the company', async () => {
+  as('pm@mock.test');
+  const projectId = (await mock.listProjects()).find((p) => p.status !== 'draft')!.id;
+  const doc = (await mock.getProject(projectId)).project_documents[0]!;
+  await expect(mock.importTakeoff(doc.id)).rejects.toThrow(/hasn't been read/);
+  await mock.extractPlan(doc.id);
+  expect((await mock.getDocument(doc.id)).extraction_status).toBe('done');
+  const n = await mock.importTakeoff(doc.id);
+  expect(n).toBeGreaterThan(0);
+  await expect(mock.importTakeoff(doc.id)).rejects.toThrow(/already on your takeoff/);
+  expect(await mock.importTakeoff(doc.id, true)).toBe(n);
+  let lines = await mock.listTakeoff(projectId);
+  expect(lines).toHaveLength(n);
+  expect(lines.every((l) => l.source === 'ai')).toBe(true);
+  const typed = await mock.addTakeoffLine(projectId, { description: ' Freight ', quantity: 2, unit: 'load' });
+  expect(typed).toMatchObject({ description: 'Freight', status: 'ok', source: 'manual' });
+  await mock.updateTakeoffLine(lines[0]!.id, { status: 'ok', quantity: 3 });
+  await expect(mock.addTakeoffLine(projectId, { description: '  ' })).rejects.toThrow();
+
+  await mock.saveEstimate(projectId, { overhead_pct: 10, margin_pct: 20, labor_rate: 90 }, [
+    { line_id: lines[0]!.id, kind: 'material', name: 'Unit', per_unit: 1, waste_pct: 0, unit: 'ea', unit_cost: 100 },
+    { line_id: typed.id, kind: 'equipment', name: 'Truck', per_unit: 1, waste_pct: 0, unit: 'load', unit_cost: 500 },
+  ]);
+  let est = await mock.getEstimate(projectId);
+  expect(est.estimate?.margin_pct).toBe(20);
+  expect(est.components).toHaveLength(2);
+  await expect(mock.saveEstimate(projectId, { overhead_pct: 10, margin_pct: 95, labor_rate: 90 }, [])).rejects.toThrow();
+  await expect(mock.saveEstimate(projectId, { overhead_pct: 10, margin_pct: 20, labor_rate: 90 },
+    [{ line_id: 'nope', kind: 'material', name: 'x', per_unit: 1, waste_pct: 0, unit: 'ea', unit_cost: 1 }])).rejects.toThrow(/isn't on this takeoff/);
+  await mock.deleteTakeoffLine(typed.id);
+  est = await mock.getEstimate(projectId);
+  expect(est.components).toHaveLength(1);
+
+  // customers see none of it and can't add to it
+  as('client@mock.test');
+  expect(await mock.listTakeoff(projectId)).toHaveLength(0);
+  expect((await mock.getEstimate(projectId)).components).toHaveLength(0);
+  await expect(mock.addTakeoffLine(projectId, { description: 'x' })).rejects.toThrow(/vendor teams/);
+  as('vendor@mock.test');
+  lines = await mock.listTakeoff(projectId);
+  expect(lines).toHaveLength(n);
+});

@@ -285,3 +285,38 @@ export const ROLE_PERMISSIONS: Record<Exclude<Role, "admin">, string[]> = {
 
 /** Supplier: the five project fields they may see, for projects behind bid requests they're invited to. */
 export type SupplierProject = Pick<Project, "id" | "title" | "type" | "address" | "description">;
+
+// ---------- takeoff & estimate (Phase 11) ----------
+export type TakeoffCategory = "window" | "door" | "storefront" | "frame" | "hardware" | "glass" | "stairs" | "railing" | "other";
+export const TAKEOFF_CATEGORIES: TakeoffCategory[] = ["window", "door", "storefront", "frame", "hardware", "glass", "stairs", "railing", "other"];
+export const TAKEOFF_CATEGORY_LABELS: Record<TakeoffCategory, string> = {
+  window: "Windows", door: "Doors", storefront: "Storefront", frame: "Frames", hardware: "Hardware",
+  glass: "Glass", stairs: "Stairs", railing: "Railings", other: "Other",
+};
+/** ai = read by AI, not checked yet; review = AI wasn't sure; ok = checked or typed by a person. */
+export type TakeoffStatus = "ai" | "review" | "ok";
+/** One thing a vendor company will price on a project. Private to the company. */
+export interface TakeoffLine {
+  id: string; project_id: string; org_id: string; position: number;
+  tag: string | null; category: TakeoffCategory; description: string;
+  quantity: number; unit: string; width_in: number | null; height_in: number | null;
+  location: string | null; note: string | null;
+  source: "ai" | "manual"; document_id: string | null; status: TakeoffStatus; included: boolean;
+  created_by: string | null; created_at: string; updated_at: string;
+}
+export type TakeoffLineInput = Pick<TakeoffLine, "description"> &
+  Partial<Pick<TakeoffLine, "tag" | "category" | "quantity" | "unit" | "width_in" | "height_in" | "location" | "note" | "status" | "included" | "position">>;
+export type CostKind = "material" | "labor" | "equipment" | "sub";
+export const COST_KINDS: CostKind[] = ["material", "labor", "equipment", "sub"];
+export const COST_KIND_LABELS: Record<CostKind, string> = { material: "Material", labor: "Labor", equipment: "Equipment", sub: "Subcontract" };
+/** A cost in the build-up of one takeoff line: per_unit of `unit` for each measured unit of the line, plus waste. */
+export interface EstimateComponent {
+  id: string; line_id: string; org_id: string; position: number; kind: CostKind; name: string;
+  per_unit: number; waste_pct: number; unit: string; unit_cost: number;
+}
+export type EstimateComponentInput = Pick<EstimateComponent, "line_id" | "kind" | "name" | "per_unit" | "waste_pct" | "unit" | "unit_cost">;
+export interface EstimateSettings { overhead_pct: number; margin_pct: number; labor_rate: number }
+export interface Estimate extends EstimateSettings {
+  project_id: string; org_id: string; updated_by: string | null; updated_at: string;
+}
+export const DEFAULT_ESTIMATE: EstimateSettings = { overhead_pct: 12, margin_pct: 18, labor_rate: 85 };

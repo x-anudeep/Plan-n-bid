@@ -39,3 +39,76 @@ table.data.lines td {
   border-color: var(--sel);
   background: var(--sel-tint);
 }
+
+/* Takeoff (handoff Takeoff / V2Review) */
+table.takeoff tr.out td {
+  opacity: 0.55;
+}
+table.takeoff tr.out td:first-child {
+  opacity: 1;
+}
+table.takeoff tr.editing td {
+  background: var(--sel-tint);
+}
+.size-inputs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.takeoff-add {
+  display: grid;
+  grid-template-columns: 110px minmax(200px, 1fr) 130px 90px 70px auto;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: center;
+}
+@media (max-width: 800px) {
+  .takeoff-add {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Estimate (handoff Estimate / V3Estimate) */
+.est-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .est-layout {
+    grid-template-columns: 1fr;
+  }
+}
+table.est tr.par td {
+  background: var(--card);
+  border-top: 1px solid var(--rule);
+}
+table.est tr.child td:first-child {
+  padding-left: 30px;
+}
+table.est tr.add td {
+  padding-left: 30px;
+}
+table.est .chev {
+  padding: 0 6px;
+  min-width: 0;
+  margin-right: 4px;
+}
+.est-sum {
+  position: sticky;
+  top: 16px;
+}
+.est-sum dd .input.cell {
+  width: 90px;
+  margin-right: 8px;
+}
+.est-sum .chips {
+  margin-bottom: 6px;
+}
+.est-sum .est-price {
+  font-size: 1.25em;
+  font-weight: 700;
+  border-top: 1px solid var(--rule);
+  padding-top: 8px;
+}

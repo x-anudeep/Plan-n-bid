@@ -100,8 +100,9 @@ const templates: Record<string, (p: P) => Email> = {
     cta: "Open your project", link: project(p) }),
   extraction_done: (p) => ({ subject: `Plan read: ${p.name}`,
     heading: `We read ${esc(p.name)}`,
-    body: [`We finished reading ${b(p.name)} for ${b(p.title)} and found ${esc(p.items)} item(s).`],
-    cta: "Open the project", link: project(p) }),
+    body: [`We finished reading ${b(p.name)} for ${b(p.title)} and found ${esc(p.items)} item(s).`,
+      ...(p.for_vendor ? ["Add them to your takeoff, then check the ones marked for review against the plan."] : [])],
+    cta: p.for_vendor ? "Open the takeoff" : "Open the project", link: p.for_vendor ? `/vendor/projects/${p.project_id}/takeoff` : project(p) }),
 
   bid_request_invited: (p) => ({ subject: `Bid request: ${p.title}`,
     heading: "You’re invited to bid",

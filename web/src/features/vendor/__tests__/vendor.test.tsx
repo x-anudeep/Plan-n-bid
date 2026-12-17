@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { vi } from 'vitest';
-import type { Profile, ProjectDetail, ProposalWithRefs, RateCard } from '../../../lib/api';
+import { ApiError, type Profile, type ProjectDetail, type ProposalWithRefs, type RateCard, type TakeoffLine } from '../../../lib/api';
 import { applyRateCard, nextVersionInput } from '../proposalMath';
 
 const api = vi.hoisted(() => ({
@@ -20,6 +20,14 @@ const api = vi.hoisted(() => ({
   listTeam: vi.fn(),
   respondToRequest: vi.fn(),
   postProjectMessage: vi.fn(),
+  listTakeoff: vi.fn(),
+  addTakeoffLine: vi.fn(),
+  updateTakeoffLine: vi.fn(),
+  deleteTakeoffLine: vi.fn(),
+  importTakeoff: vi.fn(),
+  extractPlan: vi.fn(),
+  getEstimate: vi.fn(),
+  saveEstimate: vi.fn(),
 }));
 vi.mock('../../../lib/api', async (orig) => ({ ...(await orig<typeof import('../../../lib/api')>()), ...api, getMyProfile: vi.fn(), onAuthChange: () => () => {} }));
 
@@ -28,7 +36,7 @@ import { SessionProvider } from '../../../app/session/SessionProvider';
 import { sessionFromProfile } from '../../../app/session/types';
 
 const vendor: Profile = {
-  id: 'v', email: 'v@x.com', role: 'vendor', status: 'approved', permissions: ['proposal.create', 'bid_request.create', 'ratecard.manage'],
+  id: 'v', email: 'v@x.com', role: 'vendor', status: 'approved', permissions: ['proposal.create', 'bid_request.create', 'ratecard.manage', 'estimate.manage', 'prices.view'],
   full_name: 'Vic', company_name: 'VV Glass', phone: null, data: {}, onboarded: true, created_at: '', updated_at: '',
 };
 const card: RateCard = {
@@ -170,4 +178,61 @@ test('request panel: take it on with a teammate as estimator, or decline with a 
   await userEvent.selectOptions(await within(panel).findByLabelText('Estimator'), 'e1');
   await userEvent.click(within(panel).getByRole('button', { name: 'Take it on' }));
   await waitFor(() => expect(api.respondToRequest).toHaveBeenCalledWith('p1', { accept: true, estimatorId: 'e1', expectedBy: null }));
+});
+
+const tline = (id: string, status: TakeoffLine['status'], quantity = 10): TakeoffLine => ({
+  id, project_id: 'p1', org_id: 'o', position: 1, tag: id.toUpperCase(), category: 'window', description: `Window ${id}`, quantity, unit: 'ea',
+  width_in: 48, height_in: 72, location: null, note: status === 'review' ? 'Check the quantity.' : null, source: 'ai', document_id: 'd1', status, included: true,
+  created_by: 'v', created_at: '', updated_at: '',
+});
+const readDoc = {
+  id: 'd1', project_id: 'p1', uploaded_by: 'c', kind: 'required' as const, name: 'plans.pdf', storage_path: 'p1/plans.pdf', mime_type: 'application/pdf', size_bytes: 1,
+  extraction_status: 'done' as const, extraction_error: null, created_at: '',
+  extracted_data: { project_type: 'window' as const, notes: ['Type C missing'], items: [] as never[] },
+};
+
+test('takeoff: add what the AI read, check items; AI not switched on yet is explained', async () => {
+  const doc = { ...readDoc, extracted_data: { ...readDoc.extracted_data, items: [{}, {}] as never[] } };
+  const other = { ...readDoc, id: 'd2', name: 'addendum.pdf', extraction_status: 'none' as const, extracted_data: null };
+  api.getProject.mockResolvedValue({ ...project, project_documents: [doc, other] });
+  api.listTakeoff.mockResolvedValueOnce([]).mockResolvedValue([tline('a', 'ai'), tline('b', 'review')]);
+  api.importTakeoff.mockResolvedValue(2);
+  api.updateTakeoffLine.mockResolvedValue(tline('a', 'ok'));
+  api.extractPlan.mockRejectedValue(new ApiError("AI plan reading isn't switched on yet. Add the items by hand for now.", 'function'));
+  mount('/vendor/projects/p1/takeoff');
+  expect(await screen.findByText(/Type C missing/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Add 2 items to takeoff' }));
+  expect(api.importTakeoff).toHaveBeenCalledWith('d1', false);
+  expect(await screen.findByRole('heading', { name: '2 of 2 items need you.' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Mark Window a checked' }));
+  expect(api.updateTakeoffLine).toHaveBeenCalledWith('a', { status: 'ok' });
+  await userEvent.click(screen.getByRole('button', { name: 'Read with AI' }));
+  expect(await screen.findByText(/isn't switched on yet/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Estimate →' })).toHaveAttribute('href', '/vendor/projects/p1/estimate');
+});
+
+test('estimate: standard costs, margin, then the quotation is filled in from it', async () => {
+  api.getProject.mockResolvedValue({ ...project, project_documents: [readDoc] });
+  api.listTakeoff.mockResolvedValue([tline('a', 'ok', 10)]);
+  api.getEstimate.mockResolvedValue({ estimate: null, components: [] });
+  api.listRateCards.mockResolvedValue([{ ...card, items: [{ item: 'Window a', unit: 'ea', price: 100 }] }]);
+  api.saveEstimate.mockResolvedValue({});
+  api.createProposal.mockResolvedValue({ ...draft, id: 'pr9' });
+  api.getProposal.mockResolvedValue(draft);
+  api.listProposals.mockResolvedValue([draft]);
+  const router = mount('/vendor/projects/p1/estimate');
+  await userEvent.click(await screen.findByRole('button', { name: /Add unit \+ install/ }));
+  // 10 × $100 material + 10 h × $85 labor = $1,850 direct; × 1.12 / 0.82, rounded per unit like the quotation
+  expect(screen.getByRole('heading', { name: /Estimate: \$2,526\.80/ })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: '20%' }));
+  expect(screen.getByRole('heading', { name: /Estimate: \$2,590\./ })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Make quotation' }));
+  await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Make quotation' }));
+  await waitFor(() => expect(api.createProposal).toHaveBeenCalled());
+  expect(api.saveEstimate).toHaveBeenCalledWith('p1', { overhead_pct: 12, margin_pct: 20, labor_rate: 85 }, [
+    expect.objectContaining({ line_id: 'a', kind: 'material', unit_cost: 100 }),
+    expect.objectContaining({ line_id: 'a', kind: 'labor', unit_cost: 85 }),
+  ]);
+  expect(api.createProposal.mock.calls[0]![0]).toMatchObject({ project_id: 'p1', amount: 2590, data: { lines: [{ description: 'A · Window a', quantity: 10, unit: 'ea', unit_price: 259 }] } });
+  await waitFor(() => expect(router.state.location.pathname).toBe('/vendor/proposals/pr9'));
 });
